@@ -20,55 +20,74 @@ LMWiki CN 是失传媒体中文维基（Lost Media CN Wiki）的第三方开源�
 
 ## 2. 当前阶段
 
-Phase 0：技术调研与可行性验证。产出位于 `docs/` 与 `research/`。
+- **Phase 0 已完成**：调研与可行性验证，产物在 `research/` 与 `docs/RESEARCH.md`。
+- **Phase 1 已完成**：产品规格、架构、设计、数据模型、同步/搜索/渲染规格、任务拆分。
+- **Phase 2 待开始**：Dart 数据引擎（`packages/lmwiki_core`）。
 
-**Phase 1 尚未开始。** 在 `docs/RESEARCH.md` 的进入条件被逐条满足之前，不要开始完整客户端开发、不要提前搭建大量 UI。
+在 `docs/CHECKLIST.md` 第 4 节的进入条件满足前，不要开始 Phase 2 编码。
+**尚未实现的任何任务都不得在 `docs/TASKS.md` 中勾选。**
 
 ## 3. 开发原则
 
-1. **实验优先**：任何关于上游能力的结论必须有可重复运行的脚本与报告支撑。禁止用模拟数据掩盖真实接口问题。
-2. **不伪造成功**：需要凭据或站务授权的项，标记为「待授权验证」，不得绕过访问控制。
-3. **克制抓取**：默认 1 req/s，单次运行有请求预算，带缓存、超时与退避。禁止全站高频抓取。
-4. **本地优先**：先做纯客户端方案；只有实验证明必要时才引入集中式服务。
-5. **最小实现**：不做未被需求驱动的抽象层，不提前实现未来功能。
-6. **不执行页面脚本**：Wiki 页面中的 `<script>`、内联事件、任意 iframe 一律不执行。
+1. **实验优先**：关于上游能力的结论必须有可重复脚本与报告支撑，禁止用模拟数据掩盖真实接口问题。
+2. **不伪造成功**：需要凭据或站务授权的项标记为「待授权验证」，不得绕过访问控制。
+3. **克制抓取**：全局并发 1、间隔 ≥1.2s、日预算 120、缓存与退避；禁止全站高频抓取。
+4. **不预取全站正文**：首启只同步索引（≤3 次请求），正文按需获取（ADR 0005）。
+5. **本地优先**：只有实验证明必要时才引入服务端。
+6. **最小实现**：不做未被需求驱动的抽象层。
+7. **不执行页面脚本**：`<script>`、内联事件、非白名单 iframe 一律不执行。
 
 ## 4. 工程约束
 
-- 解析真实来源是 **渲染后的 HTML**，不是 wikitext。匿名访问无法取得原始源代码（见 `docs/RESEARCH.md` 第 3 节证据）。
-- 站点在 `#page-content` 内注入了编辑工具（`.tags-tool`、`.copy-box`、`.pagestyle-container`、`.comments-box`），解析时必须剥离。
-- 标签的唯一可信来源是页面 `.page-tags`；列表页可用 `style="/* ... */"` 注释作为快速索引，但不得作为最终依据。
-- 中文搜索不得假定 FTS5 `unicode61` 可用：2 字关键词必须被验证覆盖（见 `docs/RESEARCH.md` 第 5 节）。
-- 页面含 `成人内容` / `血腥内容` 标签时，默认屏蔽正文、预览、通知与离线包。
-- 禁止硬编码 API Key、账号、密码或其他凭据；凭据只能来自环境变量。
+- 解析真实来源是**渲染后的 HTML**，不是 wikitext。匿名无法取得原始源代码。
+- 站点在 `#page-content` 内注入 `.tags-tool`、`.copy-box`、`.pagestyle-container`、`.comments-box`、`.anchor`、`.top-info`、`.radius-div`，解析时必须剥离。
+- 标签的权威来源是 `.page-tags`；列表页 `style="/* … */"` 只做快速索引。
+- **身份用 `pageId`，寻址用 `slug`**：数据库主键是本地自增 `id`，`pageId` 唯一可空、回填合并（`docs/DATA_MODEL.md` 3.1、5.1）。
+- **中文搜索**：FTS5 `unicode61` + 应用层单字切分；标题另建 trigram。不得只用 trigram（2 字查询会 0 结果）。
+- **搜索范围**：全站只覆盖标题/标签/已确认别名；正文仅覆盖已缓存词条，UI 必须标注。
+- **内容分级在数据层强制**：repository 对受限词条返回无 blocks 的 `RestrictedArticle`，不得靠 UI 隐藏（ADR 0007）。
+- 禁止硬编码 API Key、账号、密码；凭据只能来自环境变量。
+- `packages/lmwiki_core` 禁止 `import 'package:flutter/*'`。
 
 ## 5. 文档入口
 
 | 文档 | 内容 |
 | --- | --- |
 | `README.md` | 项目定位、目录结构、如何复现研究 |
-| `docs/RESEARCH.md` | Phase 0 全部实验结论、能力矩阵、风险 |
-| `docs/DATA_MODEL.md` | `ArticleDocument` / `ContentBlock` 结构定义 |
-| `docs/CONTENT_POLICY.md` | 授权、内容分级、安全边界 |
-| `docs/adr/` | 架构决策记录（数据源、内容模型、搜索） |
+| `docs/RESEARCH.md` | Phase 0 实验结论、能力矩阵、风险 |
+| `docs/PRODUCT_SPEC.md` | 五个 Tab 的信息架构、数据来源、验收 |
+| `docs/ARCHITECTURE.md` | 分层、模块、并发、错误、性能预算 |
+| `docs/DESIGN_SYSTEM.md` | Tokens、组件、线框、无障碍 |
+| `docs/DATA_MODEL.md` | 实体、主键、迁移、生命周期 |
+| `docs/SYNC_SPEC.md` | Bootstrap / On-demand / 增量 / 预算 |
+| `docs/SEARCH_SPEC.md` | 索引、查询、排序、边界 |
+| `docs/RENDERER_SPEC.md` | 块映射、质量指标、黄金测试 |
+| `docs/CONTENT_POLICY.md` | 授权、分级、安全边界 |
+| `docs/TASKS.md` | Phase 2–6 任务与依赖 |
+| `docs/CHECKLIST.md` | 阶段验收与交叉审查记录 |
+| `docs/adr/` | 架构决策记录 0001–0007 |
 
 ## 6. 研究脚本
 
 | 脚本 | 作用 |
 | --- | --- |
-| `research/probes/01_probe_site_structure.py` | robots / sitemap / 索引 / 标签 / 统计 / XML-RPC |
-| `research/probes/02_probe_articles.py` | 样本词条的体积、元信息、结构普查 |
-| `research/probes/03_sync_signals.py` | lastmod 对齐、变更分布、重命名、删除、RSS |
-| `research/probes/04_parse_poc.py` | 解析 PoC + 覆盖率校验 + 生成夹具 |
-| `research/probes/05_search_bench.py` | 真实语料的中文搜索召回对比 |
-| `research/probes/05b_search_scale.py` | 500 万字规模的索引体积与延迟 |
-| `research/probes/06_policy.py` | 授权矩阵、内容分级、待授权清单 |
-| `research/probes/07_http_semantics.py` | 响应头、ETag 稳定性、404 |
-| `research/probes/08_probe_forum_assets.py` | 讨论串嵌套、讨论入口、附件直链 |
+| `01_probe_site_structure.py` | robots / sitemap / 索引 / 标签 / 统计 / XML-RPC |
+| `02_probe_articles.py` | 样本词条的体积、元信息、结构普查 |
+| `03_sync_signals.py` | lastmod 对齐、变更分布、重命名、删除、RSS |
+| `04_parse_poc.py` | 解析 PoC + 覆盖率校验 + 生成夹具 |
+| `05_search_bench.py` | 真实语料的中文搜索召回对比 |
+| `05b_search_scale.py` | 500 万字规模的索引体积与延迟 |
+| `06_policy.py` | 授权矩阵、内容分级、待授权清单 |
+| `07_http_semantics.py` | 响应头、ETag 稳定性、404 |
+| `08_probe_forum_assets.py` | 讨论串嵌套、讨论入口、附件直链 |
+| `09_quality_metrics.py` | 解析质量指标（零网络，读夹具） |
+| `10_page_identity.py` | pageId 存在性与稳定性取证 |
 
 ## 7. 后续开发规则
 
-- 新增上游请求前，先确认 `docs/RESEARCH.md` 能力矩阵中该项的状态。
-- 新增内容块类型前，先在真实词条中找到实例，并加入 `research/fixtures/`。
-- 修改解析器后必须运行 `research/probes/04_parse_poc.py`，覆盖率 ≥99%、未支持元素为 0 才算通过。
+- 新增上游请求前，先确认 `docs/RESEARCH.md` 能力矩阵中该项的状态，并检查 `docs/SYNC_SPEC.md` 预算。
+- 新增内容块类型前，先在真实词条中找到实例，加入 `research/fixtures/`，再更新 `docs/RENDERER_SPEC.md`。
+- 修改解析器后必须运行 `probes/04_parse_poc.py` 与 `probes/09_quality_metrics.py`；
+  召回 ≥0.97、精确 ≥0.96、重复 ≤0.25、结构保真度 =1.00、未支持块 =0。
 - 架构变更必须新增 ADR，写清依据、备选方案与取舍。
+- 修改分级规则必须同步更新 `docs/CONTENT_POLICY.md` 与测试请求计数断言。

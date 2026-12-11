@@ -472,3 +472,36 @@ setting, statistics, system, tags, template, zzxcw`。
 - `https://lostmedia.wikidot.com/system:page-tags`
 - `https://lostmedia.wikidot.com/statistics:all`
 - `https://www.wikidot.com/doc:api`（文档，未登录不可调用）
+
+## 11. Phase 1 增补实验
+
+Phase 1 只做了两项零成本补充实验，未重新进行大规模抓取。
+
+### 11.1 解析质量指标（`09_quality_metrics.py`，零网络）
+
+Phase 0 的「字符多重集覆盖率 100.38%」不能证明内容正确，Phase 1 起废弃为验收指标，
+改为七项可独立核对的指标。7 篇公开样本结果：
+
+| 指标 | 目标 | 实测 |
+| --- | --- | --- |
+| 3-gram 召回率 | ≥0.97 | 平均 0.9878，最低 0.9766 |
+| 3-gram 精确率 | ≥0.96 | 最低 0.9630 |
+| 8-gram 重复率 | ≤0.25 | 最高 0.2272 |
+| 结构保真度 | =1.00 | 1.00（7/7） |
+| 脚注双向匹配 | 100% | 7/7 |
+| 站内链接可解析率 | ≥0.99 | 1.00 |
+| 未支持块 | 0 | 0 |
+
+两个方法学修正：
+
+- 重复率必须用 8-gram。中文自然语言的 3-gram 重复率本就在 30–50%，会把正常文本判成重复。
+- 链接解析必须以 **sitemap** 为基准，而不是 1315 条词条索引。`/linkrot` 这类页面真实存在但不在索引中，
+  用索引当基准会把可解析率误算成 0.60。
+
+### 11.2 页面身份（`10_page_identity.py`，1 次请求）
+
+- 9/9 样本页面暴露 `WIKIREQUEST.info.pageId`，`siteId` 均为 `4979479`。
+- 归档页 `/deleted:yinyangshiyanshengyouxi` 同样暴露 `pageId=1470168828`。
+- 因此 `pageId` 可作为跨重命名的稳定身份；`slug` 只作寻址。
+- **未验证**：重命名后 `pageId` 是否真的不变（本次未触发重命名）。该结论标记为高可信假设，
+  见 `docs/adr/0006-page-identity.md`。
