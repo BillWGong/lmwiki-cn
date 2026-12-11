@@ -354,12 +354,22 @@ void main() {
     final service = SearchService(bench);
 
     final stopwatch = Stopwatch()..start();
-    for (var i = 0; i < 1315; i++) {
-      bench.upsertIndexEntry(
-          _entry('/bench-$i', '基准词条 $i 的游戏配乐考据', tags: <String>['发现', '游戏']));
-    }
+    final entries = <ArticleIndexEntry>[
+      for (var i = 0; i < 1315; i++)
+        _entry('/bench-$i', '基准词条 $i 的游戏配乐考据', tags: <String>['发现', '游戏']),
+    ];
+    bench.replaceIndexSnapshot(entries, snapshotAt: _now);
     stopwatch.stop();
     final buildMs = stopwatch.elapsedMilliseconds;
+
+    // 逐条写入是更慢的路径，单独计时以便对比。
+    final single = LmWikiDatabase.open('${dir.path}/single.db');
+    addTearDown(single.close);
+    final singleWatch = Stopwatch()..start();
+    for (final ArticleIndexEntry entry in entries) {
+      single.upsertIndexEntry(entry);
+    }
+    singleWatch.stop();
 
     service.search(const SearchQuery(text: '基准词条'));
     final samples = <int>[];
@@ -374,7 +384,8 @@ void main() {
     final dbBytes = bench.fileSizeBytes;
 
     final report = <String, Object?>{
-      'buildMs': buildMs,
+      'snapshotBuildMs': buildMs,
+      'singleInsertMs': singleWatch.elapsedMilliseconds,
       'medianQueryUs': medianUs,
       'dbBytes': dbBytes,
       'entries': 1315,
@@ -384,7 +395,7 @@ void main() {
         .writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
 
     expect(bench.countIndex(), 1315);
-    expect(buildMs, lessThan(2000), reason: '索引构建应远快于 2s');
+    expect(buildMs, lessThan(500), reason: '快照写入应满足 SEARCH_SPEC 的 500ms 目标');
     expect(medianUs, lessThan(50000), reason: '标题查询应远快于 50ms');
     expect(dbBytes, greaterThan(0));
   });
