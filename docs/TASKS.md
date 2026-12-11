@@ -1,7 +1,7 @@
 # 任务拆分
 
 > 状态说明：`pending` 未开始 / `in_progress` 进行中 / `done` 已完成 / `blocked` 阻塞。
-> **Phase 0 与 Phase 1 已完成；Phase 2 及以后全部为 `pending`，不得提前勾选。**
+> **Phase 0、Phase 1、Phase 2 已完成；Phase 3 及以后全部为 `pending`，不得提前勾选。**
 > 关联：`docs/ARCHITECTURE.md`、`docs/SYNC_SPEC.md`、`docs/SEARCH_SPEC.md`、`docs/RENDERER_SPEC.md`
 
 ## 1. 阶段总览
@@ -18,18 +18,29 @@
 
 | ID | 任务 | 优先级 | 依赖 | 影响模块 | 范围 | 验收标准 | 测试要求 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P2-01 | 工程骨架：monorepo、`lmwiki_core` 包、analyzer 规则、禁止 import flutter | P0 | — | 全仓库 | 只建骨架，不写业务 | `dart analyze` 通过；core 的 pubspec 无 flutter 依赖 | CI 脚本可跑 | pending |
-| P2-02 | 领域模型与枚举：`ArticleIndex` `ArticleDocument` `ContentBlock` `InlineContent` `Tag` `ContentRestriction` 等 | P0 | P2-01 | domain | 按 `DATA_MODEL.md` 第 2–4 节 | 未知枚举值可反序列化为 `unknown` 且保留 raw | 序列化往返测试 | pending |
-| P2-03 | 数据库 schema、迁移框架、FTS 表 | P0 | P2-02 | data/local | 按 `DATA_MODEL.md` 第 5 节 | 迁移 v1 可建库；FTS5 可用 | 迁移测试 + 空库建表测试 | pending |
-| P2-04 | HTML 解析器移植（Dart），对齐 Python 参考实现 | P0 | P2-02 | parser | `#page-content` → ArticleDocument | 7 篇黄金样本结构与 Python 输出一致 | 黄金样本回归（P2-05） | pending |
-| P2-05 | 黄金样本回归与质量指标计算 | P0 | P2-03, P2-04 | test | 复用 `research/fixtures/` | 召回 ≥0.97、精确 ≥0.96、重复 ≤0.25、结构 =1.00、脚注 100%、未支持 0 | 指标脚本纳入 CI | pending |
-| P2-06 | 网络客户端与请求调度器（限速、预算、single-flight、取消、重试） | P0 | P2-01 | data/remote | 按 `SYNC_SPEC.md` 第 5 节 | 并发=1、间隔≥1.2s、同 URL 不重复、可取消 | 用 mock server 验证调度行为 | pending |
-| P2-07 | Bootstrap 同步（`/all:all` + sitemap） | P0 | P2-03, P2-06 | sync | 3 次请求内完成 | 1315 条入库；B1 后即可查询 | 用离线样本跑通 | pending |
-| P2-08 | 增量同步（lastmod diff、cursor、断点续传、上限 40） | P0 | P2-07 | sync | 按 `SYNC_SPEC.md` 第 4、6 节 | 变更 32 篇时请求 ≤33；中断可续 | 故障注入测试 | pending |
-| P2-09 | 分级管道：tier 计算、受限不抓正文、变化时清理 | P0 | P2-02, P2-03 | sync, data | 按 `CONTENT_POLICY.md` 第 3 节 | 受限词条正文请求数=0；tier 变化后 1 次同步内删除 | 单元测试 + 请求计数断言 | pending |
-| P2-10 | 搜索索引与查询：单字切分、标题 trigram、排序分层 | P0 | P2-03, P2-02 | search | 按 `SEARCH_SPEC.md` | SE-1..SE-10 全过 | 查询用例集 | pending |
-| P2-11 | Repository 与缓存策略（LRU、收藏豁免、失效判断） | P0 | P2-03, P2-09 | data | 按 `DATA_MODEL.md` 第 5.4、6 节 | 清缓存不影响收藏；过期判定正确 | 生命周期测试 | pending |
-| P2-12 | 离线验证 CLI：用真实缓存跑索引→解析→搜索，产出报告 | P1 | P2-07..P2-11 | tool | 只读，不发请求或严格限流 | 报告可复现，指标与 Python 版一致 | — | pending |
+| P2-01 | 工程骨架：monorepo、`lmwiki_core` 包、analyzer 规则、禁止 import flutter | P0 | — | 全仓库 | 只建骨架，不写业务 | `dart analyze` 通过；core 的 pubspec 无 flutter 依赖 | CI 脚本可跑 | done |
+| P2-02 | 领域模型与枚举：`ArticleIndex` `ArticleDocument` `ContentBlock` `InlineContent` `Tag` `ContentRestriction` 等 | P0 | P2-01 | domain | 按 `DATA_MODEL.md` 第 2–4 节 | 未知枚举值可反序列化为 `unknown` 且保留 raw | 序列化往返测试 | done |
+| P2-03 | 数据库 schema、迁移框架、FTS 表 | P0 | P2-02 | data/local | 按 `DATA_MODEL.md` 第 5 节 | 迁移 v1 可建库；FTS5 可用 | 迁移测试 + 空库建表测试 | done |
+| P2-04 | HTML 解析器移植（Dart），对齐 Python 参考实现 | P0 | P2-02 | parser | `#page-content` → ArticleDocument | 7 篇黄金样本结构与 Python 输出一致 | 黄金样本回归（P2-05） | done |
+| P2-05 | 黄金样本回归与质量指标计算 | P0 | P2-03, P2-04 | test | 复用 `research/fixtures/` | 召回 ≥0.995、精确 ≥0.99、重复 ≤0.25、结构 =1.00、脚注 100%、未支持 0 | 指标脚本纳入 CI | done |
+| P2-06 | 网络客户端与请求调度器（限速、预算、single-flight、取消、重试） | P0 | P2-01 | data/remote | 按 `SYNC_SPEC.md` 第 5 节 | 并发=1、间隔≥1.2s、同 URL 不重复、可取消 | 用 mock server 验证调度行为 | done |
+| P2-07 | Bootstrap 同步（`/all:all` + sitemap） | P0 | P2-03, P2-06 | sync | 3 次请求内完成 | 索引全量入库；B1 后即可查询 | 用离线样本跑通 | done |
+| P2-08 | 增量同步（lastmod diff、cursor、断点续传、上限 40） | P0 | P2-07 | sync | 按 `SYNC_SPEC.md` 第 4、6 节 | 变更 32 篇时请求 ≤33；中断可续 | 故障注入测试 | done |
+| P2-09 | 分级管道：tier 计算、受限不抓正文、变化时清理 | P0 | P2-02, P2-03 | sync, data | 按 `CONTENT_POLICY.md` 第 3 节 | 受限词条正文请求数=0；tier 变化后 1 次同步内删除 | 单元测试 + 请求计数断言 | done |
+| P2-10 | 搜索索引与查询：单字切分、标题 trigram、排序分层 | P0 | P2-03, P2-02 | search | 按 `SEARCH_SPEC.md` | SE-1..SE-10 全过 | 查询用例集 | done |
+| P2-11 | Repository 与缓存策略（LRU、收藏豁免、失效判断） | P0 | P2-03, P2-09 | data | 按 `DATA_MODEL.md` 第 5.4、6 节 | 清缓存不影响收藏；过期判定正确 | 生命周期测试 | done |
+| P2-12 | 离线验证 CLI：用真实缓存跑索引→解析→搜索，产出报告 | P1 | P2-07..P2-11 | tool | 只读，不发请求或严格限流 | 报告可复现，指标与 Python 版一致 | — | done |
+
+### 2.1 Phase 2 完成记录（2026-12-11）
+
+- 交付物：`packages/lmwiki_core`（模型 / 解析器 / 数据库 / 搜索 / 调度器 / 适配器 / 同步 / 仓库 / CLI）。
+- 测试：`dart test` 95 项通过、1 项真实上游测试默认跳过（`LMWIKI_LIVE_TEST=1` 才运行）。
+- 质量指标：7 篇黄金样本全部达到发布目标（明细见 `docs/CHECKLIST.md` 5.2）。
+- 真实上游：`sync` 2 请求写入 1315 条索引；按需抓取 1 篇正文；受限词条 0 请求。
+- P2-11：缓存淘汰按 `fetched_at` 升序并豁免收藏词，已由 `evictDocuments` / `evictCache` 实现；
+  自动触发时机（设置页容量管理）属于 Phase 3 范围，本阶段只提供 API 与测试。
+- 重命名后 `pageId` 是否保持不变仍未直接验证，`extractPageId` 只做静态文本提取，
+  合并逻辑按「同 pageId 才合并」的保守规则实现。
 
 ## 3. Phase 3：Flutter 基础框架（`apps/lmwiki_app`）
 
@@ -102,7 +113,7 @@ P2-09 + P3-04 → P4-08
 | --- | --- | --- |
 | 站务对非官方客户端的确认 | P6-05 | 未答复按最保守文案执行，不阻塞开发 |
 | 附件逐项授权 | 无（V1.0 只外链） | 不阻塞 |
-| 重命名后 pageId 不变的验证 | P2-02 的假设 | 记录为高可信假设，Phase 2 补实验 |
+| 重命名后 pageId 不变的验证 | P2-02 的假设 | Phase 2 已实现静态提取与回填；重命名不变性仍未直接观测，合并只允许同 pageId |
 | 讨论区内容授权 | P4-06 的论坛摘要 | V1.0 只展示标题/作者/摘要 |
 | 全站离线包 | 无（V1.0 不做） | 不阻塞 |
 

@@ -78,16 +78,77 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 
 | 编号 | 条件 | 当前状态 |
 | --- | --- | --- |
-| E1 | 规格文档评审通过（本文档第 2、3 节） | 待评审 |
+| E1 | 规格文档评审通过（本文档第 2、3 节） | **通过（2026-12-11，条件已落实，见 4.1）** |
 | E2 | 数据模型定稿（含主键与迁移方案） | 已完成 |
 | E3 | 同步预算与分级规则可执行 | 已完成 |
 | E4 | 黄金样本夹具与指标基线可复现 | 已完成（`09_quality_metrics.json`） |
 | E5 | Dart 工程骨架方案确定 | 已在 `ARCHITECTURE.md` 第 11 节定义 |
 | E6 | 站务沟通（非官方身份） | **未开始**，不阻塞 Phase 2 开发，但阻塞发布（P6-05） |
 
-结论：E2–E5 满足，E1 待人工评审，E6 不阻塞 Phase 2。
+结论：E1–E5 满足，E6 不阻塞 Phase 2。
 
-## 5. 发布前必须复查
+### 4.1 人工评审条件落实记录（Phase 2 开始前）
+
+人工评审对 Phase 1 给出「有条件通过」，条件与落实情况如下：
+
+| # | 评审条件 | 落实位置 | 状态 |
+| --- | --- | --- | --- |
+| 1 | Python 指标只作参考基线，不得当作 Oracle；Dart 发布目标召回 ≥99.5%、精确 ≥99%、结构 =100%、脚注与链接 100%；未知组件显式降级 | `RENDERER_SPEC.md` 2.1 | 已落实 |
+| 2 | 单并发 / 1.2s / 120 次预算落实到统一调度器；明确持久化、日期边界、合并、重试计费、取消、优先级；重启与多客户端不得绕过 | `SYNC_SPEC.md` 5.1、5.2；`adr/0009` | 已落实 |
+| 3 | V1.0 不实现不适宜内容解锁；数据层统一实施；覆盖旧缓存、搜索摘要、图片缓存、深链接、随机、动态、日志、标签变化；离线与过期标签保守处理；只用合成数据测试 | `CONTENT_POLICY.md` 3.2、3.3、3.5；`adr/0007` 修订 | 已落实 |
+| 4 | 区分最近创建/最近编辑/明确发现/本地观测；不得把两次快照差异描述为完整历史 | `PRODUCT_SPEC.md` 6.1.1 | 已落实 |
+| 5 | 事务级身份合并；禁止弱信号自动合并；覆盖收藏、历史、正文、搜索索引迁移 | `DATA_MODEL.md` 5.1.1、5.1.2 | 已落实 |
+| 6 | 数据层不引入代码生成，改用可直接在 CLI 测试的持久化方案 | `adr/0008` | 已落实 |
+
+代码层是否真正满足上述条件，由 Phase 2 验收逐项复核；上述「已落实」仅指规格已修订并消除冲突。
+
+## 5. Phase 2 验收（2026-12-11）
+
+环境：Dart 3.13.5（Flutter SDK 内）、macOS、SQLite 3.54.1，FTS5 `unicode61` 与 `trigram` 在 Dart 运行时实测可用。
+
+### 5.1 评审条件复核（代码层）
+
+| # | 条件 | 代码位置 | 复核结果 |
+| --- | --- | --- | --- |
+| 1 | Dart 解析质量达到发布目标，未知组件显式降级 | `parser/article_html_parser.dart`；`test/golden/` | 7/7 篇召回 ≥0.995、精确 ≥0.99、结构 =1.00、脚注/链接 100%、未支持块 0 |
+| 2 | 统一调度器：单并发、1.2s、持久预算、合并、重试计费、取消、优先级 | `network/request_scheduler.dart`、`request_budget.dart` | 10 项调度测试 + 预算跨重启测试通过；重启/新实例共享同一账本 |
+| 3 | 数据层强制内容分级，V1.0 无解锁通道 | `policy/content_policy.dart`、`Repository` 视图、`open` 早退 | 受限词条 0 请求、0 正文、搜索不返回、历史不记录 |
+| 4 | 动态口径区分创建/编辑/发现/本地观测 | `PRODUCT_SPEC.md` 6.1.1（Phase 4 展示层落实） | 规格已冻结，数据引擎只提供原始时间字段，不生成伪历史 |
+| 5 | 事务级身份合并，禁止弱信号合并 | `database/lmwiki_database.dart` `mergeArticles` / `backfillPageId` | 仅同 `pageId` 触发；收藏/历史/正文/标签/分级/搜索迁移；幂等；回滚由事务保证 |
+
+### 5.2 验收证据
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| P2-01 工程骨架 | 通过 | `packages/lmwiki_core` 无 Flutter 依赖，`dart analyze` 0 issue |
+| P2-02 模型与枚举 | 通过 | `test/unit/model_roundtrip_test.dart` 7 项（含全部 15 类块与 5 类行内） |
+| P2-03 schema / FTS5 | 通过 | `test/unit/database_test.dart` 10 项；`doctor` 三张 FTS 表存在 |
+| P2-04 解析器移植 | 通过 | `test/golden/golden_parse_test.dart` 8 项 |
+| P2-05 质量指标 | 通过 | `test/golden/quality_metrics_test.dart`；`build/reports/quality_metrics_dart.json` |
+| P2-06 网络与调度 | 通过 | `test/unit/scheduler_test.dart` 10 项 |
+| P2-07 Bootstrap | 通过 | 夹具 2 请求；真实上游 2 请求（`/all:all` + `sitemap.xml`） |
+| P2-08 增量 | 通过 | `test/unit/sync_test.dart` 增量 3 项（候选、截断中止、missing 不删收藏） |
+| P2-09 分级管道 | 通过 | 受限词条请求数 0（CLI 实测预算不增加）；标签变受限后正文与正文索引删除 |
+| P2-10 搜索 | 通过 | `test/unit/search_test.dart` 30 项（含 Phase 0 的 15 条查询移植、SE-1…SE-10） |
+| P2-11 Repository | 通过 | 收藏/历史/离线/统计 4 项；收藏独立于正文删除 |
+| P2-12 CLI | 通过 | `bin/lmwiki.dart` 五个命令均调用正式引擎 |
+
+### 5.3 真实上游运行记录（2026-12-11）
+
+| 命令 | 请求 | 结果 |
+| --- | --- | --- |
+| `sync` | 2 | `indexed=1315`，sitemap 3686 条（2476 条带 lastmod） |
+| `search KANG` | 0 | 命中 `/kang-xu-ni-ji` |
+| `search 爱眼` | 0 | 命中 `/duo-wei-ai-yan-ti-cao` |
+| `search 部分发现 --tag 音频` | 0 | 标签 AND 组合正常 |
+| `article /phigros` | 1 | 解析并落库，块结构完整 |
+| `article /av22247645`（受限） | 0 | 返回受限提示，无正文、预算不变 |
+| `--offline article /phigros` | 0 | 读取缓存并标注「缓存」 |
+| `stats` / `doctor` | 0 | 1315 词条 / 1 正文 / budget 3/6；integrity ok |
+
+说明：1315 是本次观测值，不是运行时断言；代码不依赖该数字。
+
+## 6. 发布前必须复查
 
 - [ ] 关于页、商店描述无「官方」措辞
 - [ ] 词条页固定展示来源、协议、署名、原文入口
