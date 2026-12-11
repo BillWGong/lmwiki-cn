@@ -1,0 +1,336 @@
+{
+  "robots": {
+    "status": 200,
+    "groups": {
+      "*": [
+        "/*/p/*/p/",
+        "/*/p/*_p/",
+        "/*_p/*/p/",
+        "/*_p/*_p/"
+      ],
+      "voltron": [
+        "/"
+      ]
+    },
+    "wildcard_disallow": [
+      "/*/p/*/p/",
+      "/*/p/*_p/",
+      "/*_p/*/p/",
+      "/*_p/*_p/"
+    ],
+    "wildcard_blocks_all": false,
+    "sitemap": [
+      "https://lostmedia.wikidot.com/sitemap.xml"
+    ],
+    "from_cache": true
+  },
+  "sitemap": {
+    "status": 200,
+    "count": 3686,
+    "with_lastmod": 2476,
+    "latest_lastmod": "2026-12-11T12:30:03+00:00",
+    "categories": {
+      "_default": 2556,
+      "deleted:": 597,
+      "tags:": 125,
+      "deleted-info:": 119,
+      "component:": 56,
+      "notice:": 56,
+      "info:": 56,
+      "apply-a:": 32,
+      "system:": 15,
+      "guide:": 14,
+      "search:": 9,
+      "fragment:": 8,
+      "forum:": 8,
+      "apply-m:": 7,
+      "all:": 6,
+      "statistics:": 5,
+      "template:": 5,
+      "found-list:": 4,
+      "nav:": 3,
+      "list:": 2,
+      "admin:": 2,
+      "moretheme:": 1
+    },
+    "sample": [
+      [
+        "https://lostmedia.wikidot.com/",
+        null
+      ],
+      [
+        "https://lostmedia.wikidot.com/thecreepyeye-gif",
+        "2026-12-11T12:30:03+00:00"
+      ],
+      [
+        "https://lostmedia.wikidot.com/phigros",
+        "2026-12-11T12:23:21+00:00"
+      ],
+      [
+        "https://lostmedia.wikidot.com/metro4",
+        "2026-12-11T10:51:27+00:00"
+      ],
+      [
+        "https://lostmedia.wikidot.com/liyuace-zao-qi-shi-pin",
+        "2026-12-11T09:58:31+00:00"
+      ]
+    ],
+    "bytes_raw": 374760,
+    "elapsed_ms": 0
+  },
+  "index": {
+    "status": 200,
+    "entries": 1315,
+    "total_expected": 1315,
+    "entries_missing_tags": 0,
+    "bytes_raw": 526686,
+    "elapsed_ms": 0,
+    "sample": [
+      {
+        "slug": "/aishangnvzhubo",
+        "title": "爱上女主播（发现的浙江卫视电视剧；2010年）",
+        "tags_in_style": [
+          "cn",
+          "剧集",
+          "发现"
+        ]
+      },
+      {
+        "slug": "/ali",
+        "title": "阿狸（部分发现的中国动画电影；2024年）",
+        "tags_in_style": [
+          "cn",
+          "动画",
+          "部分发现"
+        ]
+      },
+      {
+        "slug": "/anise",
+        "title": "anise（部分发现的杂志；1996年-2002年）",
+        "tags_in_style": [
+          "jp",
+          "文本",
+          "部分发现"
+        ]
+      }
+    ]
+  },
+  "recent_changes": {
+    "status": 200,
+    "categories": [
+      "整个网站",
+      "_default",
+      "admin",
+      "all",
+      "apply-a",
+      "apply-m",
+      "component",
+      "deleted",
+      "deleted-info",
+      "forum",
+      "found-list",
+      "fragment",
+      "guide",
+      "hidden",
+      "info",
+      "list",
+      "moretheme",
+      "nav",
+      "notice",
+      "search",
+      "setting",
+      "statistics",
+      "system",
+      "tags",
+      "template",
+      "zzxcw"
+    ],
+    "rows": 20,
+    "sample": [
+      {
+        "slug": "/thecreepyeye-gif",
+        "title": "TheCreepyEye.gif（恐怖之眼.gif）（来源不明的恐怖GIF动图；2008年之前）",
+        "flag": "S",
+        "flag_title": "页面源代码已变更",
+        "unix": 1796992203,
+        "user": "H_W",
+        "revision": "(修订版本 148)"
+      },
+      {
+        "slug": "/thecreepyeye-gif",
+        "title": "TheCreepyEye.gif（恐怖之眼.gif）（来源不明的恐怖GIF动图；2008年之前）",
+        "flag": "S",
+        "flag_title": "页面源代码已变更",
+        "unix": 1796992075,
+        "user": "H_W",
+        "revision": "(修订版本 147)"
+      },
+      {
+        "slug": "/phigros",
+        "title": "Phigros（部分发现的下落式音乐游戏的多个版本；2020年-2019年）",
+        "flag": "A",
+        "flag_title": "标签已变更",
+        "unix": 1796991801,
+        "user": "H_W",
+        "revision": "(修订版本 28)"
+      },
+      {
+        "slug": "/phigros",
+        "title": "Phigros（部分发现的下落式音乐游戏的多个版本；2020年-2019年）",
+        "flag": "A",
+        "flag_title": "标签已变更",
+        "unix": 1796991162,
+        "user": "qiyuanjiyan",
+        "revision": "(修订版本 27)"
+      },
+      {
+        "slug": "/phigros",
+        "title": "Phigros（部分发现的下落式音乐游戏的多个版本；2020年-2019年）",
+        "flag": "R",
+        "flag_title": "页面已重命名/移动",
+        "unix": 1796988078,
+        "user": "H_W",
+        "revision": "(修订版本 26)"
+      }
+    ]
+  },
+  "tag_cloud_count": 89,
+  "tag_cloud": [
+    "admin",
+    "au",
+    "br",
+    "ca",
+    "cn",
+    "component",
+    "creepypasta",
+    "de",
+    "es",
+    "fr",
+    "hoax",
+    "in",
+    "it",
+    "jp",
+    "kp",
+    "kr",
+    "my",
+    "ph",
+    "pl",
+    "pt",
+    "ru",
+    "template",
+    "th",
+    "uk",
+    "undaloop",
+    "us",
+    "vn",
+    "vocaloid",
+    "上美影",
+    "不存在",
+    "世嘉",
+    "东方project",
+    "丢失",
+    "人偶剧",
+    "任天堂",
+    "体育",
+    "何超",
+    "佛教",
+    "其他",
+    "剧集",
+    "动画",
+    "南方公园",
+    "历史性",
+    "发现",
+    "哆啦a梦",
+    "图像",
+    "在铃声响起后",
+    "基督教",
+    "奥特曼",
+    "存在性待定",
+    "工房",
+    "广告",
+    "应用",
+    "待处理",
+    "待改进",
+    "微软",
+    "总览",
+    "戏曲曲艺",
+    "成人内容",
+    "我的世界",
+    "指导",
+    "文本",
+    "新闻",
+    "来源不明",
+    "来源确定",
+    "来源缺失",
+    "极品飞车",
+    "植物大战僵尸",
+    "海绵宝宝",
+    "游戏",
+    "漫画",
+    "特摄",
+    "电影",
+    "相声",
+    "索尼",
+    "编辑保护",
+    "脸谱",
+    "血腥内容",
+    "西游记",
+    "视频",
+    "起草中",
+    "躲猫猫！",
+    "迪士尼",
+    "迷你世界",
+    "邓丽君",
+    "部分发现",
+    "部分确定",
+    "音频",
+    "鬼畜"
+  ],
+  "tag_filter": {
+    "tag": "丢失",
+    "status": 200,
+    "heading": "页面标记为 丢失 :",
+    "pages": 278,
+    "pager": [],
+    "sample": [
+      "/1979-zhong-yang-dian-shi-tai-kai-tai",
+      "/2001-a-space-odyssey",
+      "/2001-world-badminton-championships-tam-kai-chuen-vs-roslin",
+      "/2020-quanguo-gaokao-shijuan",
+      "/2022-ccho-guizhou"
+    ]
+  },
+  "statistics": {
+    "status": 200,
+    "total_articles": 1315,
+    "years": [
+      [
+        "2026",
+        "357"
+      ],
+      [
+        "2025",
+        "608"
+      ],
+      [
+        "2024",
+        "350"
+      ]
+    ]
+  },
+  "license": {
+    "status": 200,
+    "mentions_cc_by_sa_4": true,
+    "text_excerpt": "本页面将对本站点（失传媒体中文维基，Lost Media CN Wiki）所包含内容相关授权协议进行说明。 普遍说明 对于站点词条的文本内容，无特殊说明下，将基于 CC BY-SA 4.0 协议 授权。 对于其他流媒体平台（如 哔哩哔哩 、 YouTube ）的用户在进行条目相关科普/解说的情况下，若借鉴本站点词条内容，请制作者在简介/评论置顶处标记本站点相关词条的网址。 对于站点词条的图像/音频内容，无特殊说明下，未必遵循相关授权协议。 对于站点词条的视频内容，使用了 哔哩哔哩外链播放器 进行引入，视频内容本身授权不归于失传媒体中文维基。 对于侧栏图标、警告框注意图标，均来源于 ICONS8 ， ICONS8图标授权协议 在此指出。 侧栏全站统计服务来源于 Statcounter 。 站点代码来源 此处列举的内容均为站点的前端代码参考来源。未经特殊说明的代码均为本站原创，可基于 CC BY-SA 4.0 协议 使用。 站点版式基于 超阈限 修改，原作者 Ambersight 。 更好的 上标 Ruby 文字来自 丰富日文排版特性的 Wiki 样式 ，原作者 Nanimono Demonai 等，由 H_W 改进，改进代码见 SCP中文维基相关讨论区 。 粘性toc 代码基于 SCP基金会 报纸 版式 修改，作者 MalyceGraves ，基于CC BY-SA 3.0协议使用。 "
+  },
+  "xmlrpc_anonymous": {
+    "anonymous": false,
+    "status": 401,
+    "body_head": "This is Wikidot XML-RPC API\n\nYou need to use this endpoint URL with HTTP Authorization.\n\n * user should be set to the name of your program/library\n * password should be set to the user's API key\n\nNormally it is just as easy as to use URL like this:\n\nhttps://user@password:www.wikidot.com/xml-rpc-api."
+  },
+  "fetch_stats": {
+    "network": 0,
+    "cache": 9,
+    "failed": 0
+  }
+}

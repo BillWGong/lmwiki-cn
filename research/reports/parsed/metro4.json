@@ -1,0 +1,733 @@
+{
+  "schema": "ArticleDocument/0.1",
+  "slug": "/metro4",
+  "url": "https://lostmedia.wikidot.com/metro4",
+  "title": "Metro4（地铁4）（部分发现的第一人称射击游戏；2019-2022年）",
+  "tags": [
+    "游戏",
+    "部分发现"
+  ],
+  "revision": 54,
+  "created_at": "02 Dec 2026 23:11",
+  "creator": "qwerty09124",
+  "last_edited": "11 Dec 2026 10:51",
+  "last_editor": null,
+  "rewritten": false,
+  "blocks": [
+    {
+      "type": "image",
+      "src": "https://lostmedia.wdfiles.com/local--resized-images/metro4/%E5%B0%81%E9%9D%A2/medium.jpg",
+      "full_src": "https://lostmedia.wdfiles.com/local--files/metro4/%E5%B0%81%E9%9D%A2",
+      "alt": "封面",
+      "caption": [
+        {
+          "type": "text",
+          "text": "《地铁》系列 ",
+          "marks": []
+        }
+      ],
+      "float": "right",
+      "gate": null
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "《地铁4》（Metro4）",
+          "marks": [
+            "bold"
+          ]
+        },
+        {
+          "type": "footnote_ref",
+          "index": 1
+        },
+        {
+          "type": "text",
+          "text": "是乌克兰与马耳他合资游戏工作室4a games",
+          "marks": []
+        },
+        {
+          "type": "footnote_ref",
+          "index": 2
+        },
+        {
+          "type": "text",
+          "text": "所开发的第一人称射击游戏，该游戏并没有制作完成。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "原《地铁4》（Metor4）游戏项目开发计划因未知原因而被取消并被新项目《地铁2039》（Metro2039）",
+          "marks": []
+        },
+        {
+          "type": "footnote_ref",
+          "index": 3
+        },
+        {
+          "type": "text",
+          "text": "所取代。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "描述",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "《Metro》系列",
+          "marks": []
+        },
+        {
+          "type": "footnote_ref",
+          "index": 4
+        },
+        {
+          "type": "footnote_ref",
+          "index": 5
+        },
+        {
+          "type": "text",
+          "text": "是乌克兰与马耳他合资游戏开发商4a games根据其俄罗斯作家迪米崔·高佛斯基",
+          "marks": []
+        },
+        {
+          "type": "footnote_ref",
+          "index": 6
+        },
+        {
+          "type": "text",
+          "text": "所著同名小说所改编的第一人称射击游戏。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "2019年《地铁：离去》发售后，4a games开始准备《地铁4》的游戏开发工作。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "2022年《地铁4》项目因不明原因被取消，被《地铁2039》所取代。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "2023至2025年间，大量游戏媒体爆料了项目的存在，并在2026年一位Discord用户将其关于120G《地铁4》游戏开发文件泄露到Discord。",
+          "marks": []
+        },
+        {
+          "type": "footnote_ref",
+          "index": 7
+        },
+        {
+          "type": "text",
+          "text": "使得这款未完成的游戏作品进入公众视野。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "玩法",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "根据其泄露的实机演示，《地铁4》大量继承了《地铁：离去》的游戏玩法设计经验，并做了些许更新与新的局内交互系统，以下内容均通过泄露视频推断得出。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "防毒面具仍然为探险废土地表的关键道具，继承了《地铁》系列特有的滤嘴更换系统。",
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "射击换弹动画与《地铁：离去》有较大差异，推测其为新作画。",
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "莫斯科地铁系统作为系列核心回归。",
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "游戏字幕与《地铁：离去》使用相同字体。",
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "画面表现与《地铁：离去》有一定区别。",
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "增添了新武器，部分仍处于白模状态。",
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "局内地图查看采用了《地铁：离去》的设计。",
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "新增了人物与场景的交互。",
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "用特殊的液体可以消除辐射。",
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "新增存档机制。",
+              "marks": []
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "……有待补充。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "剧情",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "由于泄露的文件中，并不包含剧本有关的内容，只能通过解析出来的过场动画与文字用来确认《地铁4》的剧情。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "《地铁4》的主角是《地铁2033》中有过登场的猎人。",
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "前作的可汗与波本也有登场。",
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "阿尔乔姆不会登场。",
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "猎人有个女儿名为达莎（Dasha）。",
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "波本会救亨特。",
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "《地铁2033》、《地铁：最后的曙光》中的红线、汉莎联盟与第四帝国等车站都会登场，剧情也会在这些车站展开。",
+              "marks": []
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "搜索历史",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "2023年，《地铁4》被游戏媒体Insider Gaming所披露。",
+          "marks": []
+        },
+        {
+          "type": "footnote_ref",
+          "index": 8
+        },
+        {
+          "type": "text",
+          "text": "\n 2026年，《地铁4》约120GB的文件被Discord用户公开，含地图、对话和角色模型等内容。",
+          "marks": []
+        },
+        {
+          "type": "footnote_ref",
+          "index": 9
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "获取状态",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "直到目前，《地铁4》已被确认解析了120G开发文件。文件内《地铁4》开发演示动画与部分美术资源被发现。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "相关图片",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "gallery",
+      "images": [
+        {
+          "src": "https://lostmedia.wdfiles.com/local--resized-images/metro4/%E5%B1%80%E5%86%85%E5%9B%BE%E7%89%871/medium.jpg",
+          "full_src": "https://lostmedia.wdfiles.com/local--files/metro4/%E5%B1%80%E5%86%85%E5%9B%BE%E7%89%871",
+          "alt": ""
+        },
+        {
+          "src": "https://lostmedia.wdfiles.com/local--resized-images/metro4/%E5%B1%80%E5%86%85%E5%9B%BE%E7%89%872/medium.jpg",
+          "full_src": "https://lostmedia.wdfiles.com/local--files/metro4/%E5%B1%80%E5%86%85%E5%9B%BE%E7%89%872",
+          "alt": ""
+        },
+        {
+          "src": "https://lostmedia.wdfiles.com/local--resized-images/metro4/%E5%B1%80%E5%86%85%E5%9B%BE%E7%89%873/medium.jpg",
+          "full_src": "https://lostmedia.wdfiles.com/local--files/metro4/%E5%B1%80%E5%86%85%E5%9B%BE%E7%89%873",
+          "alt": ""
+        }
+      ],
+      "collapse_label": null
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "相关链接",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "inlines": [
+            {
+              "type": "link",
+              "href": "https://en.gamegpu.com/news/igry/v-set-utekla-rannyaya-sborka-shutera-metro-4-vesom-120-gb",
+              "text": "《地铁4》文件泄露事件集中报道贴",
+              "internal": false,
+              "marks": []
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "相关视频",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "link",
+          "href": "https://m.bilibili.com/video/BV1m3oZBJEu6?t=0&p=1",
+          "text": "《地铁4》泄露实机演示视频",
+          "internal": false,
+          "marks": [
+            "bold"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "embed",
+      "provider": "bilibili",
+      "bvid": "BV1m3oZBJEu6",
+      "page": "1",
+      "start": 0,
+      "title": "",
+      "src": "//player.bilibili.com/player.html?bvid=BV1m3oZBJEu6&p=1&autoplay=0&muted=1&poster=1&t=0"
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "link",
+          "href": "https://m.bilibili.com/video/BV1tUodBjEqG?t=0&p=1",
+          "text": "《地铁4》泄露武器展示",
+          "internal": false,
+          "marks": [
+            "bold"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "embed",
+      "provider": "bilibili",
+      "bvid": "BV1tUodBjEqG",
+      "page": "1",
+      "start": 0,
+      "title": "",
+      "src": "//player.bilibili.com/player.html?bvid=BV1tUodBjEqG&p=1&autoplay=0&muted=1&poster=1&t=0"
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "link",
+          "href": "https://m.bilibili.com/video/BV1XdDSBREC1?t=0&p=1",
+          "text": "《地铁4》开发阶段演示",
+          "internal": false,
+          "marks": [
+            "bold"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "embed",
+      "provider": "bilibili",
+      "bvid": "BV1XdDSBREC1",
+      "page": "1",
+      "start": 0,
+      "title": "",
+      "src": "//player.bilibili.com/player.html?bvid=BV1XdDSBREC1&p=1&autoplay=0&muted=1&poster=1&t=0"
+    },
+    {
+      "type": "footnotes",
+      "title": "脚注",
+      "items": [
+        {
+          "index": 1,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "1. 注：《地铁4》（Metro4）并不是项目的正式名称或代号，这是玩家社区自行采用的名称。",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "2. ",
+              "marks": []
+            },
+            {
+              "type": "link",
+              "href": "https://www.4a-games.com.mt/",
+              "text": "4a games官网",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "3. ",
+              "marks": []
+            },
+            {
+              "type": "link",
+              "href": "https://en.wikipedia.org/wiki/Metro_2039",
+              "text": "《地铁2039》英文维基页面",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "4. 注：这里特指《地铁2033》、《地铁：最后的曙光》与《地铁：离去》。《地铁：觉醒》并不涵盖在此范围中。",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "5. ",
+              "marks": []
+            },
+            {
+              "type": "link",
+              "href": "https://en.wikipedia.org/wiki/Metro_(franchise)",
+              "text": "地铁系列英文维基页面",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "6. ",
+              "marks": []
+            },
+            {
+              "type": "link",
+              "href": "https://zh.wikipedia.org/wiki/%E5%BE%B7%E7%B1%B3%E7%89%B9%E9%87%8C%C2%B7%E6%A0%BC%E5%8D%A2%E9%9C%8D%E5%A4%AB%E6%96%AF%E5%9F%BA",
+              "text": "迪米崔·高佛斯基中文维基页面",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "7. ",
+              "marks": []
+            },
+            {
+              "type": "link",
+              "href": "https://en.gamegpu.com/news/igry/v-set-utekla-rannyaya-sborka-shutera-metro-4-vesom-120-gb",
+              "text": "泄露事件的相关报道",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "8. ",
+              "marks": []
+            },
+            {
+              "type": "link",
+              "href": "https://insider-gaming.com/metro-4-leak-reportedly-unveiles-canceled-game/",
+              "text": "相关报道链接",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "9. ",
+              "marks": []
+            },
+            {
+              "type": "link",
+              "href": "https://www.notebookcheck.net/New-Metro-game-name-leaks-ahead-of-rumored-State-of-Play-reveal.1271676.0.html",
+              "text": "相关报道链接",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "source": {
+    "fetched_from": "https://lostmedia.wikidot.com/metro4",
+    "license": "CC BY-SA 4.0（正文）；附件授权另计，见 docs/CONTENT_POLICY.md"
+  }
+}

@@ -1,0 +1,345 @@
+[
+  {
+    "slug": "/kang-xu-ni-ji",
+    "coverage_multiset": 0.9988,
+    "charset_recall": 0.998,
+    "baseline_chars": 4970,
+    "parsed_chars": 4964,
+    "missing_chars": 22,
+    "missing_charset_sample": "位",
+    "block_counts": {
+      "image": 7,
+      "paragraph": 43,
+      "heading": 10,
+      "code": 2,
+      "table": 4,
+      "list": 2,
+      "found_record": 1,
+      "gallery": 1,
+      "footnotes": 1
+    },
+    "dom_counts": {
+      "image": 7,
+      "gallery_item": 2,
+      "collapsible": 2,
+      "gated_collapsible": 2,
+      "tabview": 0,
+      "table": 4,
+      "footnote_ref": 16,
+      "found_record": 1,
+      "bilibili": 0
+    },
+    "checks": {
+      "bilibili": true,
+      "table": true,
+      "collapsible": true,
+      "tabview": true,
+      "found_record": true,
+      "images": true
+    },
+    "unsupported": []
+  },
+  {
+    "slug": "/duo-wei-ai-yan-ti-cao",
+    "coverage_multiset": 1.0051,
+    "charset_recall": 1.0,
+    "baseline_chars": 3562,
+    "parsed_chars": 3580,
+    "missing_chars": 0,
+    "missing_charset_sample": "",
+    "block_counts": {
+      "paragraph": 53,
+      "heading": 14,
+      "table": 1,
+      "list": 3,
+      "footnotes": 1
+    },
+    "dom_counts": {
+      "image": 0,
+      "gallery_item": 0,
+      "collapsible": 0,
+      "gated_collapsible": 0,
+      "tabview": 0,
+      "table": 1,
+      "footnote_ref": 18,
+      "found_record": 0,
+      "bilibili": 0
+    },
+    "checks": {
+      "bilibili": true,
+      "table": true,
+      "collapsible": true,
+      "tabview": true,
+      "found_record": true,
+      "images": true
+    },
+    "unsupported": []
+  },
+  {
+    "slug": "/thecreepyeye-gif",
+    "coverage_multiset": 1.0034,
+    "charset_recall": 1.0,
+    "baseline_chars": 12036,
+    "parsed_chars": 12077,
+    "missing_chars": 5,
+    "missing_charset_sample": "",
+    "block_counts": {
+      "image": 14,
+      "paragraph": 123,
+      "heading": 15,
+      "quote": 11,
+      "gallery": 1,
+      "tabview": 7,
+      "divider": 13,
+      "list": 2,
+      "embed": 3,
+      "footnotes": 1
+    },
+    "dom_counts": {
+      "image": 14,
+      "gallery_item": 4,
+      "collapsible": 2,
+      "gated_collapsible": 2,
+      "tabview": 7,
+      "table": 0,
+      "footnote_ref": 46,
+      "found_record": 0,
+      "bilibili": 3
+    },
+    "checks": {
+      "bilibili": true,
+      "table": true,
+      "collapsible": true,
+      "tabview": true,
+      "found_record": true,
+      "images": true
+    },
+    "unsupported": []
+  },
+  {
+    "slug": "/jiangguozhang911",
+    "coverage_multiset": 1.0037,
+    "charset_recall": 0.9949,
+    "baseline_chars": 1638,
+    "parsed_chars": 1644,
+    "missing_chars": 2,
+    "missing_charset_sample": "叠折",
+    "block_counts": {
+      "image": 1,
+      "paragraph": 15,
+      "heading": 4,
+      "list": 2,
+      "quote": 2,
+      "footnotes": 1
+    },
+    "dom_counts": {
+      "image": 1,
+      "gallery_item": 0,
+      "collapsible": 1,
+      "gated_collapsible": 1,
+      "tabview": 0,
+      "table": 0,
+      "footnote_ref": 8,
+      "found_record": 0,
+      "bilibili": 0
+    },
+    "checks": {
+      "bilibili": true,
+      "table": true,
+      "collapsible": true,
+      "tabview": true,
+      "found_record": true,
+      "images": true
+    },
+    "unsupported": []
+  },
+  {
+    "slug": "/sushesannanjingyatupian",
+    "coverage_multiset": 1.0057,
+    "charset_recall": 1.0,
+    "baseline_chars": 2453,
+    "parsed_chars": 2467,
+    "missing_chars": 2,
+    "missing_charset_sample": "",
+    "block_counts": {
+      "image": 3,
+      "paragraph": 24,
+      "heading": 4,
+      "table": 1,
+      "list": 2,
+      "quote": 3,
+      "gallery": 2,
+      "embed": 2,
+      "footnotes": 1
+    },
+    "dom_counts": {
+      "image": 3,
+      "gallery_item": 4,
+      "collapsible": 0,
+      "gated_collapsible": 0,
+      "tabview": 0,
+      "table": 1,
+      "footnote_ref": 16,
+      "found_record": 0,
+      "bilibili": 2
+    },
+    "checks": {
+      "bilibili": true,
+      "table": true,
+      "collapsible": true,
+      "tabview": true,
+      "found_record": true,
+      "images": true
+    },
+    "unsupported": []
+  },
+  {
+    "slug": "/phigros",
+    "coverage_multiset": 0.9928,
+    "charset_recall": 1.0,
+    "baseline_chars": 555,
+    "parsed_chars": 551,
+    "missing_chars": 4,
+    "missing_charset_sample": "",
+    "block_counts": {
+      "image": 1,
+      "paragraph": 7,
+      "heading": 4,
+      "table": 1,
+      "list": 1
+    },
+    "dom_counts": {
+      "image": 1,
+      "gallery_item": 0,
+      "collapsible": 0,
+      "gated_collapsible": 0,
+      "tabview": 0,
+      "table": 1,
+      "footnote_ref": 0,
+      "found_record": 0,
+      "bilibili": 0
+    },
+    "checks": {
+      "bilibili": true,
+      "table": true,
+      "collapsible": true,
+      "tabview": true,
+      "found_record": true,
+      "images": true
+    },
+    "unsupported": []
+  },
+  {
+    "slug": "/metro4",
+    "coverage_multiset": 1.0142,
+    "charset_recall": 0.9971,
+    "baseline_chars": 1201,
+    "parsed_chars": 1218,
+    "missing_chars": 1,
+    "missing_charset_sample": "_",
+    "block_counts": {
+      "image": 1,
+      "paragraph": 14,
+      "heading": 8,
+      "list": 3,
+      "gallery": 1,
+      "embed": 3,
+      "footnotes": 1
+    },
+    "dom_counts": {
+      "image": 1,
+      "gallery_item": 3,
+      "collapsible": 0,
+      "gated_collapsible": 0,
+      "tabview": 0,
+      "table": 0,
+      "footnote_ref": 18,
+      "found_record": 0,
+      "bilibili": 3
+    },
+    "checks": {
+      "bilibili": true,
+      "table": true,
+      "collapsible": true,
+      "tabview": true,
+      "found_record": true,
+      "images": true
+    },
+    "unsupported": []
+  },
+  {
+    "slug": "/samcookeachangeisgonnacome",
+    "coverage_multiset": 1.0018,
+    "charset_recall": 1.0,
+    "baseline_chars": 3247,
+    "parsed_chars": 3253,
+    "missing_chars": 0,
+    "missing_charset_sample": "",
+    "block_counts": {
+      "image": 1,
+      "paragraph": 12,
+      "heading": 7,
+      "list": 1,
+      "embed": 1,
+      "footnotes": 1
+    },
+    "dom_counts": {
+      "image": 1,
+      "gallery_item": 0,
+      "collapsible": 0,
+      "gated_collapsible": 0,
+      "tabview": 0,
+      "table": 0,
+      "footnote_ref": 6,
+      "found_record": 0,
+      "bilibili": 1
+    },
+    "checks": {
+      "bilibili": true,
+      "table": true,
+      "collapsible": true,
+      "tabview": true,
+      "found_record": true,
+      "images": true
+    },
+    "unsupported": []
+  },
+  {
+    "slug": "/fengdanzhiyin",
+    "coverage_multiset": 1.0085,
+    "charset_recall": 0.9938,
+    "baseline_chars": 939,
+    "parsed_chars": 947,
+    "missing_chars": 2,
+    "missing_charset_sample": "叠折",
+    "block_counts": {
+      "image": 1,
+      "paragraph": 9,
+      "heading": 5,
+      "table": 1,
+      "list": 1,
+      "embed": 1,
+      "footnotes": 1
+    },
+    "dom_counts": {
+      "image": 1,
+      "gallery_item": 0,
+      "collapsible": 1,
+      "gated_collapsible": 1,
+      "tabview": 0,
+      "table": 1,
+      "footnote_ref": 10,
+      "found_record": 0,
+      "bilibili": 1
+    },
+    "checks": {
+      "bilibili": true,
+      "table": true,
+      "collapsible": true,
+      "tabview": true,
+      "found_record": true,
+      "images": true
+    },
+    "unsupported": []
+  }
+]

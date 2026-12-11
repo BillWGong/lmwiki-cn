@@ -1,0 +1,61 @@
+{
+  "samples": [
+    {
+      "slug": "/fengdanzhiyin",
+      "page_id": 1469502553,
+      "site_id": 4979479
+    },
+    {
+      "slug": "/kang-xu-ni-ji",
+      "page_id": 1470120098,
+      "site_id": 4979479
+    },
+    {
+      "slug": "/metro4",
+      "page_id": 1470167940,
+      "site_id": 4979479
+    },
+    {
+      "slug": "/jiangguozhang911",
+      "page_id": 1469798150,
+      "site_id": 4979479
+    },
+    {
+      "slug": "/sushesannanjingyatupian",
+      "page_id": 1466499928,
+      "site_id": 4979479
+    },
+    {
+      "slug": "/duo-wei-ai-yan-ti-cao",
+      "page_id": 1470180884,
+      "site_id": 4979479
+    },
+    {
+      "slug": "/phigros",
+      "page_id": 1470260573,
+      "site_id": 4979479
+    },
+    {
+      "slug": "/samcookeachangeisgonnacome",
+      "page_id": 1470244830,
+      "site_id": 4979479
+    },
+    {
+      "slug": "/thecreepyeye-gif",
+      "page_id": 1459029616,
+      "site_id": 4979479
+    }
+  ],
+  "sample_count": 9,
+  "all_have_page_id": true,
+  "site_id_consistent": true,
+  "site_id": 4979479,
+  "archived_page": {
+    "slug": "/deleted:yinyangshiyanshengyouxi",
+    "http_status": 200,
+    "page_id": 1470168828,
+    "site_id": 4979479
+  },
+  "conclusion": "pageId 在每个页面（含归档页）都存在且唯一，可作为稳定主键；slug 只作为可变的寻址属性。",
+  "limitation": "pageId 在重命名后是否保持不变未被直接观测（本次未触发重命名），依据 Wikidot 数据模型推断。"
+}

@@ -1,0 +1,52 @@
+{
+  "thread": {
+    "url": "/forum/t-18542417/kang-xu-ni-ji",
+    "status": 200,
+    "title": "KANG虚拟机（发现的中国安卓端PC模拟器应用；2017-2021年） / 讨论区",
+    "posts": 8,
+    "max_depth": 3,
+    "sample": [
+      {
+        "depth": 0,
+        "author": "Vigilante-Harwood",
+        "unix": 1796454916,
+        "text": "11.27开始搜索12.5结束 速通"
+      },
+      {
+        "depth": 1,
+        "author": "Thyj_w",
+        "unix": 1796457563,
+        "text": "是不是要归档？"
+      },
+      {
+        "depth": 2,
+        "author": "Crusier1200",
+        "unix": 1796460066,
+        "text": "不要因时间而归档，寻回过程还是有价值的"
+      },
+      {
+        "depth": 3,
+        "author": "Thyj_w",
+        "unix": 1796474682,
+        "text": "我看了下，搜索历史是2021年开始的"
+      }
+    ]
+  },
+  "article_discussion_link": {
+    "href": "/forum/t-18542417/kang-xu-ni-ji",
+    "label": "讨论 (8)"
+  },
+  "asset_head": {
+    "url": "https://lostmedia.wdfiles.com/local--files/kang-xu-ni-ji/kang-icon.png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": "1053",
+    "cache_control": null
+  },
+  "note": "附件直链可匿名访问，但授权不统一：客户端只做外链，不转存。",
+  "fetch_stats": {
+    "network": 0,
+    "cache": 2,
+    "failed": 0
+  }
+}

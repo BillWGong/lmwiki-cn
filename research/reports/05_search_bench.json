@@ -1,0 +1,882 @@
+{
+  "corpus": {
+    "articles": 1315,
+    "with_body": 7,
+    "chars": 90446
+  },
+  "like_baseline": {
+    "latency_ms_all_queries": 8.04,
+    "counts": {
+      "多维爱眼体操": 1,
+      "虚拟机": 1,
+      "爱眼": 1,
+      "配乐": 3,
+      "音游": 0,
+      "眼": 6,
+      "游": 158,
+      "KANG": 1,
+      "phigros": 1,
+      "GIF": 2,
+      "CreepyEye": 1,
+      "KANG虚拟机": 1,
+      "Phigros音游": 0,
+      "9·11": 2,
+      "部分发现": 486
+    }
+  },
+  "variants": {
+    "V1_unicode61": {
+      "label": "unicode61",
+      "index_bytes": 684032,
+      "bytes_per_article": 520.2,
+      "exact_recall_queries": "8/15",
+      "top3_queries": "7/15",
+      "queries": [
+        {
+          "kind": "中文连续串",
+          "query": "多维爱眼体操",
+          "expr": "多维爱眼体操",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "中文连续串",
+          "query": "虚拟机",
+          "expr": "虚拟机",
+          "ground_truth": 1,
+          "hits": 0,
+          "exact_recall": false,
+          "top3_title_match": false,
+          "latency_ms": 0.03,
+          "error": null
+        },
+        {
+          "kind": "中文短词(2字)",
+          "query": "爱眼",
+          "expr": "爱眼",
+          "ground_truth": 1,
+          "hits": 0,
+          "exact_recall": false,
+          "top3_title_match": false,
+          "latency_ms": 0.03,
+          "error": null
+        },
+        {
+          "kind": "中文短词(2字)",
+          "query": "配乐",
+          "expr": "配乐",
+          "ground_truth": 3,
+          "hits": 0,
+          "exact_recall": false,
+          "top3_title_match": false,
+          "latency_ms": 0.03,
+          "error": null
+        },
+        {
+          "kind": "中文短词(2字)",
+          "query": "音游",
+          "expr": "音游",
+          "ground_truth": 0,
+          "hits": 0,
+          "exact_recall": true,
+          "top3_title_match": false,
+          "latency_ms": 0.03,
+          "error": null
+        },
+        {
+          "kind": "中文字(1字)",
+          "query": "眼",
+          "expr": "眼",
+          "ground_truth": 6,
+          "hits": 0,
+          "exact_recall": false,
+          "top3_title_match": false,
+          "latency_ms": 0.03,
+          "error": null
+        },
+        {
+          "kind": "中文字(1字)",
+          "query": "游",
+          "expr": "游",
+          "ground_truth": 158,
+          "hits": 0,
+          "exact_recall": false,
+          "top3_title_match": false,
+          "latency_ms": 0.03,
+          "error": null
+        },
+        {
+          "kind": "英文",
+          "query": "KANG",
+          "expr": "KANG",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "英文小写",
+          "query": "phigros",
+          "expr": "phigros",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "英文缩写",
+          "query": "GIF",
+          "expr": "GIF",
+          "ground_truth": 2,
+          "hits": 2,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.05,
+          "error": null
+        },
+        {
+          "kind": "英文驼峰",
+          "query": "CreepyEye",
+          "expr": "CreepyEye",
+          "ground_truth": 1,
+          "hits": 0,
+          "exact_recall": false,
+          "top3_title_match": false,
+          "latency_ms": 0.03,
+          "error": null
+        },
+        {
+          "kind": "中英混合",
+          "query": "KANG虚拟机",
+          "expr": "KANG虚拟机",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "中英混合",
+          "query": "Phigros音游",
+          "expr": "Phigros音游",
+          "ground_truth": 0,
+          "hits": 0,
+          "exact_recall": true,
+          "top3_title_match": false,
+          "latency_ms": 0.03,
+          "error": null
+        },
+        {
+          "kind": "含符号",
+          "query": "9·11",
+          "expr": "9·11",
+          "ground_truth": 2,
+          "hits": 1,
+          "exact_recall": false,
+          "top3_title_match": true,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "标签词",
+          "query": "部分发现",
+          "expr": "部分发现",
+          "ground_truth": 486,
+          "hits": 486,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 1.71,
+          "error": null
+        }
+      ]
+    },
+    "V2_trigram": {
+      "label": "trigram",
+      "index_bytes": 1732608,
+      "bytes_per_article": 1317.6,
+      "exact_recall_queries": "11/15",
+      "top3_queries": "9/15",
+      "queries": [
+        {
+          "kind": "中文连续串",
+          "query": "多维爱眼体操",
+          "expr": "多维爱眼体操",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.06,
+          "error": null
+        },
+        {
+          "kind": "中文连续串",
+          "query": "虚拟机",
+          "expr": "虚拟机",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "中文短词(2字)",
+          "query": "爱眼",
+          "expr": "爱眼",
+          "ground_truth": 1,
+          "hits": 0,
+          "exact_recall": false,
+          "top3_title_match": false,
+          "latency_ms": 0.02,
+          "error": null
+        },
+        {
+          "kind": "中文短词(2字)",
+          "query": "配乐",
+          "expr": "配乐",
+          "ground_truth": 3,
+          "hits": 0,
+          "exact_recall": false,
+          "top3_title_match": false,
+          "latency_ms": 0.02,
+          "error": null
+        },
+        {
+          "kind": "中文短词(2字)",
+          "query": "音游",
+          "expr": "音游",
+          "ground_truth": 0,
+          "hits": 0,
+          "exact_recall": true,
+          "top3_title_match": false,
+          "latency_ms": 0.02,
+          "error": null
+        },
+        {
+          "kind": "中文字(1字)",
+          "query": "眼",
+          "expr": "眼",
+          "ground_truth": 6,
+          "hits": 0,
+          "exact_recall": false,
+          "top3_title_match": false,
+          "latency_ms": 0.02,
+          "error": null
+        },
+        {
+          "kind": "中文字(1字)",
+          "query": "游",
+          "expr": "游",
+          "ground_truth": 158,
+          "hits": 0,
+          "exact_recall": false,
+          "top3_title_match": false,
+          "latency_ms": 0.02,
+          "error": null
+        },
+        {
+          "kind": "英文",
+          "query": "KANG",
+          "expr": "KANG",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "英文小写",
+          "query": "phigros",
+          "expr": "phigros",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.05,
+          "error": null
+        },
+        {
+          "kind": "英文缩写",
+          "query": "GIF",
+          "expr": "GIF",
+          "ground_truth": 2,
+          "hits": 2,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.05,
+          "error": null
+        },
+        {
+          "kind": "英文驼峰",
+          "query": "CreepyEye",
+          "expr": "CreepyEye",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.08,
+          "error": null
+        },
+        {
+          "kind": "中英混合",
+          "query": "KANG虚拟机",
+          "expr": "KANG虚拟机",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.06,
+          "error": null
+        },
+        {
+          "kind": "中英混合",
+          "query": "Phigros音游",
+          "expr": "Phigros音游",
+          "ground_truth": 0,
+          "hits": 0,
+          "exact_recall": true,
+          "top3_title_match": false,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "含符号",
+          "query": "9·11",
+          "expr": "9·11",
+          "ground_truth": 2,
+          "hits": 2,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.05,
+          "error": null
+        },
+        {
+          "kind": "标签词",
+          "query": "部分发现",
+          "expr": "部分发现",
+          "ground_truth": 486,
+          "hits": 486,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 1.71,
+          "error": null
+        }
+      ]
+    },
+    "V3_unigram": {
+      "label": "unicode61(单字切分)",
+      "index_bytes": 765952,
+      "bytes_per_article": 582.5,
+      "exact_recall_queries": "14/15",
+      "top3_queries": "12/15",
+      "queries": [
+        {
+          "kind": "中文连续串",
+          "query": "多维爱眼体操",
+          "expr": "\"多 维 爱 眼 体 操\"",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.06,
+          "error": null
+        },
+        {
+          "kind": "中文连续串",
+          "query": "虚拟机",
+          "expr": "\"虚 拟 机\"",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.05,
+          "error": null
+        },
+        {
+          "kind": "中文短词(2字)",
+          "query": "爱眼",
+          "expr": "\"爱 眼\"",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "中文短词(2字)",
+          "query": "配乐",
+          "expr": "\"配 乐\"",
+          "ground_truth": 3,
+          "hits": 3,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.06,
+          "error": null
+        },
+        {
+          "kind": "中文短词(2字)",
+          "query": "音游",
+          "expr": "\"音 游\"",
+          "ground_truth": 0,
+          "hits": 0,
+          "exact_recall": true,
+          "top3_title_match": false,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "中文字(1字)",
+          "query": "眼",
+          "expr": "\"眼\"",
+          "ground_truth": 6,
+          "hits": 6,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.05,
+          "error": null
+        },
+        {
+          "kind": "中文字(1字)",
+          "query": "游",
+          "expr": "\"游\"",
+          "ground_truth": 158,
+          "hits": 158,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.51,
+          "error": null
+        },
+        {
+          "kind": "英文",
+          "query": "KANG",
+          "expr": "KANG",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "英文小写",
+          "query": "phigros",
+          "expr": "phigros",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "英文缩写",
+          "query": "GIF",
+          "expr": "GIF",
+          "ground_truth": 2,
+          "hits": 2,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.06,
+          "error": null
+        },
+        {
+          "kind": "英文驼峰",
+          "query": "CreepyEye",
+          "expr": "CreepyEye",
+          "ground_truth": 1,
+          "hits": 0,
+          "exact_recall": false,
+          "top3_title_match": false,
+          "latency_ms": 0.03,
+          "error": null
+        },
+        {
+          "kind": "中英混合",
+          "query": "KANG虚拟机",
+          "expr": "KANG AND \"虚 拟 机\"",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.05,
+          "error": null
+        },
+        {
+          "kind": "中英混合",
+          "query": "Phigros音游",
+          "expr": "Phigros AND \"音 游\"",
+          "ground_truth": 0,
+          "hits": 0,
+          "exact_recall": true,
+          "top3_title_match": false,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "含符号",
+          "query": "9·11",
+          "expr": "9·11",
+          "ground_truth": 2,
+          "hits": 2,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "标签词",
+          "query": "部分发现",
+          "expr": "\"部 分 发 现\"",
+          "ground_truth": 486,
+          "hits": 486,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 1.8,
+          "error": null
+        }
+      ]
+    },
+    "V4_bigram": {
+      "label": "unicode61(双字切分)",
+      "index_bytes": 917504,
+      "bytes_per_article": 697.7,
+      "exact_recall_queries": "11/15",
+      "top3_queries": "10/15",
+      "queries": [
+        {
+          "kind": "中文连续串",
+          "query": "多维爱眼体操",
+          "expr": "(\"多维\" AND \"维爱\" AND \"爱眼\" AND \"眼体\" AND \"体操\")",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.07,
+          "error": null
+        },
+        {
+          "kind": "中文连续串",
+          "query": "虚拟机",
+          "expr": "(\"虚拟\" AND \"拟机\")",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.05,
+          "error": null
+        },
+        {
+          "kind": "中文短词(2字)",
+          "query": "爱眼",
+          "expr": "(\"爱眼\")",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "中文短词(2字)",
+          "query": "配乐",
+          "expr": "(\"配乐\")",
+          "ground_truth": 3,
+          "hits": 3,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "中文短词(2字)",
+          "query": "音游",
+          "expr": "(\"音游\")",
+          "ground_truth": 0,
+          "hits": 0,
+          "exact_recall": true,
+          "top3_title_match": false,
+          "latency_ms": 0.03,
+          "error": null
+        },
+        {
+          "kind": "中文字(1字)",
+          "query": "眼",
+          "expr": "眼",
+          "ground_truth": 6,
+          "hits": 0,
+          "exact_recall": false,
+          "top3_title_match": false,
+          "latency_ms": 0.03,
+          "error": null
+        },
+        {
+          "kind": "中文字(1字)",
+          "query": "游",
+          "expr": "游",
+          "ground_truth": 158,
+          "hits": 0,
+          "exact_recall": false,
+          "top3_title_match": false,
+          "latency_ms": 0.03,
+          "error": null
+        },
+        {
+          "kind": "英文",
+          "query": "KANG",
+          "expr": "\"KANG\"",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "英文小写",
+          "query": "phigros",
+          "expr": "\"phigros\"",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "英文缩写",
+          "query": "GIF",
+          "expr": "\"GIF\"",
+          "ground_truth": 2,
+          "hits": 2,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.05,
+          "error": null
+        },
+        {
+          "kind": "英文驼峰",
+          "query": "CreepyEye",
+          "expr": "\"CreepyEye\"",
+          "ground_truth": 1,
+          "hits": 0,
+          "exact_recall": false,
+          "top3_title_match": false,
+          "latency_ms": 0.04,
+          "error": null
+        },
+        {
+          "kind": "中英混合",
+          "query": "KANG虚拟机",
+          "expr": "\"KANG\" AND (\"虚拟\" AND \"拟机\")",
+          "ground_truth": 1,
+          "hits": 1,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.06,
+          "error": null
+        },
+        {
+          "kind": "中英混合",
+          "query": "Phigros音游",
+          "expr": "\"Phigros\" AND (\"音游\")",
+          "ground_truth": 0,
+          "hits": 0,
+          "exact_recall": true,
+          "top3_title_match": false,
+          "latency_ms": 0.03,
+          "error": null
+        },
+        {
+          "kind": "含符号",
+          "query": "9·11",
+          "expr": "\"9·11\"",
+          "ground_truth": 2,
+          "hits": 2,
+          "exact_recall": true,
+          "top3_title_match": true,
+          "latency_ms": 0.05,
+          "error": null
+        },
+        {
+          "kind": "标签词",
+          "query": "部分发现",
+          "expr": "(\"部分\" AND \"分发\" AND \"发现\")",
+          "ground_truth": 486,
+          "hits": 487,
+          "exact_recall": false,
+          "top3_title_match": true,
+          "latency_ms": 1.72,
+          "error": null
+        }
+      ]
+    }
+  },
+  "jieba": {
+    "label": "unicode61(jieba 分词)",
+    "index_bytes": 733184,
+    "exact_recall_queries": "10/15",
+    "queries": [
+      {
+        "kind": "中文连续串",
+        "query": "多维爱眼体操",
+        "expr": "\"多维\" AND \"爱眼\" AND \"体操\"",
+        "ground_truth": 1,
+        "hits": 1,
+        "exact_recall": true,
+        "top3_title_match": true,
+        "latency_ms": 0.06
+      },
+      {
+        "kind": "中文连续串",
+        "query": "虚拟机",
+        "expr": "\"虚拟机\"",
+        "ground_truth": 1,
+        "hits": 1,
+        "exact_recall": true,
+        "top3_title_match": true,
+        "latency_ms": 0.04
+      },
+      {
+        "kind": "中文短词(2字)",
+        "query": "爱眼",
+        "expr": "\"爱眼\"",
+        "ground_truth": 1,
+        "hits": 1,
+        "exact_recall": true,
+        "top3_title_match": true,
+        "latency_ms": 0.04
+      },
+      {
+        "kind": "中文短词(2字)",
+        "query": "配乐",
+        "expr": "\"配乐\"",
+        "ground_truth": 3,
+        "hits": 3,
+        "exact_recall": true,
+        "top3_title_match": true,
+        "latency_ms": 0.04
+      },
+      {
+        "kind": "中文短词(2字)",
+        "query": "音游",
+        "expr": "\"音游\"",
+        "ground_truth": 0,
+        "hits": 0,
+        "exact_recall": true,
+        "top3_title_match": false,
+        "latency_ms": 0.04
+      },
+      {
+        "kind": "中文字(1字)",
+        "query": "眼",
+        "expr": "\"眼\"",
+        "ground_truth": 6,
+        "hits": 1,
+        "exact_recall": false,
+        "top3_title_match": true,
+        "latency_ms": 0.04
+      },
+      {
+        "kind": "中文字(1字)",
+        "query": "游",
+        "expr": "\"游\"",
+        "ground_truth": 158,
+        "hits": 3,
+        "exact_recall": false,
+        "top3_title_match": true,
+        "latency_ms": 0.05
+      },
+      {
+        "kind": "英文",
+        "query": "KANG",
+        "expr": "\"KANG\"",
+        "ground_truth": 1,
+        "hits": 1,
+        "exact_recall": true,
+        "top3_title_match": true,
+        "latency_ms": 0.04
+      },
+      {
+        "kind": "英文小写",
+        "query": "phigros",
+        "expr": "\"phigros\"",
+        "ground_truth": 1,
+        "hits": 1,
+        "exact_recall": true,
+        "top3_title_match": true,
+        "latency_ms": 0.04
+      },
+      {
+        "kind": "英文缩写",
+        "query": "GIF",
+        "expr": "\"GIF\"",
+        "ground_truth": 2,
+        "hits": 2,
+        "exact_recall": true,
+        "top3_title_match": true,
+        "latency_ms": 0.04
+      },
+      {
+        "kind": "英文驼峰",
+        "query": "CreepyEye",
+        "expr": "\"CreepyEye\"",
+        "ground_truth": 1,
+        "hits": 0,
+        "exact_recall": false,
+        "top3_title_match": false,
+        "latency_ms": 0.03
+      },
+      {
+        "kind": "中英混合",
+        "query": "KANG虚拟机",
+        "expr": "\"KANG\" AND \"虚拟机\"",
+        "ground_truth": 1,
+        "hits": 1,
+        "exact_recall": true,
+        "top3_title_match": true,
+        "latency_ms": 0.05
+      },
+      {
+        "kind": "中英混合",
+        "query": "Phigros音游",
+        "expr": "\"Phigros\" AND \"音游\"",
+        "ground_truth": 0,
+        "hits": 0,
+        "exact_recall": true,
+        "top3_title_match": false,
+        "latency_ms": 0.03
+      },
+      {
+        "kind": "含符号",
+        "query": "9·11",
+        "expr": "\"9\" AND \"·\" AND \"11\"",
+        "ground_truth": 2,
+        "hits": 0,
+        "exact_recall": false,
+        "top3_title_match": false,
+        "latency_ms": 0.03
+      },
+      {
+        "kind": "标签词",
+        "query": "部分发现",
+        "expr": "\"部分\" AND \"发现\"",
+        "ground_truth": 486,
+        "hits": 489,
+        "exact_recall": false,
+        "top3_title_match": true,
+        "latency_ms": 2.05
+      }
+    ]
+  }
+}

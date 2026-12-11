@@ -1,0 +1,158 @@
+{
+  "targets": {
+    "/phigros": {
+      "status": 200,
+      "elapsed_ms": 1422,
+      "bytes": 27226,
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "expires": "Mon, 26 Jul 1997 05:00:00 GMT",
+        "pragma": "no-cache",
+        "set-cookie": "wikidot_token7=e3205a626cb02f3dbdb165a9324db797; Expires=Sat, 12-Dec-2026 13:17:21 GMT; Max-Age=86400; Path=/; Secure; SameSite=Lax",
+        "etag": "W/\"3433c6f5468f9b0633efd7447a051e58\"",
+        "cache-control": "no-store",
+        "x-wikidot-static-cache": "EXPIRED",
+        "content-encoding": "gzip"
+      }
+    },
+    "/kang-xu-ni-ji": {
+      "status": 200,
+      "elapsed_ms": 1339,
+      "bytes": 34425,
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "expires": "Mon, 26 Jul 1997 05:00:00 GMT",
+        "pragma": "no-cache",
+        "etag": "W/\"997ce4093cef88a50d34be9e9fa51eef\"",
+        "cache-control": "no-store",
+        "x-wikidot-static-cache": "HIT",
+        "content-encoding": "gzip"
+      }
+    },
+    "/metro4": {
+      "status": 200,
+      "elapsed_ms": 1415,
+      "bytes": 29589,
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "expires": "Mon, 26 Jul 1997 05:00:00 GMT",
+        "pragma": "no-cache",
+        "set-cookie": "wikidot_token7=fd3aaa816c2bd21510edacdc4c033fe1; Expires=Sat, 12-Dec-2026 13:17:26 GMT; Max-Age=86400; Path=/; Secure; SameSite=Lax",
+        "etag": "W/\"e72ea6e821cc6cf8a55eff2b3ad897b0\"",
+        "cache-control": "no-store",
+        "x-wikidot-static-cache": "MISS",
+        "content-encoding": "gzip"
+      }
+    },
+    "/thecreepyeye-gif": {
+      "status": 200,
+      "elapsed_ms": 1695,
+      "bytes": 43315,
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "expires": "Mon, 26 Jul 1997 05:00:00 GMT",
+        "pragma": "no-cache",
+        "etag": "W/\"7f108282fb409a6fb67f87dc2b872b26\"",
+        "cache-control": "no-store",
+        "x-wikidot-static-cache": "HIT",
+        "content-encoding": "gzip"
+      }
+    },
+    "/system:cc": {
+      "status": 200,
+      "elapsed_ms": 1740,
+      "bytes": 17213,
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "expires": "Mon, 26 Jul 1997 05:00:00 GMT",
+        "pragma": "no-cache",
+        "set-cookie": "wikidot_token7=a568a4a64767e9e7a481f8fc3958fe59; Expires=Sat, 12-Dec-2026 13:17:32 GMT; Max-Age=86400; Path=/; Secure; SameSite=Lax",
+        "etag": "W/\"16d0400548a567d2ceb01f7431d36276\"",
+        "cache-control": "no-store",
+        "x-wikidot-static-cache": "MISS",
+        "content-encoding": "gzip"
+      }
+    }
+  },
+  "conditional_get": {
+    "etag_present": "W/\"77f4f55d1540bf5bc1663318faa6c95f\"",
+    "last_modified_present": null,
+    "if_none_match_immediate": {
+      "status": 200,
+      "elapsed_ms": 1535,
+      "bytes": 27229,
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "expires": "Mon, 26 Jul 1997 05:00:00 GMT",
+        "pragma": "no-cache",
+        "set-cookie": "wikidot_token7=5884057bbe2e1476e7cb51ba72390ebe; Expires=Sat, 12-Dec-2026 13:17:36 GMT; Max-Age=86400; Path=/; Secure; SameSite=Lax",
+        "etag": "W/\"76b467a2e54f11151725c4a93b3678d1\"",
+        "cache-control": "no-store",
+        "x-wikidot-static-cache": "EXPIRED",
+        "content-encoding": "gzip"
+      }
+    },
+    "if_none_match_after_one_request": {
+      "status": 200,
+      "elapsed_ms": 1677,
+      "bytes": 27223,
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "expires": "Mon, 26 Jul 1997 05:00:00 GMT",
+        "pragma": "no-cache",
+        "set-cookie": "wikidot_token7=ecc8890e921078e1b6c023a52130c133; Expires=Sat, 12-Dec-2026 13:17:39 GMT; Max-Age=86400; Path=/; Secure; SameSite=Lax",
+        "etag": "W/\"63d983aeac09194eb8c736a0997a48f0\"",
+        "cache-control": "no-store",
+        "x-wikidot-static-cache": "EXPIRED",
+        "content-encoding": "gzip"
+      }
+    },
+    "if_modified_since": null,
+    "conclusion": "ETag 每次响应都变，只有紧接着的那一次条件请求可能返回 304，不能作为同步依据。"
+  },
+  "not_found": {
+    "status": 404,
+    "elapsed_ms": 1462,
+    "bytes": 0,
+    "headers": {}
+  },
+  "latency": [
+    {
+      "path": "/phigros",
+      "ms": 1422,
+      "bytes": 27226
+    },
+    {
+      "path": "/kang-xu-ni-ji",
+      "ms": 1339,
+      "bytes": 34425
+    },
+    {
+      "path": "/metro4",
+      "ms": 1415,
+      "bytes": 29589
+    },
+    {
+      "path": "/thecreepyeye-gif",
+      "ms": 1695,
+      "bytes": 43315
+    },
+    {
+      "path": "/system:cc",
+      "ms": 1740,
+      "bytes": 17213
+    }
+  ],
+  "etag_stability": {
+    "samples": [
+      "W/\"d774ba36673abfcdea7383d2a862ede7\"",
+      "W/\"7c36a79d1e50f1f6f4199fbe2a1598bb\"",
+      "W/\"2b98e3b83f0cb1530162703f57efbe7e\""
+    ],
+    "stable": false
+  },
+  "head_vs_get": {
+    "head_etag": "W/\"8fdd1dc444c0153775778d517bb00103\"",
+    "get_etag": "W/\"77f4f55d1540bf5bc1663318faa6c95f\""
+  }
+}

@@ -1,0 +1,486 @@
+{
+  "schema": "ArticleDocument/0.1",
+  "slug": "/phigros",
+  "url": "https://lostmedia.wikidot.com/phigros",
+  "title": "Phigros（部分发现的下落式音乐游戏的多个版本；2020年-2019年）",
+  "tags": [
+    "cn",
+    "游戏",
+    "起草中",
+    "部分发现"
+  ],
+  "revision": 28,
+  "created_at": "11 Dec 2026 02:05",
+  "creator": "qiyuanjiyan",
+  "last_edited": "11 Dec 2026 12:23",
+  "last_editor": "H_W",
+  "rewritten": false,
+  "blocks": [
+    {
+      "type": "image",
+      "src": "https://lostmedia.wdfiles.com/local--files/phigros-1-0-1/Phigros",
+      "full_src": null,
+      "alt": "Phigros",
+      "caption": [
+        {
+          "type": "text",
+          "text": "Phigros",
+          "marks": [
+            "bold"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "4.x版本的应用图标 ",
+          "marks": []
+        }
+      ],
+      "float": "right",
+      "gate": null
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "《Phigros》",
+          "marks": [
+            "bold"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "是由南京鸽游网络有限公司开发（原厦门鸽游网络有限公司）制作的一款新一代下落式音乐游戏",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "描述",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "《Phigros》",
+          "marks": [
+            "bold"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "的主要玩法为击打下落的音符，获得分数并结算，同时主线剧情穿插在游戏游玩的过程中，目前主线章节已完结，游戏发布在TapTap、苹果App Store 、Google Play Store 平台上。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "搜索历史",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "描述该游戏的搜索过程",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "获取状态",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "\n目前该游戏在正常运营，可在TapTap、Apple App Store以及Google Play Store下载最新版本，其中绝大部分的过往版本可以在",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "获取，不过根据该站点记载，仍有部分版本无法获取，且多集中在1.X版本以下是1.X版本的获取状态",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "link",
+          "href": "https://stevezmt.top/Phigros-history/",
+          "text": "Phigros历史收集站",
+          "internal": false,
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "版本号",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "获取状态",
+              "marks": []
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "v1.0.0",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "发现",
+              "marks": [
+                "color:#5cb85c"
+              ]
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "v1.0.1",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "发现",
+              "marks": [
+                "color:#5cb85c"
+              ]
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "v1.0.6",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "存在性待定",
+              "marks": [
+                "color:#696969"
+              ]
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "v1.1.0",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "发现",
+              "marks": [
+                "color:#5cb85c"
+              ]
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "v1.1.1",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "发现",
+              "marks": [
+                "color:#5cb85c"
+              ]
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "v1.2.0",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "发现",
+              "marks": [
+                "color:#5cb85c"
+              ]
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "v1.2.1",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "丢失",
+              "marks": [
+                "color:#ee3131"
+              ]
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "v1.2.2",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "丢失",
+              "marks": [
+                "color:#ee3131"
+              ]
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "v1.2.3",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "丢失",
+              "marks": [
+                "color:#ee3131"
+              ]
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "v1.2.4",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "发现",
+              "marks": [
+                "color:#5cb85c"
+              ]
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "v1.2.5",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "丢失",
+              "marks": [
+                "color:#ee3131"
+              ]
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "v1.3.0(Google Play store)",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "发现",
+              "marks": [
+                "color:#5cb85c"
+              ]
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "v1.3.0",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "发现",
+              "marks": [
+                "color:#5cb85c"
+              ]
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "-",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "v1.3.0往后所有版本皆处于发现状态，故不再多注赘述",
+              "marks": []
+            }
+          ]
+        ]
+      ],
+      "header_rows": 1
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "插入该游戏的更多相关图片（如果有）",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "相关链接",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "inlines": [
+            {
+              "type": "link",
+              "href": "https://stevezmt.top/Phigros-history/",
+              "text": "Phigros历史收集站",
+              "internal": false,
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "[*URL 外部整理文档、相关文章等]",
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "text",
+              "text": "[*URL 以及更多，如贴吧、Reddit等]",
+              "marks": []
+            }
+          ],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "source": {
+    "fetched_from": "https://lostmedia.wikidot.com/phigros",
+    "license": "CC BY-SA 4.0（正文）；附件授权另计，见 docs/CONTENT_POLICY.md"
+  }
+}

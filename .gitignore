@@ -1,0 +1,26 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# 研究缓存（可重新抓取，不入库）
+research/.cache/
+research/reports/tmp/
+
+# Dart / Flutter（Phase 2 起使用）
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+
+# 本地数据库与导出
+*.db
+*.sqlite
+*.sqlite3
+
+# 系统与编辑器
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,184 @@
+{
+  "alignment": [
+    {
+      "slug": "/kang-xu-ni-ji",
+      "page_info": "06 Dec 2026 09:12",
+      "sitemap_lastmod": "2026-12-06T09:12:44+00:00",
+      "aligned_to_minute": true
+    },
+    {
+      "slug": "/duo-wei-ai-yan-ti-cao",
+      "page_info": "04 Dec 2026 14:17",
+      "sitemap_lastmod": "2026-12-04T14:17:28+00:00",
+      "aligned_to_minute": true
+    },
+    {
+      "slug": "/thecreepyeye-gif",
+      "page_info": "11 Dec 2026 12:30",
+      "sitemap_lastmod": "2026-12-11T12:30:03+00:00",
+      "aligned_to_minute": true
+    },
+    {
+      "slug": "/jiangguozhang911",
+      "page_info": "09 Nov 2026 10:12",
+      "sitemap_lastmod": "2026-11-09T10:12:15+00:00",
+      "aligned_to_minute": true
+    },
+    {
+      "slug": "/sushesannanjingyatupian",
+      "page_info": "24 Nov 2026 15:09",
+      "sitemap_lastmod": "2026-11-24T15:09:11+00:00",
+      "aligned_to_minute": true
+    },
+    {
+      "slug": "/phigros",
+      "page_info": "11 Dec 2026 12:23",
+      "sitemap_lastmod": "2026-12-11T12:23:21+00:00",
+      "aligned_to_minute": true
+    },
+    {
+      "slug": "/metro4",
+      "page_info": "11 Dec 2026 10:51",
+      "sitemap_lastmod": "2026-12-11T10:51:27+00:00",
+      "aligned_to_minute": true
+    },
+    {
+      "slug": "/samcookeachangeisgonnacome",
+      "page_info": "11 Dec 2026 06:01",
+      "sitemap_lastmod": "2026-12-11T06:01:20+00:00",
+      "aligned_to_minute": true
+    },
+    {
+      "slug": "/fengdanzhiyin",
+      "page_info": "03 Nov 2026 12:53",
+      "sitemap_lastmod": "2026-11-03T12:53:46+00:00",
+      "aligned_to_minute": true
+    }
+  ],
+  "alignment_all_match": true,
+  "reference_time_utc": "2026-12-11T13:17:07+00:00",
+  "histogram": {
+    "changed_1d": 7,
+    "changed_3d": 18,
+    "changed_7d": 32,
+    "changed_30d": 99,
+    "per_day_last_10": [
+      [
+        "2026-12-02",
+        2
+      ],
+      [
+        "2026-12-03",
+        2
+      ],
+      [
+        "2026-12-04",
+        2
+      ],
+      [
+        "2026-12-05",
+        4
+      ],
+      [
+        "2026-12-06",
+        6
+      ],
+      [
+        "2026-12-07",
+        1
+      ],
+      [
+        "2026-12-08",
+        6
+      ],
+      [
+        "2026-12-09",
+        4
+      ],
+      [
+        "2026-12-10",
+        4
+      ],
+      [
+        "2026-12-11",
+        6
+      ]
+    ]
+  },
+  "coverage": {
+    "index_slugs": 1315,
+    "in_sitemap": 1315,
+    "with_lastmod": 1315,
+    "sitemap_total_urls": 3686
+  },
+  "recent_changes": {
+    "status": 200,
+    "visible_rows": 20,
+    "pager_entries": [
+      "2",
+      "3",
+      "next »",
+      "2",
+      "3",
+      "next »"
+    ],
+    "pager_is_js_only": true,
+    "pager_handler_sample": [
+      "WIKIDOT.modules.SiteChangesModule.listeners.updateList(2)",
+      "WIKIDOT.modules.SiteChangesModule.listeners.updateList(3)"
+    ]
+  },
+  "rename": {
+    "old_slug_status": 404,
+    "new_slug_status": 200,
+    "old_slug_redirects": false,
+    "note": "旧 slug 返回 404，说明 Wikidot 不做 301 重定向，重命名必须依赖最近变更的 R 标记。"
+  },
+  "deleted": {
+    "status": 200,
+    "title": "阴阳师的衍生游戏（丢失的网易《阴阳师》衍生游戏；2022年）",
+    "archived_banner": true,
+    "excerpt": "注意： 该页面已不再被认可 / 使用，并归档于 deleted: 命名空间下。 直接归档原因：逾期 归档由： H_W 10 Dec 2026 07:22 管理归档记录 已归档的页面不应存在标签影响标签云页面。 本页面存在标签，请点击下方按钮删除所有标签。 一键删除标签 描述（图片可存站点附件区） 阴阳师的衍生游戏 为合并词条，指阴阳师除《阴阳师：妖怪屋》和《阴阳师：百闻牌》外无完整版本或胎死腹中的"
+  },
+  "forum_feed": {
+    "status": 200,
+    "items": 60,
+    "sample": [
+      {
+        "link": "https://lostmedia.wikidot.com/forum/t-18557015/phigros-2020-2019#post-9282016",
+        "pubDate": "Fri, 11 Dec 2026 09:29:42 +0000",
+        "author": "qiyuanjiyan"
+      },
+      {
+        "link": "https://lostmedia.wikidot.com/forum/t-18557015/phigros-2020-2019#post-9282002",
+        "pubDate": "Fri, 11 Dec 2026 08:58:09 +0000",
+        "author": "Crusier1200"
+      },
+      {
+        "link": "https://lostmedia.wikidot.com/forum/t-18110652/live-in-paris-79-supertramp-1979#post-9281743",
+        "pubDate": "Thu, 10 Dec 2026 17:09:10 +0000",
+        "author": "holoson"
+      },
+      {
+        "link": "https://lostmedia.wikidot.com/forum/t-18347591/#post-9281688",
+        "pubDate": "Thu, 10 Dec 2026 15:17:29 +0000",
+        "author": "shoebillglow"
+      },
+      {
+        "link": "https://lostmedia.wikidot.com/forum/t-17689182/#post-9281680",
+        "pubDate": "Thu, 10 Dec 2026 15:07:40 +0000",
+        "author": "shoebillglow"
+      }
+    ]
+  },
+  "creation_feed": {
+    "page1_rows": 20,
+    "page2_rows": 20,
+    "pagination_via_path": true
+  },
+  "fetch_stats": {
+    "network": 0,
+    "cache": 7,
+    "failed": 1
+  }
+}
