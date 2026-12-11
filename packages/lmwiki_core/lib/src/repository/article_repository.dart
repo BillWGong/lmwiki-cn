@@ -1,0 +1,268 @@
+/// 面向 UI 的仓库接口。
+///
+/// UI 只依赖本文件暴露的类型：不接触 SQLite、原始 HTML、网络解析细节。
+library;
+
+import '../database/lmwiki_database.dart';
+import '../models/content_block.dart';
+import '../models/entities.dart';
+import '../models/enums.dart';
+import '../network/clock.dart';
+import '../network/request_budget.dart';
+import '../network/request_scheduler.dart';
+import '../search/search_service.dart';
+import '../sync/sync_coordinator.dart';
+
+/// 词条视图。
+sealed class ArticleView {
+  const ArticleView(
+      {required this.slug, required this.title, required this.tags});
+
+  final String slug;
+  final String title;
+  final List<String> tags;
+}
+
+/// 可展示的完整词条。
+final class FullArticleView extends ArticleView {
+  const FullArticleView({
+    required super.slug,
+    required super.title,
+    required super.tags,
+    required this.articleId,
+    required this.blocks,
+    required this.cached,
+    required this.fetchedAt,
+    required this.sourceUrl,
+    this.license = 'CC BY-SA 4.0',
+    this.notice,
+  });
+
+  final int articleId;
+  final List<ContentBlock> blocks;
+
+  /// true 表示离线缓存命中（可能不是最新）。
+  final bool cached;
+  final DateTime fetchedAt;
+  final String sourceUrl;
+  final String license;
+  final String? notice;
+}
+
+/// 受限词条：只有标题、标签、原因与站外链接，**没有 blocks**。
+final class RestrictedArticleView extends ArticleView {
+  const RestrictedArticleView({
+    required super.slug,
+    required super.title,
+    required super.tags,
+    required this.reasons,
+    required this.sourceUrl,
+  });
+
+  final List<String> reasons;
+  final String sourceUrl;
+}
+
+/// 不存在 / 未索引 / 同步降级。
+final class MissingArticleView extends ArticleView {
+  const MissingArticleView({
+    required super.slug,
+    super.title = '',
+    super.tags = const <String>[],
+    required this.message,
+    this.degraded = false,
+  });
+
+  final String message;
+  final bool degraded;
+}
+
+/// 收藏视图。
+final class BookmarkView {
+  const BookmarkView({required this.bookmark, this.entry});
+
+  final Bookmark bookmark;
+  final ArticleIndexEntry? entry;
+}
+
+/// 阅读历史视图。
+final class HistoryView {
+  const HistoryView({required this.entry, this.index});
+
+  final ReadingHistoryEntry entry;
+  final ArticleIndexEntry? index;
+}
+
+/// 仓库接口。
+abstract interface class LmWikiRepository {
+  Future<SearchResults> search(SearchQuery query);
+
+  Future<ArticleView> openArticle(String slug, {bool offline = false});
+
+  List<BookmarkView> listBookmarks();
+
+  /// 返回切换后的状态（true = 已收藏）。
+  bool toggleBookmark(String slug, {String? note});
+
+  List<HistoryView> listHistory({int limit = 50});
+
+  void clearHistory();
+
+  Future<SyncReport> syncIndex(
+      {bool incremental = false, bool offline = false});
+
+  /// 按容量上限淘汰最久未抓取的正文缓存；收藏词豁免。返回删除条数。
+  int evictCache({int maxDocuments = 200});
+
+  /// 诊断快照，CLI `stats` / `doctor` 使用。
+  Map<String, Object?> stats();
+
+  void close();
+}
+
+/// 默认实现。
+class LmWikiRepositoryImpl implements LmWikiRepository {
+  LmWikiRepositoryImpl({
+    required LmWikiDatabase database,
+    required RequestScheduler scheduler,
+    required SyncCoordinator sync,
+    required RequestBudget budget,
+    Clock clock = const SystemClock(),
+  })  : _db = database,
+        _scheduler = scheduler,
+        _sync = sync,
+        _budget = budget,
+        _clock = clock,
+        _search = SearchService(database);
+
+  final LmWikiDatabase _db;
+  final RequestScheduler _scheduler;
+  final SyncCoordinator _sync;
+  final RequestBudget _budget;
+  final Clock _clock;
+  final SearchService _search;
+
+  @override
+  Future<SearchResults> search(SearchQuery query) async =>
+      _search.search(query);
+
+  @override
+  Future<ArticleView> openArticle(String slug, {bool offline = false}) async {
+    final outcome = await _sync.open(slug, offline: offline);
+    final entry = outcome.entry;
+    switch (outcome.kind) {
+      case ArticleOutcomeKind.cached:
+      case ArticleOutcomeKind.fetched:
+        final article = outcome.article!;
+        return FullArticleView(
+          slug: article.slug,
+          title: article.title ?? entry?.title ?? article.slug,
+          tags: article.tags,
+          articleId: entry?.id ?? 0,
+          blocks: article.blocks,
+          cached: outcome.kind == ArticleOutcomeKind.cached,
+          fetchedAt: article.fetchedAt,
+          sourceUrl: article.url,
+          notice: outcome.message,
+        );
+      case ArticleOutcomeKind.restricted:
+        return RestrictedArticleView(
+          slug: entry?.slug ?? slug,
+          title: entry?.title ?? slug,
+          tags: entry?.tags ?? const <String>[],
+          reasons: outcome.reasons,
+          sourceUrl: 'https://lostmedia.wikidot.com${entry?.slug ?? slug}',
+        );
+      case ArticleOutcomeKind.missing:
+        return MissingArticleView(
+          slug: slug,
+          title: entry?.title ?? '',
+          tags: entry?.tags ?? const <String>[],
+          message: outcome.message ?? '词条不存在',
+        );
+      case ArticleOutcomeKind.degraded:
+        return MissingArticleView(
+          slug: entry?.slug ?? slug,
+          title: entry?.title ?? '',
+          tags: entry?.tags ?? const <String>[],
+          message: outcome.message ?? '暂时无法获取',
+          degraded: true,
+        );
+    }
+  }
+
+  @override
+  List<BookmarkView> listBookmarks() {
+    return _db.listBookmarks().map((Bookmark bookmark) {
+      final entry = _db.findIndexBySlug(bookmark.slugAtSave);
+      return BookmarkView(bookmark: bookmark, entry: entry);
+    }).toList(growable: false);
+  }
+
+  @override
+  bool toggleBookmark(String slug, {String? note}) {
+    final entry = _db.findIndexBySlug(slug.startsWith('/') ? slug : '/$slug');
+    if (entry == null || entry.id == null) {
+      throw StateError('词条不在索引中，无法收藏');
+    }
+    if (_db.isBookmarked(entry.id!)) {
+      _db.removeBookmark(entry.id!);
+      return false;
+    }
+    _db.addBookmark(entry.id!, note: note);
+    return true;
+  }
+
+  @override
+  List<HistoryView> listHistory({int limit = 50}) {
+    return _db.listHistory(limit: limit).map((ReadingHistoryEntry entry) {
+      final slug = _slugOf(entry.articleId);
+      final index = slug == null ? null : _db.findIndexBySlug(slug);
+      return HistoryView(entry: entry, index: index);
+    }).toList(growable: false);
+  }
+
+  String? _slugOf(int articleId) {
+    final rows = _db.raw.select(
+        'SELECT slug FROM article_index WHERE id = ?', <Object?>[articleId]);
+    return rows.isEmpty ? null : rows.first['slug'] as String?;
+  }
+
+  @override
+  void clearHistory() => _db.clearHistory();
+
+  @override
+  Future<SyncReport> syncIndex(
+      {bool incremental = false, bool offline = false}) async {
+    if (offline) {
+      return SyncReport(
+        phase: incremental ? SyncPhase.incremental : SyncPhase.bootstrap,
+        outcome: SyncOutcome.skipped,
+        requests: 0,
+        message: '离线模式，跳过同步',
+      );
+    }
+    return incremental ? _sync.incremental() : _sync.bootstrap(force: true);
+  }
+
+  @override
+  int evictCache({int maxDocuments = 200}) =>
+      _db.evictDocuments(maxDocuments: maxDocuments);
+
+  @override
+  Map<String, Object?> stats() => <String, Object?>{
+        ..._db.diagnostics(),
+        'budgetDay': _budget.currentDay,
+        'budgetUsed': _budget.used,
+        'budgetLimit': _budget.dailyLimit,
+        'requestsThisSession': _scheduler.attempts,
+        'queueLength': _scheduler.queueLength,
+        'clock': _clock.now().toUtc().toIso8601String(),
+      };
+
+  @override
+  void close() {
+    _scheduler.close();
+    _db.close();
+  }
+}
