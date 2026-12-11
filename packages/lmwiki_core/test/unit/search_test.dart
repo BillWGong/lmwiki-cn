@@ -354,6 +354,7 @@ void main() {
     final service = SearchService(bench);
 
     final stopwatch = Stopwatch()..start();
+    final rssBefore = ProcessInfo.currentRss;
     final entries = <ArticleIndexEntry>[
       for (var i = 0; i < 1315; i++)
         _entry('/bench-$i', '基准词条 $i 的游戏配乐考据', tags: <String>['发现', '游戏']),
@@ -361,6 +362,7 @@ void main() {
     bench.replaceIndexSnapshot(entries, snapshotAt: _now);
     stopwatch.stop();
     final buildMs = stopwatch.elapsedMilliseconds;
+    final rssDeltaBytes = ProcessInfo.currentRss - rssBefore;
 
     // 逐条写入是更慢的路径，单独计时以便对比。
     final single = LmWikiDatabase.open('${dir.path}/single.db');
@@ -388,6 +390,7 @@ void main() {
       'singleInsertMs': singleWatch.elapsedMilliseconds,
       'medianQueryUs': medianUs,
       'dbBytes': dbBytes,
+      'rssDeltaBytes': rssDeltaBytes,
       'entries': 1315,
     };
     Directory('build/reports').createSync(recursive: true);
