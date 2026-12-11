@@ -1,0 +1,999 @@
+{
+  "schema": "ArticleDocument/0.1",
+  "slug": "/sushesannanjingyatupian",
+  "url": "https://lostmedia.wikidot.com/sushesannanjingyatupian",
+  "title": "“宿舍三男惊讶图片”（来源确定的网络梗图；2011年之前）",
+  "tags": [
+    "cn",
+    "图像",
+    "来源确定"
+  ],
+  "revision": 85,
+  "created_at": null,
+  "creator": null,
+  "last_edited": "24 Nov 2026 15:09",
+  "last_editor": "H_W",
+  "rewritten": false,
+  "blocks": [
+    {
+      "type": "image",
+      "src": "https://lostmedia.wdfiles.com/local--files/sushesannanjingyatupian/%E7%99%BE%E5%BA%A6%E8%B4%B4%E5%90%A7.jpg",
+      "full_src": null,
+      "alt": "百度贴吧.jpg",
+      "caption": [
+        {
+          "type": "text",
+          "text": "于百度贴吧出现的图像，被视作是可溯源的最早图像，图像尺寸为250×188 ",
+          "marks": []
+        }
+      ],
+      "float": "right",
+      "gate": null
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "“宿舍三男惊讶图片”",
+          "marks": [
+            "bold"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "是一张广泛流行于互联网的梗图，内容为三名目测为亚裔的男子在宿舍环境中展现出欣喜而又惊讶的表情。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "搜索历史",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "该图片自流行以来一直有网友试图寻找其来源。",
+          "marks": []
+        },
+        {
+          "type": "footnote_ref",
+          "index": 1
+        },
+        {
+          "type": "footnote_ref",
+          "index": 2
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "此前在网络上存在此图片的最旧页面位于百度贴吧",
+          "marks": []
+        },
+        {
+          "type": "link",
+          "href": "https://tieba.baidu.com/p/1068496093",
+          "text": "《……求小吧删掉那个3人猥琐的惊讶表情》",
+          "internal": false,
+          "marks": []
+        },
+        {
+          "type": "text",
+          "text": "第46楼由“春风亭老王”发布的图片，上传于2011年5月3日。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "2025年10月1日，抖音博主“",
+          "marks": []
+        },
+        {
+          "type": "link",
+          "href": "https://www.douyin.com/user/MS4wLjABAAAAo98ona_f0K0kRKlcKqRJ41eLuPWCfvM-RvNgQvEye6Qst_VrD4OwMu-Ni1v0SyD6",
+          "text": "不死蝶",
+          "internal": false,
+          "marks": []
+        },
+        {
+          "type": "text",
+          "text": "”在其",
+          "marks": []
+        },
+        {
+          "type": "link",
+          "href": "https://www.douyin.com/video/7556049306203082043",
+          "text": "作品",
+          "internal": false,
+          "marks": []
+        },
+        {
+          "type": "link",
+          "href": "/linkrot",
+          "text": "失效链接",
+          "internal": true,
+          "marks": [
+            "sup"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "中首次详细说明该图来源不明。随后，B站UP主“瞎问虾猜丶”在2025年10月27日的投稿《",
+          "marks": []
+        },
+        {
+          "type": "link",
+          "href": "https://www.bilibili.com/video/BV1wUs1zyEUK",
+          "text": "【虾找出处8】网友让我找一个26年前的动画，这个失传媒体目前没有人知道！",
+          "internal": false,
+          "marks": []
+        },
+        {
+          "type": "text",
+          "text": "》中溯源一张狐狸表情包时提及可能借鉴该图片，并再次说明该图片出处至今未明。在上述视频中，有弹幕认为可能来源于早期网红“三炮山人组”",
+          "marks": []
+        },
+        {
+          "type": "footnote_ref",
+          "index": 3
+        },
+        {
+          "type": "text",
+          "text": "或者“后舍男孩”中的黄艺馨",
+          "marks": []
+        },
+        {
+          "type": "footnote_ref",
+          "index": 4
+        },
+        {
+          "type": "text",
+          "text": "，但目前并未在这两位网红的存世作品中找到与图片相似的桥段。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "2026年11月12日，B站用户 黑八即幽默 发布视频",
+          "marks": []
+        },
+        {
+          "type": "link",
+          "href": "https://www.bilibili.com/video/BV1z6WQ6gEFc",
+          "text": "上古真神表情包到底来自哪里？黑八展开调查，结局却令人寒心！【互联网大冒险】",
+          "internal": false,
+          "marks": []
+        },
+        {
+          "type": "text",
+          "text": "，在视频中公开了自身搜索所得的新线索。以下线索均基于 黑八即幽默 于视频中的阐述并补充了来源。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "据视频中自身描述，其先从根据此前被认为的最早出现记录，即百度贴吧",
+          "marks": []
+        },
+        {
+          "type": "link",
+          "href": "https://tieba.baidu.com/p/1068496093",
+          "text": "《……求小吧删掉那个3人猥琐的惊讶表情》",
+          "internal": false,
+          "marks": []
+        },
+        {
+          "type": "text",
+          "text": "帖子入手搜索。该图像尺寸为250×188，黑八即幽默 使用爬虫脚本，扫描当天活跃的贴吧用户在半个月内发布的图像与该尺寸逐一匹配，找到了4个可信记录，将最早发现时间推进至5月2日。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "时间",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "原帖链接",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "发送者",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "图像尺寸",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "原图链接",
+              "marks": []
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "2011-05-02 12:38:54",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "link",
+              "href": "https://tieba.baidu.com/p/1066922189",
+              "text": "吧里三大头目和大反派介绍。（精品不解释)",
+              "internal": false,
+              "marks": []
+            },
+            {
+              "type": "text",
+              "text": " 188楼",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "RN左手",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "250,188",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "link",
+              "href": "http://imgsrc.baidu.com/forum/pic/item/6d44d3ad6594ca8f33855.jpg",
+              "text": "失效图源",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "2011-05-03 12:47:33",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "link",
+              "href": "https://tieba.baidu.com/p/1068006469",
+              "text": "显摆显摆~我的OOQ",
+              "internal": false,
+              "marks": []
+            },
+            {
+              "type": "text",
+              "text": " 26楼",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "春风亭老王🥰",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "250,188",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "link",
+              "href": "http://imgsrc.baidu.com/forum/pic/item/c855b88bcb8fca742a75b8.jpg",
+              "text": "失效图源",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "2011-05-03 15:14:20",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "link",
+              "href": "https://tieba.baidu.com/p/1068396183",
+              "text": "贴吧是否需要与官方进行合作",
+              "internal": false,
+              "marks": []
+            },
+            {
+              "type": "text",
+              "text": " 6楼",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Hciggdihob",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "249,188",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "link",
+              "href": "http://p1.wo.baidu.com/1105/cc/7bf5b1ec4d743347eab5645354cc7.jpg",
+              "text": "失效图源",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "2011-05-03 15:16:02",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "link",
+              "href": "https://tieba.baidu.com/p/1068396183",
+              "text": "贴吧是否需要与官方进行合作",
+              "internal": false,
+              "marks": []
+            },
+            {
+              "type": "text",
+              "text": " 14楼",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "奈音酱",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "249,188",
+              "marks": []
+            }
+          ],
+          [
+            {
+              "type": "link",
+              "href": "http://p1.wo.baidu.com/1105/cc/7bf5b1ec4d7430347eab5645354cc7.jpg",
+              "text": "失效图源",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        ]
+      ],
+      "header_rows": 1
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "随后，其注意到贴吧上不同的图像在百度贴吧服务器上的编号不同，但是图像大小（(11,657字节）与哈希值（1b9ae1047c6a49aa88359917097d6097）均一致。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "随即，黑八即幽默 基于图像哈希值，在腾讯QQ群聊官方云图床 中找到了对应图像",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "inlines": [
+            {
+              "type": "link",
+              "href": "https://gchat.qpic.cn/gchatpic_new/0/100000-0-1B9AE1047C6A49AA88359917097D6097/0",
+              "text": "https://gchat.qpic.cn/gchatpic_new/0/100000-0-1B9AE1047C6A49AA88359917097D6097/0",
+              "internal": false,
+              "marks": []
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "这意味着，贴吧的图像有可能始于QQ。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "得到该线索后，黑八即幽默 依据评论区网友“该图像可能是动图”的线索，下载了古早EIP离线表情包的镜像并尝试匹配，无果。同时，早期动图一帧最多存储256色，而该图像包含远超出此限制的颜色像素，因此该推论被推翻。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "image",
+      "src": "https://lostmedia.wdfiles.com/local--files/sushesannanjingyatupian/%E5%B7%B4%E5%93%88%E5%A7%86%E7%89%B9.jpg",
+      "full_src": null,
+      "alt": "巴哈姆特.jpg",
+      "caption": [
+        {
+          "type": "text",
+          "text": "于中国台湾巴哈姆特论坛中出现的图像，该图像尺寸320×240，更接近原图大小 ",
+          "marks": []
+        }
+      ],
+      "float": "right",
+      "gate": null
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "黑八即幽默 同时在视频表示，于中国台湾论坛 巴哈姆特 找到了一篇于2012年8月20日发布的文章，其中存在一张“宿舍三男惊讶图片”。该图像尺寸320×240，大小23578字节，相比贴吧流传的版本更接近原版。",
+          "marks": []
+        },
+        {
+          "type": "footnote_ref",
+          "index": 5
+        }
+      ]
+    },
+    {
+      "type": "image",
+      "src": "https://lostmedia.wdfiles.com/local--files/sushesannanjingyatupian/%E8%89%B2%E8%B0%B1%E6%89%AB%E6%8F%8F.png",
+      "full_src": null,
+      "alt": "色谱扫描.png",
+      "caption": [
+        {
+          "type": "text",
+          "text": "黑八即幽默 在视频中所展示的图像 ",
+          "marks": []
+        }
+      ],
+      "float": "right",
+      "gate": null
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "然而，黑八即幽默 给出证据证明该图像拍摄自中国大陆而非台湾。早期摄像头基于110伏60赫兹电网进行调校，若其在台湾拍摄，日光灯120赫兹的闪烁频率与摄像头快门同步；而在中国大陆，由于接入的是220伏50赫兹电网，日光灯100赫兹的闪烁频率与摄像头快门不匹配则会导致割裂。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "黑八即幽默 对图像进行了色谱扫描，注意到快门偏下136至144行处色温曲线急剧升高，与中国大陆的理论一致。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "确认来源",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "2026年11月12日 20:58，B站用户 Loen紫龙 在 黑八即幽默 的视频下评论，表示图中的三人是其大学同学，来自深圳大学04级信息工程学院。",
+          "marks": []
+        },
+        {
+          "type": "footnote_ref",
+          "index": 6
+        }
+      ]
+    },
+    {
+      "type": "quote",
+      "variant": "quote",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "深圳大学04级信息工程学院，3个都是我同学，就在我隔壁。信不信由你。这几个人现在还在我QQ同学群里。",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "这图片是我同学在我们大三的时候拍的，也就是07年左右。",
+              "marks": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "同日22:12，Loen紫龙 公开了其大学毕业照进行佐证。",
+          "marks": []
+        },
+        {
+          "type": "footnote_ref",
+          "index": 7
+        }
+      ]
+    },
+    {
+      "type": "quote",
+      "variant": "quote",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "后续来了，毕业照找到了。最后排第四个是表情包左一同学，第三排左起第8个是表情包左二同学，表情包右边同学表情太过夸张一时没在毕业照中把他想起来，不过能在一张毕业照同时出现两个人应该可以证实了吧，毕业照是在深圳大学的脚踏实地后面广场拍的，我本人在最后排第13个[doge]",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "type": "gallery",
+          "images": [
+            {
+              "src": "https://lostmedia.wdfiles.com/local--resized-images/sushesannanjingyatupian/%E6%AF%95%E4%B8%9A%E7%85%A71.jpg/medium.jpg",
+              "full_src": "https://lostmedia.wdfiles.com/local--files/sushesannanjingyatupian/%E6%AF%95%E4%B8%9A%E7%85%A71.jpg",
+              "alt": ""
+            },
+            {
+              "src": "https://lostmedia.wdfiles.com/local--resized-images/sushesannanjingyatupian/%E6%AF%95%E4%B8%9A%E7%85%A72.jpg/medium.jpg",
+              "full_src": "https://lostmedia.wdfiles.com/local--files/sushesannanjingyatupian/%E6%AF%95%E4%B8%9A%E7%85%A72.jpg",
+              "alt": ""
+            },
+            {
+              "src": "https://lostmedia.wdfiles.com/local--resized-images/sushesannanjingyatupian/%E6%AF%95%E4%B8%9A%E7%85%A73.jpg/medium.jpg",
+              "full_src": "https://lostmedia.wdfiles.com/local--files/sushesannanjingyatupian/%E6%AF%95%E4%B8%9A%E7%85%A73.jpg",
+              "alt": ""
+            }
+          ],
+          "collapse_label": null
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "11月13日 20:22，Loen紫龙补充了图中右一人物与毕业照的位置及微信群聊消息。",
+          "marks": []
+        },
+        {
+          "type": "footnote_ref",
+          "index": 8
+        }
+      ]
+    },
+    {
+      "type": "quote",
+      "variant": "quote",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "时隔一天来一波后续：圈出来这个人，确认就是右一。中登同学们因为这事都冒泡了，陆续接上联系拉了微信群，表情包里几位本人也都在。开玩笑说怎么变现，也只是玩梗，所以近照就不方便发咯，这事倒也是个契机说不定有机会回深圳再聚[黑眼圈_金箍]。先更到这。",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "type": "gallery",
+          "images": [
+            {
+              "src": "https://lostmedia.wdfiles.com/local--resized-images/sushesannanjingyatupian/%E6%AF%95%E4%B8%9A%E7%85%A74.png/medium.jpg",
+              "full_src": "https://lostmedia.wdfiles.com/local--files/sushesannanjingyatupian/%E6%AF%95%E4%B8%9A%E7%85%A74.png",
+              "alt": ""
+            }
+          ],
+          "collapse_label": null
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "2026年11月14日，Loen紫龙 发布视频",
+          "marks": []
+        },
+        {
+          "type": "link",
+          "href": "https://www.bilibili.com/video/BV1N1s36BEMJ",
+          "text": "上古真神表情包就来自这里，马化腾也从这出来？【互联网记忆溯源】",
+          "internal": false,
+          "marks": []
+        },
+        {
+          "type": "text",
+          "text": "，在视频补充到画面使用USB摄像头拍摄，并发布至深圳大学官方论坛",
+          "marks": []
+        },
+        {
+          "type": "link",
+          "href": "https://baike.baidu.com/item/%E8%8D%94%E5%9B%AD%E6%99%A8%E9%A3%8E/5513939",
+          "text": "荔园晨风",
+          "internal": false,
+          "marks": []
+        },
+        {
+          "type": "text",
+          "text": "上。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "由于 Loen紫龙 的个人论证相较充分，逻辑自洽，目前该媒体溯源视作来源确定。然而，包含EXIF数据的原图或荔园晨风原始发帖记录仍未被公开或寻回。",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "相关链接",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "inlines": [
+            {
+              "type": "link",
+              "href": "https://m.bilibili.com/video/BV1z6WQ6gEFc",
+              "text": "上古真神表情包到底来自哪里？黑八展开调查，结局却令人寒心！",
+              "internal": false,
+              "marks": []
+            }
+          ],
+          "children": []
+        },
+        {
+          "inlines": [
+            {
+              "type": "link",
+              "href": "https://m.bilibili.com/video/BV1N1s36BEMJ",
+              "text": "上古真神表情包就来自这里，马化腾竟也从这出来！",
+              "internal": false,
+              "marks": []
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "inlines": [
+        {
+          "type": "text",
+          "text": "相关视频",
+          "marks": []
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "link",
+          "href": "https://m.bilibili.com/video/BV1z6WQ6gEFc?t=0&p=1",
+          "text": "上古真神表情包到底来自哪里？黑八展开调查，结局却令人寒心！",
+          "internal": false,
+          "marks": [
+            "bold"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "embed",
+      "provider": "bilibili",
+      "bvid": "BV1z6WQ6gEFc",
+      "page": "1",
+      "start": 0,
+      "title": "",
+      "src": "//player.bilibili.com/player.html?bvid=BV1z6WQ6gEFc&p=1&autoplay=0&muted=1&poster=1&t=0"
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "link",
+          "href": "https://m.bilibili.com/video/BV1N1s36BEMJ?t=0&p=1",
+          "text": "上古真神表情包就来自这里，马化腾竟也从这出来！",
+          "internal": false,
+          "marks": [
+            "bold"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "embed",
+      "provider": "bilibili",
+      "bvid": "BV1N1s36BEMJ",
+      "page": "1",
+      "start": 0,
+      "title": "",
+      "src": "//player.bilibili.com/player.html?bvid=BV1N1s36BEMJ&p=1&autoplay=0&muted=1&poster=1&t=0"
+    },
+    {
+      "type": "footnotes",
+      "title": "脚注",
+      "items": [
+        {
+          "index": 1,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "1. ",
+              "marks": []
+            },
+            {
+              "type": "link",
+              "href": "https://tieba.baidu.com/p/1672937779",
+              "text": "三个猥琐男对着电脑屏幕表现出惊讶得表情",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "2. ",
+              "marks": []
+            },
+            {
+              "type": "link",
+              "href": "https://zhidao.baidu.com/question/475446301.html",
+              "text": "一张搞笑的3个学生盯着电脑看表情夸张的图片",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "3. ",
+              "marks": []
+            },
+            {
+              "type": "link",
+              "href": "https://www.bilibili.com/video/BV1R441127UG",
+              "text": "来自远古网红三炮山人组的《彩虹糖的梦》哈哈哈",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "4. ",
+              "marks": []
+            },
+            {
+              "type": "link",
+              "href": "https://baike.baidu.com/item/%E5%90%8E%E8%88%8D%E7%94%B7%E7%94%9F/411032",
+              "text": "后舍男生",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "5. ",
+              "marks": []
+            },
+            {
+              "type": "link",
+              "href": "https://forum.gamer.com.tw/G2.php?bsn=12259&sn=4306",
+              "text": "【心得】我...我只是想證明一轉也能打贏二轉。",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "6. ",
+              "marks": []
+            },
+            {
+              "type": "link",
+              "href": "https://www.bilibili.com/video/BV1z6WQ6gEFc?comment_on=1&comment_root_id=319977274385&share_tag=s_i#reply319977274385",
+              "text": "Loen紫龙发布的评论链接1",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "7. ",
+              "marks": []
+            },
+            {
+              "type": "link",
+              "href": "https://www.bilibili.com/video/BV1z6WQ6gEFc?comment_on=1&comment_root_id=319984422209&share_tag=s_i#reply319984422209",
+              "text": "Loen紫龙发布的评论链接2",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "inlines": [
+            {
+              "type": "text",
+              "text": "8. ",
+              "marks": []
+            },
+            {
+              "type": "link",
+              "href": "https://www.bilibili.com/video/BV1z6WQ6gEFc?comment_on=1&comment_root_id=320069270897&share_tag=s_i#reply320069270897",
+              "text": "Loen紫龙发布的评论链接2",
+              "internal": false,
+              "marks": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "source": {
+    "fetched_from": "https://lostmedia.wikidot.com/sushesannanjingyatupian",
+    "license": "CC BY-SA 4.0（正文）；附件授权另计，见 docs/CONTENT_POLICY.md"
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "generated_at": "2026-12-11T13:18:10+00:00",
+  "source_site": "https://lostmedia.wikidot.com",
+  "note": "仅保留词条正文区（已剥离站点注入的编辑工具与主题控件），用于离线回归测试。原始 <script>/<iframe> 被刻意保留，用于验证解析器会丢弃脚本；这些文件不得被直接渲染。",
+  "articles": [
+    {
+      "slug": "/kang-xu-ni-ji",
+      "url": "https://lostmedia.wikidot.com/kang-xu-ni-ji",
+      "title": "KANG虚拟机（发现的中国安卓端PC模拟器应用；2017-2021年）",
+      "revision": 29,
+      "fetched_at": "2026-12-11T12:59:38+00:00",
+      "sha256_full_page": "131ea133b117901c93e3d4b986fd93d157667eedc74af44814fa5c1ecf678625",
+      "tags": [
+        "cn",
+        "发现",
+        "应用"
+      ],
+      "license": "CC BY-SA 4.0",
+      "restricted": false,
+      "fixture": "research/fixtures/articles/kang-xu-ni-ji.content.html",
+      "note": ""
+    },
+    {
+      "slug": "/duo-wei-ai-yan-ti-cao",
+      "url": "https://lostmedia.wikidot.com/duo-wei-ai-yan-ti-cao",
+      "title": "多维爱眼体操配乐（来源不明的中国校园广播音乐；约2017年或之前）",
+      "revision": 4,
+      "fetched_at": "2026-12-11T12:59:41+00:00",
+      "sha256_full_page": "b3b45ed1ccad0c5a6b7f3222cc05f19584c9d97f188729d82c8f01201e78b382",
+      "tags": [
+        "cn",
+        "来源不明",
+        "音频"
+      ],
+      "license": "CC BY-SA 4.0",
+      "restricted": false,
+      "fixture": "research/fixtures/articles/duo-wei-ai-yan-ti-cao.content.html",
+      "note": ""
+    },
+    {
+      "slug": "/thecreepyeye-gif",
+      "url": "https://lostmedia.wikidot.com/thecreepyeye-gif",
+      "title": "TheCreepyEye.gif（恐怖之眼.gif）（来源不明的恐怖GIF动图；2008年之前）",
+      "revision": 148,
+      "fetched_at": "2026-12-11T12:59:44+00:00",
+      "sha256_full_page": "3f36ef455625cf0da86645602465c16cabc183e50b23ab88dea13931bccd5574",
+      "tags": [
+        "creepypasta",
+        "图像",
+        "来源不明"
+      ],
+      "license": "CC BY-SA 4.0",
+      "restricted": false,
+      "fixture": "research/fixtures/articles/thecreepyeye-gif.content.html",
+      "note": ""
+    },
+    {
+      "slug": "/jiangguozhang911",
+      "url": "https://lostmedia.wikidot.com/jiangguozhang911",
+      "title": "姜国樟9·11纪实录像（丢失的9·11现场录像；2001年）",
+      "revision": 17,
+      "fetched_at": "2026-12-11T12:59:48+00:00",
+      "sha256_full_page": "3a5791506305bf3fd46f4de6a1f1ec3816852589fe428dd7d6292747e84a0640",
+      "tags": [
+        "us",
+        "丢失",
+        "血腥内容",
+        "视频"
+      ],
+      "license": "CC BY-SA 4.0",
+      "restricted": true,
+      "fixture": null,
+      "note": "含内容警告，不落盘正文快照，仅保留结构性统计。"
+    },
+    {
+      "slug": "/sushesannanjingyatupian",
+      "url": "https://lostmedia.wikidot.com/sushesannanjingyatupian",
+      "title": "“宿舍三男惊讶图片”（来源确定的网络梗图；2011年之前）",
+      "revision": 85,
+      "fetched_at": "2026-12-11T12:59:50+00:00",
+      "sha256_full_page": "18670ce5d1f6230bd922252702d05bf55670472167d026baf67f52c24f7c4edb",
+      "tags": [
+        "cn",
+        "图像",
+        "来源确定"
+      ],
+      "license": "CC BY-SA 4.0",
+      "restricted": false,
+      "fixture": "research/fixtures/articles/sushesannanjingyatupian.content.html",
+      "note": ""
+    },
+    {
+      "slug": "/phigros",
+      "url": "https://lostmedia.wikidot.com/phigros",
+      "title": "Phigros（部分发现的下落式音乐游戏的多个版本；2020年-2019年）",
+      "revision": 28,
+      "fetched_at": "2026-12-11T12:59:53+00:00",
+      "sha256_full_page": "3fe05bc38ea4e66ce2ddcf3c0fe2478892c9d4730e2ec15fff61f81d73ac901f",
+      "tags": [
+        "cn",
+        "游戏",
+        "起草中",
+        "部分发现"
+      ],
+      "license": "CC BY-SA 4.0",
+      "restricted": false,
+      "fixture": "research/fixtures/articles/phigros.content.html",
+      "note": ""
+    },
+    {
+      "slug": "/metro4",
+      "url": "https://lostmedia.wikidot.com/metro4",
+      "title": "Metro4（地铁4）（部分发现的第一人称射击游戏；2019-2022年）",
+      "revision": 54,
+      "fetched_at": "2026-12-11T12:59:56+00:00",
+      "sha256_full_page": "31c758886b857c0a5f7e8738219e1e642cb74ec2776a60144b6f0c9e7be7ea01",
+      "tags": [
+        "游戏",
+        "部分发现"
+      ],
+      "license": "CC BY-SA 4.0",
+      "restricted": false,
+      "fixture": "research/fixtures/articles/metro4.content.html",
+      "note": ""
+    },
+    {
+      "slug": "/samcookeachangeisgonnacome",
+      "url": "https://lostmedia.wikidot.com/samcookeachangeisgonnacome",
+      "title": "山姆·库克在NBC节目《今夜秀》的表演（部分发现的美国电视节目；1964年）",
+      "revision": 16,
+      "fetched_at": "2026-12-11T12:59:59+00:00",
+      "sha256_full_page": "b6c59d8ca8c6b8588cdc1f5f28859f12bb0a7038fb7a94f0d98c68a555b5dfae",
+      "tags": [
+        "us",
+        "视频",
+        "起草中",
+        "部分发现"
+      ],
+      "license": "CC BY-SA 4.0",
+      "restricted": false,
+      "fixture": "research/fixtures/articles/samcookeachangeisgonnacome.content.html",
+      "note": ""
+    },
+    {
+      "slug": "/fengdanzhiyin",
+      "url": "https://lostmedia.wikidot.com/fengdanzhiyin",
+      "title": "疯蛋之音（发现的台湾flash动画；2001-2003年）",
+      "revision": 29,
+      "fetched_at": "2026-12-11T13:00:01+00:00",
+      "sha256_full_page": "4616c1616942c1a9daf9b60288f405fdb95f37a3b01655e927fb1ccdc13e912e",
+      "tags": [
+        "cn",
+        "动画",
+        "发现",
+        "成人内容"
+      ],
+      "license": "CC BY-SA 4.0",
+      "restricted": true,
+      "fixture": null,
+      "note": "含内容警告，不落盘正文快照，仅保留结构性统计。"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+name: lmwiki_core
+description: LMWiki CN 的纯 Dart 数据引擎（非官方客户端使用的索引、解析、搜索与同步核心）。
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  args: ^2.7.0
+  crypto: ^3.0.7
+  html: ^0.15.6
+  path: ^1.9.1
+  sqlite3: ^3.9.1
+  xml: ^6.6.1
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.29.0

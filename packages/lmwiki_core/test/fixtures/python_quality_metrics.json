@@ -1,0 +1,401 @@
+{
+  "summary": {
+    "articles": 7,
+    "recall_3gram_min": 0.9766,
+    "recall_3gram_avg": 0.9878,
+    "precision_3gram_min": 0.963,
+    "duplication_8gram_max": 0.2272,
+    "structure_fidelity_min": 1.0,
+    "footnote_all_ok": true,
+    "unsupported_total": 0,
+    "link_resolution_basis": "sitemap",
+    "links_resolvable_ratio": 1.0
+  },
+  "rows": [
+    {
+      "slug": "/kang-xu-ni-ji",
+      "title": "KANG虚拟机（发现的中国安卓端PC模拟器应用；2017-2021年）",
+      "baseline_chars": 4970,
+      "parsed_chars": 4981,
+      "recall_3gram": 0.993,
+      "precision_3gram": 0.9908,
+      "duplication_3gram": 0.1172,
+      "structure": {
+        "table": {
+          "expected": 4,
+          "parsed": 4,
+          "ok": true
+        },
+        "image": {
+          "expected": 7,
+          "parsed": 7,
+          "ok": true
+        },
+        "gallery": {
+          "expected": 1,
+          "parsed": 1,
+          "ok": true
+        },
+        "collapsible": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "tabview": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "embed": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "found_record": {
+          "expected": 1,
+          "parsed": 1,
+          "ok": true
+        }
+      },
+      "structure_fidelity": 1.0,
+      "footnote_refs": 8,
+      "footnote_items": 8,
+      "footnote_ok": true,
+      "links_total": 12,
+      "links_internal": 0,
+      "links_resolvable": 0,
+      "unsupported": 0,
+      "unsupported_types": []
+    },
+    {
+      "slug": "/duo-wei-ai-yan-ti-cao",
+      "title": "多维爱眼体操配乐（来源不明的中国校园广播音乐；约2017年或之前）",
+      "baseline_chars": 3562,
+      "parsed_chars": 3580,
+      "recall_3gram": 0.9924,
+      "precision_3gram": 0.9874,
+      "duplication_3gram": 0.0453,
+      "structure": {
+        "table": {
+          "expected": 1,
+          "parsed": 1,
+          "ok": true
+        },
+        "image": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "gallery": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "collapsible": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "tabview": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "embed": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "found_record": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        }
+      },
+      "structure_fidelity": 1.0,
+      "footnote_refs": 9,
+      "footnote_items": 9,
+      "footnote_ok": true,
+      "links_total": 18,
+      "links_internal": 3,
+      "links_resolvable": 3,
+      "unsupported": 0,
+      "unsupported_types": []
+    },
+    {
+      "slug": "/thecreepyeye-gif",
+      "title": "TheCreepyEye.gif（恐怖之眼.gif）（来源不明的恐怖GIF动图；2008年之前）",
+      "baseline_chars": 12036,
+      "parsed_chars": 12077,
+      "recall_3gram": 0.9887,
+      "precision_3gram": 0.9853,
+      "duplication_3gram": 0.2272,
+      "structure": {
+        "table": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "image": {
+          "expected": 14,
+          "parsed": 14,
+          "ok": true
+        },
+        "gallery": {
+          "expected": 1,
+          "parsed": 1,
+          "ok": true
+        },
+        "collapsible": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "tabview": {
+          "expected": 7,
+          "parsed": 7,
+          "ok": true
+        },
+        "embed": {
+          "expected": 3,
+          "parsed": 3,
+          "ok": true
+        },
+        "found_record": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        }
+      },
+      "structure_fidelity": 1.0,
+      "footnote_refs": 23,
+      "footnote_items": 23,
+      "footnote_ok": true,
+      "links_total": 88,
+      "links_internal": 1,
+      "links_resolvable": 1,
+      "unsupported": 0,
+      "unsupported_types": []
+    },
+    {
+      "slug": "/sushesannanjingyatupian",
+      "title": "“宿舍三男惊讶图片”（来源确定的网络梗图；2011年之前）",
+      "baseline_chars": 2453,
+      "parsed_chars": 2467,
+      "recall_3gram": 0.9886,
+      "precision_3gram": 0.983,
+      "duplication_3gram": 0.0801,
+      "structure": {
+        "table": {
+          "expected": 1,
+          "parsed": 1,
+          "ok": true
+        },
+        "image": {
+          "expected": 3,
+          "parsed": 3,
+          "ok": true
+        },
+        "gallery": {
+          "expected": 2,
+          "parsed": 2,
+          "ok": true
+        },
+        "collapsible": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "tabview": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "embed": {
+          "expected": 2,
+          "parsed": 2,
+          "ok": true
+        },
+        "found_record": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        }
+      },
+      "structure_fidelity": 1.0,
+      "footnote_refs": 8,
+      "footnote_items": 8,
+      "footnote_ok": true,
+      "links_total": 30,
+      "links_internal": 1,
+      "links_resolvable": 1,
+      "unsupported": 0,
+      "unsupported_types": []
+    },
+    {
+      "slug": "/phigros",
+      "title": "Phigros（部分发现的下落式音乐游戏的多个版本；2020年-2019年）",
+      "baseline_chars": 555,
+      "parsed_chars": 551,
+      "recall_3gram": 0.9783,
+      "precision_3gram": 0.9854,
+      "duplication_3gram": 0.0386,
+      "structure": {
+        "table": {
+          "expected": 1,
+          "parsed": 1,
+          "ok": true
+        },
+        "image": {
+          "expected": 1,
+          "parsed": 1,
+          "ok": true
+        },
+        "gallery": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "collapsible": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "tabview": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "embed": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "found_record": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        }
+      },
+      "structure_fidelity": 1.0,
+      "footnote_refs": 0,
+      "footnote_items": 0,
+      "footnote_ok": true,
+      "links_total": 2,
+      "links_internal": 0,
+      "links_resolvable": 0,
+      "unsupported": 0,
+      "unsupported_types": []
+    },
+    {
+      "slug": "/metro4",
+      "title": "Metro4（地铁4）（部分发现的第一人称射击游戏；2019-2022年）",
+      "baseline_chars": 1201,
+      "parsed_chars": 1218,
+      "recall_3gram": 0.9766,
+      "precision_3gram": 0.963,
+      "duplication_3gram": 0.0347,
+      "structure": {
+        "table": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "image": {
+          "expected": 1,
+          "parsed": 1,
+          "ok": true
+        },
+        "gallery": {
+          "expected": 1,
+          "parsed": 1,
+          "ok": true
+        },
+        "collapsible": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "tabview": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "embed": {
+          "expected": 3,
+          "parsed": 3,
+          "ok": true
+        },
+        "found_record": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        }
+      },
+      "structure_fidelity": 1.0,
+      "footnote_refs": 9,
+      "footnote_items": 9,
+      "footnote_ok": true,
+      "links_total": 11,
+      "links_internal": 0,
+      "links_resolvable": 0,
+      "unsupported": 0,
+      "unsupported_types": []
+    },
+    {
+      "slug": "/samcookeachangeisgonnacome",
+      "title": "山姆·库克在NBC节目《今夜秀》的表演（部分发现的美国电视节目；1964年）",
+      "baseline_chars": 3247,
+      "parsed_chars": 3253,
+      "recall_3gram": 0.9972,
+      "precision_3gram": 0.9954,
+      "duplication_3gram": 0.1263,
+      "structure": {
+        "table": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "image": {
+          "expected": 1,
+          "parsed": 1,
+          "ok": true
+        },
+        "gallery": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "collapsible": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "tabview": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        },
+        "embed": {
+          "expected": 1,
+          "parsed": 1,
+          "ok": true
+        },
+        "found_record": {
+          "expected": 0,
+          "parsed": 0,
+          "ok": true
+        }
+      },
+      "structure_fidelity": 1.0,
+      "footnote_refs": 3,
+      "footnote_items": 3,
+      "footnote_ok": true,
+      "links_total": 6,
+      "links_internal": 0,
+      "links_resolvable": 0,
+      "unsupported": 0,
+      "unsupported_types": []
+    }
+  ]
+}
