@@ -22,7 +22,7 @@ LMWiki CN 是失传媒体中文维基（Lost Media CN Wiki）的第三方开源�
 
 - **Phase 0 已完成**：调研与可行性验证，产物在 `research/` 与 `docs/RESEARCH.md`。
 - **Phase 1 已完成**：产品规格、架构、设计、数据模型、同步/搜索/渲染规格、任务拆分。
-- **Phase 2 待开始**：Dart 数据引擎（`packages/lmwiki_core`）。
+- **Phase 2 进行中**：Dart 数据引擎（`packages/lmwiki_core`），按 `docs/TASKS.md` P2-01…P2-12 执行。
 
 在 `docs/CHECKLIST.md` 第 4 节的进入条件满足前，不要开始 Phase 2 编码。
 **尚未实现的任何任务都不得在 `docs/TASKS.md` 中勾选。**
@@ -65,7 +65,7 @@ LMWiki CN 是失传媒体中文维基（Lost Media CN Wiki）的第三方开源�
 | `docs/CONTENT_POLICY.md` | 授权、分级、安全边界 |
 | `docs/TASKS.md` | Phase 2–6 任务与依赖 |
 | `docs/CHECKLIST.md` | 阶段验收与交叉审查记录 |
-| `docs/adr/` | 架构决策记录 0001–0007 |
+| `docs/adr/` | 架构决策记录 0001–0009 |
 
 ## 6. 研究脚本
 

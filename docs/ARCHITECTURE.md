@@ -60,9 +60,9 @@ V1.0 是**纯客户端、本地优先**的 Flutter 应用，无自建后端。
 
 ### 3.2 `core/data/local`
 
-- Drift 数据库，表结构见 `docs/DATA_MODEL.md`。
+- SQLite（`package:sqlite3` + 手写 SQL，见 ADR 0008），表结构见 `docs/DATA_MODEL.md`。
 - 所有写操作走事务；同步批次以 `sync_run` 记录开始/结束，支持中断恢复。
-- FTS5 由 Drift 的 `customStatement` 创建，不依赖 Drift 的 FTS 生成器。
+- FTS5 表用显式 SQL 创建，不依赖 ORM 生成器。
 
 ### 3.3 `core/parser`
 

@@ -340,7 +340,37 @@ FTS 与 trigram 表定义见 `docs/SEARCH_SPEC.md`。
 
 合并必须在单个事务内完成。
 
+#### 5.1.1 事务级合并规则（Phase 2 增量修订）
+
+**触发条件**：只允许「同一 `pageId`」触发合并。禁止仅凭标题、标题归一化、slug 相似度、
+标签集合或其他弱信号自动合并；弱信号只能作为诊断提示，不能写库。
+
+合并算法（单事务，`BEGIN IMMEDIATE`）：
+
+1. 读取目标行与被合并行；若两者 `page_id` 不同或任一为空 → 中止并抛 `IdentityMergeConflict`。
+2. 选择保留行：`revision` 大者优先；相同则 `last_seen_in_index` 新者优先；再相同取 `id` 小者。
+3. 迁移 `bookmark`：若目标行已有收藏，保留较早的 `created_at`、较新的非空 `note`，
+   冲突时以用户最后写入为准（`created_at` 较大者）；否则改 `article_id`。
+4. 迁移 `reading_history`：`read_count` 相加（上限 `2^31-1`），`last_read_at` 取较新，
+   `scroll_progress` 取较新记录的对应值，`excluded` 取逻辑或。
+5. 正文：保留行已有 `article_document` 时按 `content_hash` 比较，保留较新 `fetched_at`；
+   另一行的 document 删除；若保留行没有文档而另一行有，改 `article_id` 迁移。
+6. 标签、分级：并集；若任一行 `restricted` 则结果 `restricted`（取更保守值）。
+7. 搜索索引：删除两行的 `search_title`/`search_title_trigram`/`search_body` 行，
+   按保留行的最终数据重建；正文只重建保留行实际存在的那份。
+8. `article_tag`、`article_metadata` 迁移后删除重复行；`article_index` 删除被合并行。
+9. 写入 `merge_log(from_article_id, into_article_id, page_id, reason, merged_at)`。
+10. 任何一步失败 → 整体回滚，两行保持原状；合并可重复执行（幂等：第二次找不到冲突即无操作）。
+
+**不迁移**：`slug_alias` 历史保留；`sync_state` 不因合并改变；`merge_log` 永久保留。
+
+**禁止**：合并过程中删除 `bookmark`（即使目标行已存在同页收藏），只能按上述规则合并字段。
+
+#### 5.1.2 删除与归档
+
 删除正文（缓存清理）只删 `article_document`，不动索引、收藏、历史。
+页面 404 只标记 `missing`，不删除任何用户数据；30 天后移除索引行时，`bookmark`/`reading_history`
+仍保留 `article_id` 与快照字段（无外键），列表按快照展示并标注「可能已删除」。
 
 ### 5.2 迁移
 
