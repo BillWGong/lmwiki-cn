@@ -10,11 +10,11 @@
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
 | Phase 0 | 技术调研与可行性验证 | 已完成 |
-| Phase 1 | 产品规格与技术架构 | 已完成，待评审 |
-| Phase 2 | Dart 数据引擎 | 未开始 |
+| Phase 1 | 产品规格与技术架构 | 已完成（评审通过） |
+| Phase 2 | Dart 数据引擎 | 已完成 |
 
-本仓库目前**没有客户端代码**。已有内容是研究脚本、真实样本、实验报告，以及可供
-Phase 2 直接实施的规格文档。
+客户端 UI 尚未开始。当前可交付物是研究脚本、真实样本、实验报告、规格文档，
+以及可独立运行与测试的纯 Dart 数据引擎 `packages/lmwiki_core`。
 
 ## 文档导航
 
@@ -38,7 +38,7 @@ Phase 2 直接实施的规格文档。
 | [内容策略](docs/CONTENT_POLICY.md) | 授权边界、分级强制、安全边界 |
 | [任务拆分](docs/TASKS.md) | Phase 2–6 的 37 项任务与依赖图 |
 | [检查清单](docs/CHECKLIST.md) | 阶段验收与交叉审查记录 |
-| [架构决策](docs/adr/) | ADR 0001–0007 |
+| [架构决策](docs/adr/) | ADR 0001–0009 |
 
 ## 关键结论
 
@@ -69,19 +69,37 @@ docs/
   CONTENT_POLICY.md        授权与内容策略
   TASKS.md                 任务拆分
   CHECKLIST.md             阶段检查清单
-  adr/                     0001–0007
+  adr/                     0001–0009
 research/
   probes/                  可重复运行的研究脚本
   fixtures/                可追溯的正文样本 + manifest
   reports/                 实验输出（JSON / Markdown）
 ```
 
-Phase 2 起将新增：
+Phase 2 已新增，Phase 3 将新增：
 
 ```
-apps/lmwiki_app/           Flutter 应用
-packages/lmwiki_core/      纯 Dart 数据引擎
+apps/lmwiki_app/           Flutter 应用（Phase 3）
+packages/lmwiki_core/      纯 Dart 数据引擎（已完成）
 ```
+
+## 数据引擎
+
+```bash
+cd packages/lmwiki_core
+dart pub get
+dart analyze
+dart test                  # 默认全部离线；真实上游测试需 LMWIKI_LIVE_TEST=1
+
+dart run bin/lmwiki.dart --db /tmp/lmwiki.db sync
+dart run bin/lmwiki.dart --db /tmp/lmwiki.db search KANG
+dart run bin/lmwiki.dart --db /tmp/lmwiki.db article /phigros --offline
+dart run bin/lmwiki.dart --db /tmp/lmwiki.db stats
+dart run bin/lmwiki.dart --db /tmp/lmwiki.db doctor
+```
+
+约束：不依赖 Flutter、不依赖 Python 运行时、不依赖独立后端；
+全局单并发、请求间隔 ≥1.2s、日预算 120 次并持久化；受限正文不获取、不缓存、不索引。
 
 ## 复现研究
 
@@ -118,5 +136,5 @@ python3 -m venv .venv
 
 ## 参与
 
-Phase 1 规格待评审。评审通过前请不要提交完整客户端实现；
-如发现新的内容结构或数据源，请附可重复运行的脚本与样本。
+Phase 2 已完成并通过验收（见 [检查清单](docs/CHECKLIST.md) 第 5 节）。
+客户端 UI 尚未开始；如发现新的内容结构或数据源，请附可重复运行的脚本与样本。
