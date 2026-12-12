@@ -67,6 +67,39 @@ const Set<String> allowedHosts = <String>{
 /// 项目 User-Agent：明确非官方身份。
 const String userAgent = 'LMWikiCN/0.1 (non-official client; data engine)';
 
+/// 设备侧「没有可用网络」的 POSIX / Winsock 错误码。
+///
+/// 覆盖 macOS/iOS（ENETDOWN 50、ENETUNREACH 51、EHOSTUNREACH 65）、
+/// Linux/Android（ENETDOWN 100、ENETUNREACH 101、EHOSTUNREACH 113）与
+/// Windows（WSAENETDOWN 10050、WSAENETUNREACH 10051、WSAEHOSTUNREACH 10065）。
+const Set<int> _offlineErrorCodes = <int>{
+  50,
+  51,
+  65,
+  100,
+  101,
+  113,
+  10050,
+  10051,
+  10065,
+};
+
+/// 把 `SocketException` 分为「设备离线」与「连接失败」。
+///
+/// 域名解析失败与网络/主机不可达归为设备离线；连接被拒绝、连接重置、
+/// TLS 握手失败等归为连接失败。两者都不应被当作站点故障（5xx）。
+bool isOfflineSocketError(SocketException error) {
+  final code = error.osError?.errorCode;
+  if (code != null && _offlineErrorCodes.contains(code)) return true;
+  final message = error.message.toLowerCase();
+  return message.contains('failed host lookup') ||
+      message.contains('nodename nor servname') ||
+      message.contains('name or service not known') ||
+      message.contains('no address associated with hostname') ||
+      message.contains('network is unreachable') ||
+      message.contains('no route to host');
+}
+
 /// 基于 `dart:io` 的实现。
 class IoHttpTransport implements HttpTransport {
   IoHttpTransport({HttpClient? client}) : _client = client ?? HttpClient() {
@@ -144,8 +177,13 @@ class IoHttpTransport implements HttpTransport {
       } on TimeoutException {
         throw const RequestTimeoutError();
       } on SocketException catch (error) {
-        throw NetworkUnavailableError(
-            details: <String, Object?>{'reason': error.osError?.message});
+        final details = <String, Object?>{
+          'reason': error.osError?.message ?? error.message,
+        };
+        if (isOfflineSocketError(error)) {
+          throw NetworkUnavailableError(details: details);
+        }
+        throw ConnectionFailedError(details: details);
       } finally {
         // request 已关闭；无需显式 abort。
       }

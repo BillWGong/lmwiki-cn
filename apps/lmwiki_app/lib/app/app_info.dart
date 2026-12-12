@@ -14,8 +14,8 @@ abstract final class AppInfo {
   /// 与 pubspec 的 `version` 保持一致。
   static const String version = '0.1.0';
 
-  /// 构建标识（Phase 3 预览）。
-  static const String buildLabel = 'Phase 3 预览';
+  /// 构建标识（用户可见，不使用内部阶段编号）。
+  static const String buildLabel = '公开测试版';
 
   /// 非官方声明（关于页与首次运行展示）。
   static const String unofficialNotice =

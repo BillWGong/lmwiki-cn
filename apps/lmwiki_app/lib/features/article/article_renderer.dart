@@ -27,7 +27,11 @@ class ArticleBody extends StatelessWidget {
     required this.scale,
     this.lineHeight = 1.7,
     this.headingKeys = const <int, GlobalKey>{},
+    this.footnoteKeys = const <int, GlobalKey>{},
+    this.footnoteRefCounts = const <int, int>{},
+    this.activeFootnote,
     this.onFootnoteTap,
+    this.onFootnoteReturn,
   });
 
   final List<ContentBlock> blocks;
@@ -40,8 +44,20 @@ class ArticleBody extends StatelessWidget {
   /// 顶层标题锚点，供目录跳转使用（P4-03）。
   final Map<int, GlobalKey> headingKeys;
 
+  /// 脚注条目锚点，供正文引用跳转使用（P4-04）。
+  final Map<int, GlobalKey> footnoteKeys;
+
+  /// 每条脚注在正文中被引用的次数（用于提示「同一脚注被多次引用」）。
+  final Map<int, int> footnoteRefCounts;
+
+  /// 当前刚从正文跳转过来的脚注编号；null 表示没有待返回的跳转。
+  final int? activeFootnote;
+
   /// 脚注引用被点击（P4-04）。
   final ValueChanged<int>? onFootnoteTap;
+
+  /// 从脚注返回引用位置（P4-04）。
+  final ValueChanged<int>? onFootnoteReturn;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +75,10 @@ class ArticleBody extends StatelessWidget {
               scale: scale,
               lineHeight: lineHeight,
               anchorKey: headingKeys[index],
+              footnoteKeys: footnoteKeys,
+              footnoteRefCounts: footnoteRefCounts,
+              activeFootnote: activeFootnote,
+              onFootnoteReturn: onFootnoteReturn,
             ),
         ],
       ),
@@ -78,6 +98,10 @@ class _BlockView extends StatelessWidget {
     required this.scale,
     required this.lineHeight,
     this.anchorKey,
+    this.footnoteKeys = const <int, GlobalKey>{},
+    this.footnoteRefCounts = const <int, int>{},
+    this.activeFootnote,
+    this.onFootnoteReturn,
   });
 
   final ContentBlock block;
@@ -87,17 +111,16 @@ class _BlockView extends StatelessWidget {
   final double scale;
   final double lineHeight;
   final GlobalKey? anchorKey;
+  final Map<int, GlobalKey> footnoteKeys;
+  final Map<int, int> footnoteRefCounts;
+  final int? activeFootnote;
+  final ValueChanged<int>? onFootnoteReturn;
 
   TextStyle _bodyStyle(BuildContext context) {
     final text = context.text;
     final base = fontFamily == ReadingFontFamily.serif
         ? text.body
         : text.bodySerif;
-    return base.copyWith(fontSize: base.fontSize! * scale, height: lineHeight);
-  }
-
-  TextStyle _sansBodyStyle(BuildContext context) {
-    final base = context.text.bodySerif;
     return base.copyWith(fontSize: base.fontSize! * scale, height: lineHeight);
   }
 
@@ -108,6 +131,10 @@ class _BlockView extends StatelessWidget {
     fontFamily: fontFamily,
     scale: scale,
     lineHeight: lineHeight,
+    footnoteKeys: footnoteKeys,
+    footnoteRefCounts: footnoteRefCounts,
+    activeFootnote: activeFootnote,
+    onFootnoteReturn: onFootnoteReturn,
   );
 
   @override
@@ -153,6 +180,9 @@ class _BlockView extends StatelessWidget {
             depth: 0,
             bodyStyle: _bodyStyle(context),
             numberStyle: context.text.mono,
+            fontFamily: fontFamily,
+            scale: scale,
+            lineHeight: lineHeight,
             onInternalLink: onInternalLink,
             onExternalLink: onExternalLink,
           ),
@@ -204,9 +234,9 @@ class _BlockView extends StatelessWidget {
           alt: image.alt,
           captionInlines: image.caption,
           gateMessage: image.gate?.message,
+          float: image.float,
           onInternalLink: onInternalLink,
           onExternalLink: onExternalLink,
-          style: _sansBodyStyle(context),
         );
       case final GalleryBlock gallery:
         if (gallery.images.isEmpty) {
@@ -223,7 +253,6 @@ class _BlockView extends StatelessWidget {
                   captionInlines: const <InlineContent>[],
                   onInternalLink: onInternalLink,
                   onExternalLink: onExternalLink,
-                  style: _sansBodyStyle(context),
                 ),
               if (gallery.collapseLabel != null)
                 Text(
@@ -267,29 +296,77 @@ class _BlockView extends StatelessWidget {
               for (final item in footnotes.items)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      SizedBox(
-                        width: 24,
-                        child: Text(
-                          '${item.index}.',
-                          style: context.text.mono.copyWith(
-                            color: colors.inkTertiary,
-                          ),
-                        ),
+                  child: KeyedSubtree(
+                    key: footnoteKeys[item.index],
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xxs,
+                        vertical: AppSpacing.xxs,
                       ),
-                      Expanded(
-                        child: _InlineText(
-                          inlines: item.inlines,
-                          style: context.text.caption.copyWith(
-                            color: colors.inkSecondary,
+                      decoration: activeFootnote == item.index
+                          ? BoxDecoration(
+                              color: colors.accentSoft,
+                              borderRadius: AppRadius.borderS,
+                            )
+                          : null,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          SizedBox(
+                            width: 24,
+                            child: Text(
+                              '${item.index}.',
+                              style: context.text.mono.copyWith(
+                                color: colors.inkTertiary,
+                              ),
+                            ),
                           ),
-                          onInternalLink: onInternalLink,
-                          onExternalLink: onExternalLink,
-                        ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                _InlineText(
+                                  inlines: item.inlines,
+                                  style: context.text.caption.copyWith(
+                                    color: colors.inkSecondary,
+                                  ),
+                                  onInternalLink: onInternalLink,
+                                  onExternalLink: onExternalLink,
+                                ),
+                                if ((footnoteRefCounts[item.index] ?? 0) > 1)
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      top: AppSpacing.xxs,
+                                    ),
+                                    child: Text(
+                                      '正文中引用 ${footnoteRefCounts[item.index]} 处',
+                                      style: context.text.micro.copyWith(
+                                        color: colors.inkTertiary,
+                                      ),
+                                    ),
+                                  ),
+                                if (activeFootnote == item.index &&
+                                    onFootnoteReturn != null)
+                                  TextButton.icon(
+                                    onPressed: () =>
+                                        onFootnoteReturn!(item.index),
+                                    style: TextButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: const Size(0, 32),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.arrow_upward,
+                                      size: 14,
+                                    ),
+                                    label: const Text('返回引用'),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
             ],
@@ -395,15 +472,25 @@ class _InlineTextState extends State<_InlineText> {
           spans.add(
             WidgetSpan(
               alignment: PlaceholderAlignment.top,
-              child: GestureDetector(
-                onTap: onFootnoteTap == null
-                    ? null
-                    : () => onFootnoteTap(inline.index),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Text(
-                    '${inline.index}',
-                    style: context.text.micro.copyWith(color: colors.accent),
+              child: Semantics(
+                container: true,
+                button: onFootnoteTap != null,
+                label: '脚注 ${inline.index}',
+                child: GestureDetector(
+                  key: ValueKey<String>('footnote-ref-${inline.index}'),
+                  onTap: onFootnoteTap == null
+                      ? null
+                      : () => onFootnoteTap(inline.index),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Text(
+                      '${inline.index}',
+                      style: context.text.micro.copyWith(
+                        color: colors.accent,
+                        decoration: TextDecoration.underline,
+                        decorationColor: colors.accent,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -484,7 +571,8 @@ class _FootnoteTapScope extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<_FootnoteTapScope>()?.onTap;
 
   @override
-  bool updateShouldNotify(_FootnoteTapScope oldWidget) => oldWidget.onTap != onTap;
+  bool updateShouldNotify(_FootnoteTapScope oldWidget) =>
+      oldWidget.onTap != onTap;
 }
 
 /// 站内链接解析结果。
@@ -522,6 +610,9 @@ class _ListView extends StatelessWidget {
     required this.depth,
     required this.bodyStyle,
     required this.numberStyle,
+    required this.fontFamily,
+    required this.scale,
+    required this.lineHeight,
     required this.onInternalLink,
     required this.onExternalLink,
   });
@@ -530,6 +621,9 @@ class _ListView extends StatelessWidget {
   final int depth;
   final TextStyle bodyStyle;
   final TextStyle numberStyle;
+  final ReadingFontFamily fontFamily;
+  final double scale;
+  final double lineHeight;
   final ValueChanged<String> onInternalLink;
   final ValueChanged<Uri> onExternalLink;
 
@@ -578,6 +672,9 @@ class _ListView extends StatelessWidget {
                             depth: depth + 1,
                             bodyStyle: bodyStyle,
                             numberStyle: numberStyle,
+                            fontFamily: fontFamily,
+                            scale: scale,
+                            lineHeight: lineHeight,
                             onInternalLink: onInternalLink,
                             onExternalLink: onExternalLink,
                           )
@@ -585,9 +682,9 @@ class _ListView extends StatelessWidget {
                             block: child,
                             onInternalLink: onInternalLink,
                             onExternalLink: onExternalLink,
-                            fontFamily: ReadingFontFamily.serif,
-                            scale: 1,
-                            lineHeight: 1.7,
+                            fontFamily: fontFamily,
+                            scale: scale,
+                            lineHeight: lineHeight,
                           ),
                   ),
               ],
@@ -725,83 +822,94 @@ class _MediaPlaceholder extends StatelessWidget {
     required this.captionInlines,
     required this.onInternalLink,
     required this.onExternalLink,
-    required this.style,
     this.gateMessage,
+    this.float,
   });
 
   final String alt;
   final List<InlineContent> captionInlines;
   final ValueChanged<String> onInternalLink;
   final ValueChanged<Uri> onExternalLink;
-  final TextStyle style;
   final String? gateMessage;
+
+  /// `right` / `center` 保留站点排版语义（`RENDERER_SPEC` 第 4 节）。
+  final String? float;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.paragraph),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Container(
-            height: 160,
-            decoration: BoxDecoration(
-              color: context.colors.surfaceAlt,
-              border: Border.all(color: context.colors.line),
-              borderRadius: AppRadius.borderM,
-            ),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(
-                  Icons.image_outlined,
-                  size: 24,
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Container(
+          height: 160,
+          decoration: BoxDecoration(
+            color: context.colors.surfaceAlt,
+            border: Border.all(color: context.colors.line),
+            borderRadius: AppRadius.borderM,
+          ),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                Icons.image_outlined,
+                size: 24,
+                color: context.colors.inkTertiary,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                alt.isEmpty ? '图片' : alt,
+                style: context.text.caption.copyWith(
+                  color: context.colors.inkSecondary,
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                '媒体来自原站，未自动下载',
+                style: context.text.micro.copyWith(
                   color: context.colors.inkTertiary,
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  alt.isEmpty ? '图片' : alt,
-                  style: context.text.caption.copyWith(
-                    color: context.colors.inkSecondary,
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  '媒体来自原站，未自动下载',
-                  style: context.text.micro.copyWith(
-                    color: context.colors.inkTertiary,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          if (gateMessage != null && gateMessage!.isNotEmpty) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              gateMessage!,
-              style: context.text.caption.copyWith(
-                color: context.colors.danger,
-              ),
-            ),
-          ],
-          if (captionInlines.isNotEmpty) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            _InlineText(
-              inlines: captionInlines,
-              style: context.text.caption.copyWith(
-                color: context.colors.inkSecondary,
-              ),
-              onInternalLink: onInternalLink,
-              onExternalLink: onExternalLink,
-            ),
-          ],
+        ),
+        if (gateMessage != null && gateMessage!.isNotEmpty) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            gateMessage!,
+            style: context.text.caption.copyWith(color: context.colors.danger),
+          ),
         ],
-      ),
+        if (captionInlines.isNotEmpty) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          _InlineText(
+            inlines: captionInlines,
+            style: context.text.caption.copyWith(
+              color: context.colors.inkSecondary,
+            ),
+            onInternalLink: onInternalLink,
+            onExternalLink: onExternalLink,
+          ),
+        ],
+      ],
+    );
+    final alignment = switch (float) {
+      'right' => Alignment.centerRight,
+      'center' => Alignment.center,
+      _ => null,
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.paragraph),
+      child: alignment == null
+          ? content
+          : Align(
+              alignment: alignment,
+              child: SizedBox(width: 240, child: content),
+            ),
     );
   }
 }

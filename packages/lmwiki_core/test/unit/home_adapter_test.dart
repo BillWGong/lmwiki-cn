@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:lmwiki_core/lmwiki_core.dart';
 import 'package:test/test.dart';
+
 void main() {
   late HomeSnapshot snapshot;
 
@@ -60,7 +61,8 @@ void main() {
     expect(first.slug, '/swaneeriverbeatles');
     expect(first.tags, contains('丢失'));
     expect(
-      snapshot.recentCreated.every((HomeRecentCreated e) => e.slug.startsWith('/')),
+      snapshot.recentCreated
+          .every((HomeRecentCreated e) => e.slug.startsWith('/')),
       isTrue,
     );
   });
@@ -103,13 +105,15 @@ void main() {
       baseUrl: Uri.parse('https://lostmedia.wikidot.com/'),
       fetchedAt: DateTime.utc(2026, 12, 12),
     );
-    expect(empty.missingModules, containsAll(<String>[
-      'stats',
-      'found',
-      'notices',
-      'recentCreated',
-      'recentEdits',
-    ]));
+    expect(
+        empty.missingModules,
+        containsAll(<String>[
+          'stats',
+          'found',
+          'notices',
+          'recentCreated',
+          'recentEdits',
+        ]));
     expect(empty.isEmpty, isTrue);
   });
 

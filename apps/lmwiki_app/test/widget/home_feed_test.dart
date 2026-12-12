@@ -31,7 +31,9 @@ class _FixtureTransport implements HttpTransport {
     requests += 1;
     return HttpResponseData(
       statusCode: 200,
-      headers: const <String, String>{'content-type': 'text/html; charset=utf-8'},
+      headers: const <String, String>{
+        'content-type': 'text/html; charset=utf-8',
+      },
       bodyBytes: utf8.encode(body),
       finalUrl: spec.url,
     );
@@ -41,20 +43,26 @@ class _FixtureTransport implements HttpTransport {
   void close() {}
 }
 
-String _homeHtml() => File(
-  '../../packages/lmwiki_core/test/fixtures/home_start.html',
-).readAsStringSync();
+String _homeHtml() =>
+    File('../../packages/lmwiki_core/test/fixtures/home_start.html')
+        .readAsStringSync();
 
-AppEnvironment _environment({required bool homeModules, HttpTransport? transport}) =>
-    createTestEnvironment(
-      enableHomeModules: homeModules,
-      offline: transport == null,
-      transportFactory: transport == null ? null : () => transport,
-      index: <ArticleIndexEntry>[
-        sampleEntry(slug: '/kang-xu-ni-ji', title: 'KANG虚拟机（受限）', tier: ContentTier.restricted),
-        sampleEntry(slug: '/mei-mei', title: '美美'),
-      ],
-    );
+AppEnvironment _environment({
+  required bool homeModules,
+  HttpTransport? transport,
+}) => createTestEnvironment(
+  enableHomeModules: homeModules,
+  offline: transport == null,
+  transportFactory: transport == null ? null : () => transport,
+  index: <ArticleIndexEntry>[
+    sampleEntry(
+      slug: '/kang-xu-ni-ji',
+      title: 'KANG虚拟机（受限）',
+      tier: ContentTier.restricted,
+    ),
+    sampleEntry(slug: '/mei-mei', title: '美美'),
+  ],
+);
 
 Future<void> _pump(WidgetTester tester, AppEnvironment environment) async {
   await tester.pumpWidget(
@@ -97,7 +105,7 @@ void main() {
     expect(find.textContaining('美美'), findsWidgets);
   });
 
-  testWidgets('更多入口展开并保留原模块内容', (WidgetTester tester) async {
+  testWidgets('更多入口进入对应动态分类，并保留原模块内容', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2600);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -105,7 +113,7 @@ void main() {
     final transport = _FixtureTransport(_homeHtml());
     await _pump(tester, _environment(homeModules: true, transport: transport));
 
-    final more = find.widgetWithText(InkWell, '更多 ›');
+    final more = find.text('更多 ›');
     expect(find.text('最近创建'), findsOneWidget);
     expect(find.text('最近编辑'), findsOneWidget);
     expect(more, findsWidgets);
@@ -113,9 +121,13 @@ void main() {
     await tester.pump();
     await tester.tap(more.first);
     await tester.pumpAndSettle();
-    expect(find.textContaining('收起'), findsWidgets);
-    // 展开后「最新发现」标题仍在，筛选条件未被清空。
+
+    // 跳转到动态页，而不是原地展开。
+    expect(find.text('动态'), findsWidgets);
+    expect(find.text('最近创建'), findsWidgets);
+    expect(find.text('最近编辑'), findsOneWidget);
     expect(find.text('最新发现'), findsOneWidget);
+    expect(find.text('论坛动态'), findsOneWidget);
   });
 
   testWidgets('离线时首页不显示模块，本地资料库仍可用', (WidgetTester tester) async {

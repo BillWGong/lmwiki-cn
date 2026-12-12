@@ -22,6 +22,7 @@ class ArticleRow extends StatelessWidget {
     this.mediaType = MediaType.unknown,
     this.tags = const <String>[],
     this.snippet,
+    this.extraBadges = const <StatusVisual>[],
     this.trailing,
     this.showHairline = true,
   });
@@ -32,17 +33,23 @@ class ArticleRow extends StatelessWidget {
   final MediaType mediaType;
   final List<String> tags;
   final String? snippet;
+
+  /// 额外徽标（如「受限内容」），不改变标签映射结果。
+  final List<StatusVisual> extraBadges;
   final Widget? trailing;
   final bool showHairline;
 
   @override
   Widget build(BuildContext context) {
-    final badges = articleBadges(
-      status: status,
-      type: mediaType,
-      tags: tags,
-      colors: context.colors,
-    );
+    final badges = <StatusVisual>[
+      ...articleBadges(
+        status: status,
+        type: mediaType,
+        tags: tags,
+        colors: context.colors,
+      ),
+      ...extraBadges,
+    ];
     final semanticParts = <String>[
       title,
       for (final badge in badges) badge.label,

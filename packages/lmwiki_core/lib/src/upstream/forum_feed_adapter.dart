@@ -98,11 +98,11 @@ class ForumFeedAdapter {
   static String _summaryOf(String html) {
     if (html.isEmpty) return '';
     final text = html_parser
-        .parse(html)
-        .documentElement
-        ?.text
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim() ??
+            .parse(html)
+            .documentElement
+            ?.text
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim() ??
         '';
     return text.length <= 160 ? text : '${text.substring(0, 160)}…';
   }

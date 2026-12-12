@@ -95,6 +95,14 @@ class LmWikiDatabase {
     return pageCount * pageSize;
   }
 
+  /// 回收已删除页并返回回收后的文件大小。
+  ///
+  /// 只在用户主动清理缓存后调用；日常写入不 VACUUM，避免额外 I/O。
+  int vacuum() {
+    _db.execute('VACUUM');
+    return fileSizeBytes;
+  }
+
   void close() {
     if (_closed) return;
     _closed = true;
@@ -431,7 +439,8 @@ WHERE last_seen_in_index < ?
   }
 
   List<ArticleIndexEntry> listIndex(
-      {int limit = 100, int offset = 0, String? state}) {    final rows = state == null
+      {int limit = 100, int offset = 0, String? state}) {
+    final rows = state == null
         ? _db.select(
             'SELECT * FROM article_index ORDER BY title_norm LIMIT ? OFFSET ?',
             <Object?>[limit, offset])

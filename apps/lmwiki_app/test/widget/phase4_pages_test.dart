@@ -16,12 +16,8 @@ import '../support/test_env.dart';
 import '../support/ui.dart';
 
 AppEnvironment _env() => createTestEnvironment(
-  index: <ArticleIndexEntry>[
-    sampleEntry(slug: '/kang', title: 'KANG虚拟机'),
-  ],
-  documents: <ArticleDocument>[
-    sampleDocument(slug: '/kang', title: 'KANG虚拟机'),
-  ],
+  index: <ArticleIndexEntry>[sampleEntry(slug: '/kang', title: 'KANG虚拟机')],
+  documents: <ArticleDocument>[sampleDocument(slug: '/kang', title: 'KANG虚拟机')],
 );
 
 Future<void> _pump(WidgetTester tester, AppEnvironment environment) async {

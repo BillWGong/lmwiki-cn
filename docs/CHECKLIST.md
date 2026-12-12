@@ -335,8 +335,8 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 
 | 项 | 结果 |
 | --- | --- |
-| `lmwiki_core` | 112 通过 + 1 skipped（真实上游测试默认跳过） |
-| `lmwiki_app` | 59 通过（含首页、动态、收藏分段、设置、黄金测试） |
+| `lmwiki_core` | 120 通过 + 1 skipped（真实上游测试默认跳过） |
+| `lmwiki_app` | 74 通过（含渲染器、脚注双向、阅读位置、缓存淘汰、分享、网络分类） |
 | `dart analyze` / `flutter analyze` | 0 issue |
 | Android 构建 | 最终 APK 构建见 10.4；新增 `share_plus` 原生依赖后必须重建 |
 
@@ -344,32 +344,58 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 
 | 任务 | 结果 | 证据 |
 | --- | --- | --- |
-| P4-01 首页 | code_done | `home_adapter_test` 10 项；`home_feed_test` 3 项；受限过滤、更多、离线、随机均覆盖 |
-| P4-02 探索 | code_done | 既有搜索 30 项 + 筛选与范围提示 UI |
-| P4-03 渲染与目录 | code_done | 黄金样本；TOC 锚点跳转 |
-| P4-04 脚注/来源/原文 | in_progress | 脚注引用可点开；**反向回跳未实现** |
-| P4-05 收藏/历史/已缓存 | code_done | `phase4_pages_test` 分段；`listCached` |
-| P4-06 动态 | code_done | 四段 + `forum_feed_adapter_test` |
+| P4-01 首页 | code_done | `home_adapter_test` 10 项；`home_feed_test` 3 项；更多→动态分类、受限过滤、离线、随机 |
+| P4-02 探索 | code_done | 搜索 34 项；`search_tag_filter_test` 验证同维度 OR / 跨维度 AND |
+| P4-03 渲染与目录 | code_done | 黄金样本；`article_renderer_test` 全块/全行内；TOC 跳转断言 |
+| P4-04 脚注/来源/原文 | code_done | `article_navigation_test`：跳转、多引用计数、返回原位置、署名 |
+| P4-05 收藏/历史/已缓存 | code_done | `phase4_pages_test` 分段；受限收藏只显示标题与标记 |
+| P4-06 动态 | code_done | 四段 + `forum_feed_adapter_test`；论坛分段按需请求 |
 | P4-07 设置 | code_done | 行距、标签订阅、隐私、诊断入口 |
 | P4-08 门禁 | code_done | 受限拦截与请求计数（Phase 2/3 断言） |
 | P4-09 全文搜索 | code_done | core 搜索 SE-9；范围提示 |
 | P4-10 阅读偏好 | code_done | 字体/字号/行距持久化与渲染 |
-| P4-11 分享 | code_done | 标题 + 链接，不含正文 |
-| P4-12 诊断 | code_done | 真实计数，无占位 |
-| P4-13 订阅 | code_done | 动态「仅看订阅标签」 |
+| P4-11 分享 | code_done | 标题 + 链接，不含正文（文本断言） |
+| P4-12 诊断 | code_done | 真实计数、结果、变更/失败数，无占位 |
+| P4-13 订阅 | code_done | 动态「仅看订阅标签」+ 纯函数筛选断言 |
 
 ### 10.3 Phase 3 遗留处理
 
 | 项 | 处理 | 证据 |
 | --- | --- | --- |
 | 5xx 误判离线 | 已修正：5xx 是站点故障，不再显示离线 | `app_errors_test` |
+| 超时误判离线 | 已修正：`isOfflineError` 只认 `NetworkUnavailableError` | `app_errors_test`、`network_classification_test` |
+| 连接失败 | 新增 `ConnectionFailedError`，与断网区分 | 同上 |
 | 重试与预算 | 保持「每次实际请求计费，重试同样计费」；新增逻辑请求计数仅用于诊断 | `scheduler_test` 12 项；ADR 0009 |
 | 断网/超时退避 | 断网不重试；超时最多 1 次；5xx/429 最多 2 次 | 同上 |
 | 真机回归 | **未完成**：无设备 | 待 10.4 |
 
 ### 10.4 未验证与阻塞
 
-- **Android 真机验收与截图未完成**：`adb devices` 无设备。首页、动态、分享、TOC、离线降级、
-  Phase 3 离线修复回归均需设备接入后集中验收；在此之前所有 Phase 4 任务不标 `done`。
-- P4-04 脚注反向跳转未实现（引用→脚注单向）。
+- **Android 真机验收与截图未完成**：`adb devices` 无设备。首页、动态、分享、TOC、脚注双向、
+  阅读位置恢复、离线降级、Phase 3 离线修复回归均需设备接入后集中验收；
+  在此之前所有 Phase 4 任务不标 `done`。
 - 首页缓存为应用内缓存，未做跨重启持久化。
+- 阅读位置只在应用会话内保存，进程重启后从顶部开始。
+- 动态页复用首页同一次 `GET /` 的快照，不额外请求 `/most-recently-created`、
+  `/system:recent-changes` 等专用入口；这是克制上游请求的取舍，分类与原始时间仍来自站点。
+- 「状态变化历史」按 `PRODUCT_SPEC` 6.1 / DY-3 不提供，动态页已显示「不可用」说明。
+- 阅读设置中的「默认展开折叠块」「图片加载策略」未实现：折叠块固定收起；
+  客户端不下载任何媒体，图片策略没有可接线对象（避免放置无效开关）。
+- 关于页未提供反馈入口与第三方组件清单（缺少公开仓库地址与应用协议文本）。
+
+### 10.5 发布前独立审查（2026-12-12）
+
+| 核查项 | 结论 |
+| --- | --- |
+| ContentBlock / InlineContent 全覆盖 | 15 类块 + 5 类行内全部有真实渲染；未知块走 `UnsupportedBlock` 显式降级 |
+| 统一占位冒充 | 无；图片/画廊为安全占位（不下载媒体），嵌入为外链卡片，均如实说明 |
+| 阅读位置保存与恢复 | 已实现（会话内）并通过 widget 测试 |
+| 目录与章节跳转 | 已实现并通过滚动位置断言 |
+| 自动缓存淘汰 | 抓取后按上限 LRU 淘汰 + 修改上限立即淘汰；收藏豁免 |
+| 标签组合筛选 | 修正为「同维度 OR、跨维度 AND」，此前全部 AND 会让「音频+游戏」恒为空 |
+| 首页与动态数据真实性 | 均来自真实首页快照；受限过滤在 repository；无伪造条目 |
+| 本地观测状态变化 | 未实现，规格明确 V1.0 不提供（不得描述为完整历史） |
+| 分享 | 只含标题与原文链接；受限页无分享按钮 |
+| 内容政策入口一致性 | 首页/动态/随机/搜索无摘要；受限收藏显示标题与「受限内容」标记；拦截页无解锁 |
+| 工程质量 | 修复首页统计条未接线、诊断页固定「成功」、缓存上限空操作、论坛 RSS 提前请求等 |
+

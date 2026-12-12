@@ -9,6 +9,7 @@ void main() {
   test('常见错误都有具体、可执行的中文文案', () {
     final samples = <Object>[
       const NetworkUnavailableError(message: 'offline'),
+      const ConnectionFailedError(message: 'refused'),
       const RequestTimeoutError(message: 'timeout'),
       const RateLimitedError(retryAfter: Duration(seconds: 30)),
       const BudgetExhaustedError('2026-12-11', 120),
@@ -47,16 +48,22 @@ void main() {
     expect(message, '出了点问题，请稍后重试。');
   });
 
-  test('离线错误可被识别', () {
+  test('离线错误只包括明确的设备断网', () {
     expect(
       isOfflineError(const NetworkUnavailableError(message: 'offline')),
       isTrue,
     );
-    // 超时视为离线；5xx 是站点故障，不得判定为设备离线。
+    // 超时是弱网或站点缓慢，不等同于设备离线。
     expect(
       isOfflineError(const RequestTimeoutError(message: 'timeout')),
-      isTrue,
+      isFalse,
     );
+    // 连接失败说明设备有网络，只是连不上站点。
+    expect(
+      isOfflineError(const ConnectionFailedError(message: 'refused')),
+      isFalse,
+    );
+    // 5xx 是站点故障，不得判定为设备离线。
     expect(
       isOfflineError(
         HttpStatusError(503, uri: Uri.parse('https://lostmedia.wikidot.com/x')),
@@ -70,6 +77,21 @@ void main() {
       isFalse,
     );
     expect(isOfflineError(StateError('x')), isFalse);
+  });
+
+  test('离线、连接失败、超时、站点故障、预算耗尽各有不同文案', () {
+    final messages = <String>{
+      userMessageFor(const NetworkUnavailableError(message: 'offline')),
+      userMessageFor(const ConnectionFailedError(message: 'refused')),
+      userMessageFor(const RequestTimeoutError(message: 'timeout')),
+      userMessageFor(
+        HttpStatusError(503, uri: Uri.parse('https://lostmedia.wikidot.com/x')),
+      ),
+      userMessageFor(const BudgetExhaustedError('2026-12-12', 120)),
+    };
+    expect(messages, hasLength(5));
+    expect(messages.any((String text) => text.contains('离线')), isFalse);
+    expect(messages.any((String text) => text.contains('站点暂时不可用')), isTrue);
   });
 
   test('已取消的请求不进入错误展示', () {

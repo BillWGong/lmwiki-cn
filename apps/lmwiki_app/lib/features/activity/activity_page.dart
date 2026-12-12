@@ -18,8 +18,34 @@ import '../../navigation/routes.dart';
 import '../home/home_controller.dart';
 import 'forum_feed_controller.dart';
 
+/// 订阅标签筛选：空订阅表示不过滤；任一所选标签命中即保留。
+List<HomeRecentCreated> filterCreatedBySubscriptions(
+  List<HomeRecentCreated> items,
+  List<String> subscribedTags,
+) {
+  if (subscribedTags.isEmpty) return items;
+  return items
+      .where(
+        (HomeRecentCreated item) =>
+            item.tags.any((String tag) => subscribedTags.contains(tag)),
+      )
+      .toList(growable: false);
+}
+
 class ActivityPage extends ConsumerStatefulWidget {
-  const ActivityPage({super.key});
+  const ActivityPage({super.key, this.initialTab = 0});
+
+  /// 0 最近创建 / 1 最近编辑 / 2 最新发现 / 3 论坛动态。
+  final int initialTab;
+
+  /// 首页「更多」等入口携带的分类。
+  static int tabForCategory(String? category) => switch (category) {
+    'created' => 0,
+    'edits' => 1,
+    'found' => 2,
+    'forum' => 3,
+    _ => 0,
+  };
 
   @override
   ConsumerState<ActivityPage> createState() => _ActivityPageState();
@@ -27,15 +53,22 @@ class ActivityPage extends ConsumerStatefulWidget {
 
 class _ActivityPageState extends ConsumerState<ActivityPage> {
   bool _onlySubscribed = false;
-  int _tab = 0;
+  late int _tab = widget.initialTab.clamp(0, 3);
+
+  @override
+  void didUpdateWidget(ActivityPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = widget.initialTab.clamp(0, 3);
+    if (next != _tab) {
+      setState(() => _tab = next);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final subscriptions =
-        ref.watch(settingsProvider).value?.subscribedTags ??
-        const <String>[];
+        ref.watch(settingsProvider).value?.subscribedTags ?? const <String>[];
     final home = ref.watch(homeFeedProvider);
-    final forum = ref.watch(forumFeedProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -75,16 +108,36 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               ),
             ),
           ),
+          if (_tab != 3)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                0,
+                AppSpacing.page,
+                AppSpacing.xs,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '状态变化历史不可用：站点没有提供可重建的变更记录。',
+                  style: context.text.micro.copyWith(
+                    color: context.colors.inkTertiary,
+                  ),
+                ),
+              ),
+            ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: () async {
                 await ref.read(homeFeedProvider.notifier).refresh();
-                await ref.read(forumFeedProvider.notifier).refresh();
+                if (_tab == 3) {
+                  await ref.read(forumFeedProvider.notifier).refresh();
+                }
               },
               child: switch (_tab) {
                 1 => _HomeTab(feed: home, builder: _editRows),
                 2 => _HomeTab(feed: home, builder: _foundRows),
-                3 => _ForumTab(feed: forum),
+                3 => const _ForumTab(),
                 _ => _HomeTab(
                   feed: home,
                   builder: (HomeSnapshot snapshot) => _createdRows(snapshot),
@@ -98,15 +151,11 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   }
 
   Widget _createdRows(HomeSnapshot snapshot) {
-    var items = snapshot.recentCreated;
-    if (_onlySubscribed) {
-      final subscriptions =
-          ref.read(settingsProvider).value?.subscribedTags ??
-          const <String>[];
-      items = items
-          .where((HomeRecentCreated item) => item.tags.any(subscriptions.contains))
-          .toList(growable: false);
-    }
+    final subscriptions =
+        ref.read(settingsProvider).value?.subscribedTags ?? const <String>[];
+    final items = _onlySubscribed
+        ? filterCreatedBySubscriptions(snapshot.recentCreated, subscriptions)
+        : snapshot.recentCreated;
     if (items.isEmpty) {
       return const EmptyState(
         icon: Icons.filter_alt_off_outlined,
@@ -201,13 +250,13 @@ class _HomeTab extends StatelessWidget {
   }
 }
 
-class _ForumTab extends StatelessWidget {
-  const _ForumTab({required this.feed});
-
-  final AsyncValue<ForumFeedSnapshot?> feed;
+class _ForumTab extends ConsumerWidget {
+  const _ForumTab();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // 只有切到论坛分段才发起 RSS 请求，避免进入动态页就多一次上游请求。
+    final feed = ref.watch(forumFeedProvider);
     return feed.when(
       loading: () => const SkeletonRows(rows: 3),
       error: (Object error, StackTrace stackTrace) => ErrorInline(error: error),

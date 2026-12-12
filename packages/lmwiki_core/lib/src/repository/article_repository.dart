@@ -40,8 +40,11 @@ final class FullArticleView extends ArticleView {
     required this.cached,
     required this.fetchedAt,
     required this.sourceUrl,
+    required this.metadata,
     this.license = 'CC BY-SA 4.0',
     this.notice,
+    this.stale = false,
+    this.errorCode,
   });
 
   final int articleId;
@@ -51,8 +54,17 @@ final class FullArticleView extends ArticleView {
   final bool cached;
   final DateTime fetchedAt;
   final String sourceUrl;
+
+  /// 创建者 / 最后编辑者等署名信息（AR-3）。
+  final ArticleMetadata metadata;
   final String license;
   final String? notice;
+
+  /// true 表示在线刷新失败后回退到旧缓存，界面应提示内容可能不是最新。
+  final bool stale;
+
+  /// 回退时的稳定错误码（如 `network_unavailable`、`timeout`、`http_503`）。
+  final String? errorCode;
 }
 
 /// 受限词条：只有标题、标签、原因与站外链接，**没有 blocks**。
@@ -77,10 +89,15 @@ final class MissingArticleView extends ArticleView {
     super.tags = const <String>[],
     required this.message,
     this.degraded = false,
+    this.errorCode,
   });
 
   final String message;
   final bool degraded;
+
+  /// 降级原因：`network_unavailable`、`timeout`、`connection_failed`、
+  /// `http_5xx`、`budget_exhausted` 等。UI 据此给出不同提示，不显示原始错误码。
+  final String? errorCode;
 }
 
 /// 收藏视图。
@@ -139,6 +156,9 @@ abstract interface class LmWikiRepository {
   /// 按容量上限淘汰最久未抓取的正文缓存；收藏词豁免。返回删除条数。
   int evictCache({int maxDocuments = 200});
 
+  /// 回收已删除页并返回回收后的数据库体积（用户主动清理后调用）。
+  int vacuum();
+
   /// 诊断快照，CLI `stats` / `doctor` 使用。
   Map<String, Object?> stats();
 
@@ -188,7 +208,10 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
           cached: outcome.kind == ArticleOutcomeKind.cached,
           fetchedAt: article.fetchedAt,
           sourceUrl: article.url,
+          metadata: article.metadata,
           notice: outcome.message,
+          stale: outcome.errorCode != null,
+          errorCode: outcome.errorCode,
         );
       case ArticleOutcomeKind.restricted:
         return RestrictedArticleView(
@@ -212,6 +235,7 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
           tags: entry?.tags ?? const <String>[],
           message: outcome.message ?? '暂时无法获取',
           degraded: true,
+          errorCode: outcome.errorCode,
         );
     }
   }
@@ -356,6 +380,9 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
   @override
   int evictCache({int maxDocuments = 200}) =>
       _db.evictDocuments(maxDocuments: maxDocuments);
+
+  @override
+  int vacuum() => _db.vacuum();
 
   @override
   Map<String, Object?> stats() => <String, Object?>{

@@ -340,7 +340,8 @@ class SettingsPage extends ConsumerWidget {
                   left: AppSpacing.page,
                   right: AppSpacing.page,
                   top: AppSpacing.page,
-                  bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.lg,
+                  bottom:
+                      MediaQuery.of(context).viewInsets.bottom + AppSpacing.lg,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -362,8 +363,7 @@ class SettingsPage extends ConsumerWidget {
                         for (final tag in tags)
                           InputChip(
                             label: Text(tag),
-                            onDeleted: () =>
-                                setState(() => tags.remove(tag)),
+                            onDeleted: () => setState(() => tags.remove(tag)),
                           ),
                       ],
                     ),
@@ -386,14 +386,12 @@ class SettingsPage extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: <Widget>[
                         TextButton(
-                          onPressed: () =>
-                              Navigator.of(sheetContext).pop(),
+                          onPressed: () => Navigator.of(sheetContext).pop(),
                           child: const Text('取消'),
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         FilledButton(
-                          onPressed: () =>
-                              Navigator.of(sheetContext).pop(tags),
+                          onPressed: () => Navigator.of(sheetContext).pop(tags),
                           child: const Text('保存'),
                         ),
                       ],
@@ -432,14 +430,14 @@ class SettingsPage extends ConsumerWidget {
     if (confirmed != true) return;
     final repository = await ref.read(repositoryProvider.future);
     repository.evictCache(maxDocuments: 0);
+    repository.vacuum();
     repository.clearHistory();
     ref.invalidate(historyProvider);
     ref.invalidate(cachedArticlesProvider);
     await ref.read(syncStatusProvider.notifier).refreshCounters();
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('已清除正文缓存与阅读历史。')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('已清除正文缓存与阅读历史。')));
   }
 
   Future<T?> _showChoices<T>(

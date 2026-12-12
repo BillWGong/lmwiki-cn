@@ -156,6 +156,19 @@ void main() {
     expect(db.evictDocuments(maxDocuments: 5), 0);
   });
 
+  test('VACUUM 回收删除后的空间且保留索引', () {
+    final id = db.saveDocument(documentFor('/space', body: '待清理的正文'),
+        tier: ContentTier.normal);
+    expect(db.hasDocument(id), isTrue);
+
+    expect(db.evictDocuments(maxDocuments: 0), 1);
+    final size = db.vacuum();
+
+    expect(size, greaterThan(0));
+    expect(db.countDocuments(), 0);
+    expect(db.findIndexBySlug('/space'), isNotNull, reason: '索引不受清理影响');
+  });
+
   test('pageId 回填触发合并：迁移收藏与历史', () {
     final first =
         db.upsertIndexEntry(indexEntry('/old', pageId: 42, title: '旧标题'));

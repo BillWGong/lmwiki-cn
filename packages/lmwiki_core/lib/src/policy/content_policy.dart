@@ -53,6 +53,57 @@ class TagMapper {
     'NSFW'
   ];
 
+  /// 获取状态维度（`docs/SEARCH_SPEC.md` 第 7 节）。
+  static const Set<String> statusTags = <String>{
+    '丢失',
+    '部分发现',
+    '发现',
+    '存在性待定',
+    '不存在',
+  };
+
+  /// 来源状态维度。
+  static const Set<String> sourceTags = <String>{'来源不明', '部分确定', '来源确定'};
+
+  /// 媒体类型维度。
+  static const Set<String> mediaTags = <String>{
+    '音频',
+    '动画',
+    '电影',
+    '剧集',
+    '视频',
+    '漫画',
+    '图像',
+    '游戏',
+    '应用',
+    '文本',
+    '其他',
+  };
+
+  /// 页面标记维度。
+  static const Set<String> markTags = <String>{
+    '起草中',
+    '需更新',
+    '需改进',
+    '缺少来源',
+    '待处理',
+    '受保护',
+  };
+
+  static final RegExp _regionTag = RegExp(r'^(cn|jp|us|uk|kr|tw|hk|de|fr|ru)$');
+
+  /// 筛选维度：同一维度内多选为 OR，不同维度之间为 AND（`SEARCH_SPEC` 第 7 节）。
+  ///
+  /// 未知标签统一归入「特性」维度，仍按同维度 OR 处理。
+  static String dimensionOf(String tag) {
+    if (mediaTags.contains(tag)) return 'media';
+    if (statusTags.contains(tag)) return 'status';
+    if (sourceTags.contains(tag)) return 'source';
+    if (markTags.contains(tag)) return 'mark';
+    if (_regionTag.hasMatch(tag)) return 'region';
+    return 'feature';
+  }
+
   TagMapping map(List<String> tags) {
     final warnings = <ContentWarning>[];
     final marks = <PageMark>[];

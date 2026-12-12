@@ -38,6 +38,7 @@ final class SyncReport {
     this.succeeded = 0,
     this.failed = 0,
     this.message,
+    this.errorCode,
   });
 
   final SyncPhase phase;
@@ -52,6 +53,11 @@ final class SyncReport {
   final int failed;
   final String? message;
 
+  /// 失败的稳定错误码（如 `network_unavailable`、`timeout`、`http_503`）。
+  ///
+  /// UI 只据此区分断网与站点故障，不解析 [message]。
+  final String? errorCode;
+
   Map<String, Object?> toJson() => <String, Object?>{
         'phase': phase.wire,
         'outcome': outcome.name,
@@ -64,6 +70,7 @@ final class SyncReport {
         'succeeded': succeeded,
         'failed': failed,
         if (message != null) 'message': message,
+        if (errorCode != null) 'errorCode': errorCode,
       };
 }
 
@@ -77,6 +84,7 @@ final class ArticleOutcome {
     this.entry,
     this.reasons = const <String>[],
     this.message,
+    this.errorCode,
   });
 
   final ArticleOutcomeKind kind;
@@ -84,6 +92,9 @@ final class ArticleOutcome {
   final ArticleIndexEntry? entry;
   final List<String> reasons;
   final String? message;
+
+  /// 降级 / 回退时的稳定错误码，便于 UI 区分断网、超时与站点故障。
+  final String? errorCode;
 }
 
 /// 同步协调器。
@@ -172,6 +183,7 @@ class SyncCoordinator {
     var requests = _scheduler.attempts - before;
     var outcome = SyncOutcome.ok;
     String? message;
+    String? errorCode;
     try {
       final sitemap = await _fetchSitemap();
       _db.updateLastModifiedHints(<String, DateTime?>{
@@ -186,6 +198,7 @@ class SyncCoordinator {
     } on LmWikiError catch (error) {
       // sitemap 失败不影响索引；保留旧水位。
       outcome = SyncOutcome.partial;
+      errorCode = error.code;
       message = 'sitemap 同步失败：${error.code}';
       requests = _scheduler.attempts - before;
     }
@@ -199,6 +212,7 @@ class SyncCoordinator {
       updated: result.updated,
       stale: result.markedStale,
       message: message,
+      errorCode: errorCode,
     );
   }
 
@@ -214,6 +228,7 @@ class SyncCoordinator {
         outcome: SyncOutcome.failed,
         requests: _scheduler.attempts - before,
         message: 'sitemap 失败：${error.code}',
+        errorCode: error.code,
       );
     }
 
@@ -255,6 +270,7 @@ class SyncCoordinator {
 
     var succeeded = 0;
     var failed = 0;
+    String? lastErrorCode;
     for (final entry in candidates.take(maxArticles)) {
       try {
         final outcome = await _refreshArticle(entry,
@@ -267,9 +283,10 @@ class SyncCoordinator {
         } else {
           failed += 1;
         }
-      } on LmWikiError {
+      } on LmWikiError catch (error) {
         // 单篇失败不回滚其它结果，也不推进该篇水位。
         failed += 1;
+        lastErrorCode = error.code;
       }
     }
 
@@ -294,6 +311,7 @@ class SyncCoordinator {
       message: removed.isEmpty
           ? null
           : '${removed.length} 条在 sitemap 中消失，已标记 missing',
+      errorCode: lastErrorCode,
     );
   }
 
@@ -328,6 +346,7 @@ class SyncCoordinator {
         kind: ArticleOutcomeKind.degraded,
         entry: entry,
         message: '离线模式且没有可用缓存',
+        errorCode: 'network_unavailable',
       );
     }
 
@@ -342,10 +361,15 @@ class SyncCoordinator {
           article: fallback,
           entry: entry,
           message: '在线更新失败，展示缓存：${error.code}',
+          errorCode: error.code,
         );
       }
       return ArticleOutcome(
-          kind: ArticleOutcomeKind.degraded, entry: entry, message: error.code);
+        kind: ArticleOutcomeKind.degraded,
+        entry: entry,
+        message: error.code,
+        errorCode: error.code,
+      );
     }
   }
 

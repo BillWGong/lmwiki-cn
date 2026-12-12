@@ -29,7 +29,8 @@ String userMessageFor(Object error) {
   final unwrapped = unwrapError(error);
   return switch (unwrapped) {
     NetworkUnavailableError() => '网络不可用，请检查连接后重试。',
-    RequestTimeoutError() => '请求超时，稍后再试。',
+    ConnectionFailedError() => '无法连接到站点，请稍后重试。',
+    RequestTimeoutError() => '连接超时，请稍后重试。',
     RateLimitedError() => '访问过于频繁，稍后会自动重试。',
     BudgetExhaustedError() => '今天的访问次数已经用完，明天可以继续同步。',
     HttpStatusError(:final statusCode) => switch (statusCode) {
@@ -38,7 +39,7 @@ String userMessageFor(Object error) {
       _ => '未能取得内容，请稍后再试。',
     },
     ParseFailureError() => '正文结构发生变化，暂时无法展示。',
-    UpstreamStructureChangedError() => '站点索引结构发生变化，本次同步已停止。',
+    UpstreamStructureChangedError() => '站点的词条列表格式发生变化，本次同步已停止。',
     RestrictedContentError() => '这个词条不提供正文。',
     DatabaseError() => '本地数据暂时无法读取，请重试。',
     InvalidInputError(:final message) => message,
@@ -50,13 +51,12 @@ String userMessageFor(Object error) {
 
 /// 是否为「设备离线」导致的错误。
 ///
-/// 只把明确的断网与超时视为离线；5xx 是**站点故障**，不是设备离线，
-/// 必须走普通错误提示（否则会误导用户检查网络，并掩盖上游异常）。
+/// 只有明确没有可用网络时才算离线：
+/// - 5xx 是**站点故障**，不是设备离线；
+/// - 超时只说明这一次请求没完成，可能是弱网或站点缓慢；
+/// - 连接失败说明设备有网络但连不上站点。
+/// 三者若都显示「离线」，会误导用户去检查网络并掩盖上游异常。
 bool isOfflineError(Object error) {
   final unwrapped = unwrapError(error);
-  return switch (unwrapped) {
-    NetworkUnavailableError() => true,
-    RequestTimeoutError() => true,
-    _ => false,
-  };
+  return unwrapped is NetworkUnavailableError;
 }

@@ -165,7 +165,8 @@ final class HomeSnapshot {
 class HomeAdapter {
   const HomeAdapter();
 
-  HomeSnapshot parse(String html, {required Uri baseUrl, required DateTime fetchedAt}) {
+  HomeSnapshot parse(String html,
+      {required Uri baseUrl, required DateTime fetchedAt}) {
     final document = html_parser.parse(html);
     final content = document.querySelector('#page-content');
     if (content == null) {
@@ -362,14 +363,13 @@ class HomeAdapter {
         ? null
         : RegExp(r'userid=(\d+)').firstMatch(avatarUrl);
     final onclick = element.querySelector('a[onclick]')?.attributes['onclick'];
-    final onclickId =
-        onclick == null ? null : RegExp(r'userInfo\((\d+)\)').firstMatch(onclick);
+    final onclickId = onclick == null
+        ? null
+        : RegExp(r'userInfo\((\d+)\)').firstMatch(onclick);
     final profile = element.querySelector('a[href*="user:info/"]');
     final name = _normalize(element.text);
     return HomeUser(
-      name: name.isNotEmpty
-          ? name
-          : (image?.attributes['alt'] ?? '').trim(),
+      name: name.isNotEmpty ? name : (image?.attributes['alt'] ?? '').trim(),
       userId: int.tryParse(idMatch?.group(1) ?? onclickId?.group(1) ?? ''),
       profileUrl: profile?.attributes['href'],
       avatarUrl: avatarUrl,
@@ -403,7 +403,8 @@ class HomeAdapter {
 
   static List<String> _actorsOf(String text, String phrase) {
     if (phrase.isEmpty) return const <String>[];
-    final start = RegExp(r'被\s*').firstMatch(text) ?? RegExp(r'由\s*').firstMatch(text);
+    final start =
+        RegExp(r'被\s*').firstMatch(text) ?? RegExp(r'由\s*').firstMatch(text);
     if (start == null) return const <String>[];
     final end = text.indexOf(phrase, start.end);
     if (end <= start.end) return const <String>[];

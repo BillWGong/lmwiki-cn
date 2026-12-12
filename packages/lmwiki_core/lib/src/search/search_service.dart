@@ -13,6 +13,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../database/lmwiki_database.dart';
 import '../models/entities.dart';
 import '../models/errors.dart';
+import '../policy/content_policy.dart';
 import 'search_index.dart';
 
 /// 搜索请求。
@@ -112,12 +113,11 @@ class SearchService {
     final normalized = normalizeTitle(raw);
     if (normalized.isEmpty) return _empty(query);
     final singleCjk = _isSingleCjk(normalized);
-    final tagClause = query.tags.isEmpty
-        ? ''
-        : ' AND ${query.tags.map((String _) => 'EXISTS (SELECT 1 FROM article_tag t WHERE t.article_id = a.id AND t.tag = ?)').join(' AND ')}';
+    final tagFilter = _TagFilter(query.tags);
+    final tagClause = tagFilter.clause;
     // FTS 层先取候选再在 Dart 侧校验分级/状态/标签：
     // 若把 article_index 作为 IN 子查询交给 SQLite，非命中的查询会退化为逐行探测。
-    final candidateCap = query.tags.isEmpty ? limit * 4 : 200;
+    final candidateCap = tagFilter.isEmpty ? limit * 4 : 200;
 
     final hits = <int, SearchHit>{};
     final bodyOnly = <int>{};
@@ -142,16 +142,15 @@ class SearchService {
     }
 
     // L1 完全匹配
-    for (final row in _selectByCondition('a.title_norm = ?',
-        <Object?>[normalized], tagClause, query.tags, limit)) {
+    for (final row in _selectByCondition(
+        'a.title_norm = ?', <Object?>[normalized], tagFilter, limit)) {
       add(row['id']! as int, SearchLayer.exactTitle, 1000);
     }
     // L2 前缀
     for (final row in _selectByCondition(
       "a.title_norm LIKE ? ESCAPE '\\'",
       <Object?>['${_escapeLike(normalized)}%'],
-      tagClause,
-      query.tags,
+      tagFilter,
       limit,
     )) {
       add(row['id']! as int, SearchLayer.titlePrefix,
@@ -159,7 +158,7 @@ class SearchService {
     }
     // L3 连续子串
     for (final row in _selectByCondition('instr(a.title_norm, ?) > 0',
-        <Object?>[normalized], tagClause, query.tags, limit)) {
+        <Object?>[normalized], tagFilter, limit)) {
       add(row['id']! as int, SearchLayer.titleSubstring,
           600 - (row['title_norm']! as String).length.toDouble());
     }
@@ -171,7 +170,7 @@ WHERE instr(replace(replace(replace(replace(a.title_norm, '·', ''), '-', ''), '
   AND a.tier = 'normal' AND a.state IN ('active', 'stale')$tagClause
 LIMIT ?
 ''',
-      <Object?>[normalized, ...query.tags, limit],
+      <Object?>[normalized, ...tagFilter.params, limit],
     )) {
       add(row['id']! as int, SearchLayer.titleSubstring,
           590 - (row['title_norm']! as String).length.toDouble());
@@ -186,7 +185,7 @@ WHERE replace(replace(s.old_slug, '/', ''), '_', ' ') = ?
 $tagClause
 LIMIT ?
 ''',
-      <Object?>[normalized, ...query.tags, limit],
+      <Object?>[normalized, ...tagFilter.params, limit],
     );
     for (final row in aliasRows) {
       add(row['id']! as int, SearchLayer.alias, 500);
@@ -237,7 +236,7 @@ LIMIT ?
               <Object?>[hit.articleId])
           .map((Row item) => item['tag']! as String)
           .toList(growable: false);
-      if (query.tags.any((String tag) => !tags.contains(tag))) continue;
+      if (!tagFilter.matches(tags)) continue;
       result.add(SearchHit(
         articleId: hit.articleId,
         slug: row.first['slug']! as String,
@@ -292,13 +291,12 @@ LIMIT ?
   List<Row> _selectByCondition(
     String condition,
     List<Object?> params,
-    String tagClause,
-    List<String> tags,
+    _TagFilter tagFilter,
     int limit,
   ) {
     return _db.raw.select(
-      "SELECT a.id, a.title_norm FROM article_index a WHERE $condition AND a.tier = 'normal' AND a.state IN ('active', 'stale')$tagClause LIMIT ?",
-      <Object?>[...params, ...tags, limit],
+      "SELECT a.id, a.title_norm FROM article_index a WHERE $condition AND a.tier = 'normal' AND a.state IN ('active', 'stale')${tagFilter.clause} LIMIT ?",
+      <Object?>[...params, ...tagFilter.params, limit],
     );
   }
 
@@ -334,4 +332,40 @@ LIMIT ?
   }
 
   static String _quote(String value) => '"${value.replaceAll('"', '""')}"';
+}
+
+/// 标签筛选：同一维度内 OR，不同维度之间 AND（`SEARCH_SPEC` 第 7 节）。
+final class _TagFilter {
+  _TagFilter(List<String> tags) : groups = _group(tags);
+
+  final List<List<String>> groups;
+
+  bool get isEmpty => groups.isEmpty;
+
+  String get clause {
+    if (groups.isEmpty) return '';
+    final conditions = groups.map((List<String> group) {
+      final exists = group
+          .map((String _) =>
+              'EXISTS (SELECT 1 FROM article_tag t WHERE t.article_id = a.id AND t.tag = ?)')
+          .join(' OR ');
+      return '($exists)';
+    }).join(' AND ');
+    return ' AND $conditions';
+  }
+
+  List<String> get params => <String>[for (final group in groups) ...group];
+
+  bool matches(List<String> articleTags) =>
+      groups.every((List<String> group) => group.any(articleTags.contains));
+
+  static List<List<String>> _group(List<String> tags) {
+    final byDimension = <String, List<String>>{};
+    for (final tag in tags) {
+      byDimension
+          .putIfAbsent(TagMapper.dimensionOf(tag), () => <String>[])
+          .add(tag);
+    }
+    return byDimension.values.toList(growable: false);
+  }
 }

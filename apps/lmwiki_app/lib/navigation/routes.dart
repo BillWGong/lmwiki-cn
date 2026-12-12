@@ -21,6 +21,10 @@ abstract final class AppRoutes {
     final cleaned = slug.startsWith('/') ? slug.substring(1) : slug;
     return '/article/$cleaned';
   }
+
+  /// 动态页的指定分类：`created` / `edits` / `found` / `forum`。
+  static String activityCategory(String category) =>
+      '$activity?category=$category';
 }
 
 /// 深链接校验结果。

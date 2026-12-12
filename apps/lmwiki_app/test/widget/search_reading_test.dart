@@ -104,14 +104,15 @@ void main() {
     expect(find.text('没有匹配的词条'), findsOneWidget);
   });
 
-  testWidgets('收藏后可跨重启保留，收藏页不展示受限词条', (WidgetTester tester) async {
+  testWidgets('收藏后可跨重启保留，受限词条只显示标题与受限标记', (WidgetTester tester) async {
     final environment = _seededEnvironment();
     await _pumpApp(tester, environment);
 
-    // 直接经仓库收藏一条真实词条。
+    // 直接经仓库收藏一条真实词条与一条受限词条。
     final services = await AppBootstrap.ensureStarted(environment);
     services.repository.toggleBookmark('/kang');
-    expect(services.repository.listBookmarks(), hasLength(1));
+    services.repository.toggleBookmark('/adult-entry');
+    expect(services.repository.listBookmarks(), hasLength(2));
 
     // 模拟进程重启：释放全局实例，重新挂载界面。
     await tester.pumpWidget(const SizedBox.shrink());
@@ -120,7 +121,9 @@ void main() {
 
     await tapNav(tester, '收藏');
     expect(find.text('KANG虚拟机'), findsOneWidget);
-    expect(find.text('受限词条'), findsNothing);
+    expect(find.text('受限词条'), findsOneWidget);
+    expect(find.text('受限内容'), findsOneWidget);
+    expect(find.textContaining('这是一段真实的正文'), findsNothing);
   });
 
   testWidgets('未缓存词条在离线时给出明确提示', (WidgetTester tester) async {

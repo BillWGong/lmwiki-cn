@@ -12,6 +12,7 @@ import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/article_row.dart';
 import '../../design_system/components/states.dart';
+import '../../design_system/status_visual.dart';
 import '../../navigation/routes.dart';
 import '../article/article_controller.dart';
 import 'library_controller.dart';
@@ -91,11 +92,21 @@ class _BookmarksTab extends ConsumerWidget {
             final entry = item.entry;
             final title = entry?.title ?? item.bookmark.titleAtSave;
             final slug = entry?.slug ?? item.bookmark.slugAtSave;
+            final restricted = entry?.tier.isBlocked ?? false;
             return ArticleRow(
               title: title,
               status: entry?.primaryStatus ?? MediaStatus.unknown,
               mediaType: entry?.mediaType ?? MediaType.unknown,
               tags: entry?.tags ?? const <String>[],
+              extraBadges: restricted
+                  ? <StatusVisual>[
+                      StatusVisual(
+                        label: '受限内容',
+                        icon: Icons.shield_outlined,
+                        color: context.colors.danger,
+                      ),
+                    ]
+                  : const <StatusVisual>[],
               onTap: () => context.push(AppRoutes.article(slug)),
               trailing: IconButton(
                 tooltip: '取消收藏',

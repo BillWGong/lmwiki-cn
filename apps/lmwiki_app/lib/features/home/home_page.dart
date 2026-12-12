@@ -311,15 +311,12 @@ class _HomeModules extends ConsumerStatefulWidget {
 }
 
 class _HomeModulesState extends ConsumerState<_HomeModules> {
-  bool _allFound = false;
-  bool _allCreated = false;
-  bool _allEdits = false;
   bool _allNotices = false;
 
-  String? _moreLabel(bool expanded, int total) {
-    if (total <= 5) return null;
-    return expanded ? '收起' : '更多';
-  }
+  String? _moreLabel(int total) => total > 5 ? '更多' : null;
+
+  void _openActivity(String category) =>
+      context.go(AppRoutes.activityCategory(category));
 
   @override
   Widget build(BuildContext context) {
@@ -333,58 +330,64 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
           if (!snapshot.stats.isEmpty) ...<Widget>[
             const SectionHeader(title: '站点概览'),
             const SizedBox(height: AppSpacing.md),
-            Row(
-              children: <Widget>[
-                if (snapshot.stats.totalArticles != null)
-                  Expanded(
-                    child: _StatCell(
-                      label: '词条',
-                      value: snapshot.stats.totalArticles!,
-                    ),
+            Semantics(
+              button: true,
+              label: '查看全部词条',
+              child: InkWell(
+                onTap: () => context.go(AppRoutes.explore),
+                borderRadius: AppRadius.borderM,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  child: Row(
+                    children: <Widget>[
+                      if (snapshot.stats.totalArticles != null)
+                        Expanded(
+                          child: _StatCell(
+                            label: '词条',
+                            value: snapshot.stats.totalArticles!,
+                          ),
+                        ),
+                      if (snapshot.stats.weeklyCreated != null)
+                        Expanded(
+                          child: _StatCell(
+                            label: '本周新增',
+                            value: snapshot.stats.weeklyCreated!,
+                          ),
+                        ),
+                      if (snapshot.stats.workingArticles != null)
+                        Expanded(
+                          child: _StatCell(
+                            label: '正在工作',
+                            value: snapshot.stats.workingArticles!,
+                          ),
+                        ),
+                    ],
                   ),
-                if (snapshot.stats.weeklyCreated != null)
-                  Expanded(
-                    child: _StatCell(
-                      label: '本周新增',
-                      value: snapshot.stats.weeklyCreated!,
-                    ),
-                  ),
-                if (snapshot.stats.workingArticles != null)
-                  Expanded(
-                    child: _StatCell(
-                      label: '正在工作',
-                      value: snapshot.stats.workingArticles!,
-                    ),
-                  ),
-              ],
+                ),
+              ),
             ),
             const SizedBox(height: AppSpacing.section),
           ],
           if (snapshot.found.isNotEmpty) ...<Widget>[
             SectionHeader(
               title: '最新发现',
-              trailingLabel: _moreLabel(_allFound, snapshot.found.length),
-              trailingSemanticLabel: '展开或收起最新发现',
-              onTrailingTap: () => setState(() => _allFound = !_allFound),
+              trailingLabel: _moreLabel(snapshot.found.length),
+              trailingSemanticLabel: '在动态中查看全部最新发现',
+              onTrailingTap: () => _openActivity('found'),
             ),
             const SizedBox(height: AppSpacing.sm),
-            for (final entry in _allFound
-                ? snapshot.found
-                : snapshot.found.take(5))
-              _FoundRow(entry: entry),
+            for (final entry in snapshot.found.take(5)) _FoundRow(entry: entry),
             const SizedBox(height: AppSpacing.section),
           ],
           if (snapshot.recentCreated.isNotEmpty) ...<Widget>[
             SectionHeader(
               title: '最近创建',
-              trailingLabel: _moreLabel(_allCreated, snapshot.recentCreated.length),
-              trailingSemanticLabel: '展开或收起最近创建',
-              onTrailingTap: () => setState(() => _allCreated = !_allCreated),
+              trailingLabel: _moreLabel(snapshot.recentCreated.length),
+              trailingSemanticLabel: '在动态中查看全部最近创建',
+              onTrailingTap: () => _openActivity('created'),
             ),
             const SizedBox(height: AppSpacing.sm),
-            for (final entry in _allCreated
-                ? snapshot.recentCreated
-                : snapshot.recentCreated.take(5))
+            for (final entry in snapshot.recentCreated.take(5))
               _SimpleArticleRow(
                 title: entry.title,
                 slug: entry.slug,
@@ -395,28 +398,27 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
           if (snapshot.recentEdits.isNotEmpty) ...<Widget>[
             SectionHeader(
               title: '最近编辑',
-              trailingLabel: _moreLabel(_allEdits, snapshot.recentEdits.length),
-              trailingSemanticLabel: '展开或收起最近编辑',
-              onTrailingTap: () => setState(() => _allEdits = !_allEdits),
+              trailingLabel: _moreLabel(snapshot.recentEdits.length),
+              trailingSemanticLabel: '在动态中查看全部最近编辑',
+              onTrailingTap: () => _openActivity('edits'),
             ),
             const SizedBox(height: AppSpacing.sm),
-            for (final entry in _allEdits
-                ? snapshot.recentEdits
-                : snapshot.recentEdits.take(5))
+            for (final entry in snapshot.recentEdits.take(5))
               _RecentEditRow(entry: entry),
             const SizedBox(height: AppSpacing.section),
           ],
           if (snapshot.notices.isNotEmpty) ...<Widget>[
             SectionHeader(
               title: '全站通告',
-              trailingLabel: _moreLabel(_allNotices, snapshot.notices.length),
+              trailingLabel: snapshot.notices.length > 2
+                  ? (_allNotices ? '收起' : '展开')
+                  : null,
               trailingSemanticLabel: '展开或收起全站通告',
               onTrailingTap: () => setState(() => _allNotices = !_allNotices),
             ),
             const SizedBox(height: AppSpacing.sm),
-            for (final notice in _allNotices
-                ? snapshot.notices
-                : snapshot.notices.take(2))
+            for (final notice
+                in _allNotices ? snapshot.notices : snapshot.notices.take(2))
               Container(
                 margin: const EdgeInsets.only(bottom: AppSpacing.md),
                 padding: const EdgeInsets.all(AppSpacing.md),
@@ -440,7 +442,8 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
-                    if (notice.author != null || notice.publishedAt != null) ...[
+                    if (notice.author != null ||
+                        notice.publishedAt != null) ...[
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         <String>[
@@ -501,9 +504,7 @@ class _StatCell extends StatelessWidget {
         const SizedBox(height: AppSpacing.xxs),
         Text(
           value.toString(),
-          style: context.text.subheading.copyWith(
-            color: context.colors.ink,
-          ),
+          style: context.text.subheading.copyWith(color: context.colors.ink),
         ),
       ],
     );
@@ -640,9 +641,7 @@ class _RowShell extends StatelessWidget {
           children: <Widget>[
             Text(
               title,
-              style: context.text.bodySmall.copyWith(
-                color: context.colors.ink,
-              ),
+              style: context.text.bodySmall.copyWith(color: context.colors.ink),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),

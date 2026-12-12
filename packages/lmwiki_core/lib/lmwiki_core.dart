@@ -28,7 +28,8 @@ export 'src/network/http_transport.dart'
         HttpTransport,
         IoHttpTransport,
         ResourceKind,
-        allowedHosts;
+        allowedHosts,
+        isOfflineSocketError;
 export 'src/network/request_budget.dart' show RequestBudget;
 export 'src/network/request_scheduler.dart'
     show RequestLogEntry, RequestScheduler;

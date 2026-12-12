@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lmwiki_core/lmwiki_core.dart';
 
 import '../../app/app_errors.dart';
 import '../../bootstrap/app_providers.dart';
@@ -38,12 +39,19 @@ class DiagnosticsPage extends ConsumerWidget {
                 : status.busy
                 ? '进行中'
                 : status.error == null
-                ? '成功'
+                ? _outcomeLabel(status.report?.outcome)
                 : userMessageFor(status.error!),
           ),
           _Row(label: '词条索引', value: '${status?.articles ?? 0} 条'),
           _Row(label: '正文缓存', value: '${status?.documents ?? 0} 条'),
           _Row(label: '收藏', value: '${status?.bookmarks ?? 0} 条'),
+          if (status?.report != null) ...<Widget>[
+            _Row(
+              label: '本次变更',
+              value: '${(status!.report!.inserted + status.report!.updated)} 条',
+            ),
+            _Row(label: '本次失败', value: '${status.report!.failed} 条'),
+          ],
           const SizedBox(height: AppSpacing.xl),
           Text('请求额度', style: context.text.subheading),
           const SizedBox(height: AppSpacing.sm),
@@ -84,6 +92,14 @@ class DiagnosticsPage extends ConsumerWidget {
     final minute = local.minute.toString().padLeft(2, '0');
     return '${local.year}-$month-$day $hour:$minute';
   }
+
+  static String _outcomeLabel(SyncOutcome? outcome) => switch (outcome) {
+    SyncOutcome.ok => '成功',
+    SyncOutcome.partial => '部分成功',
+    SyncOutcome.failed => '失败',
+    SyncOutcome.skipped => '已跳过',
+    null => '—',
+  };
 
   static String _bytes(Object? raw) {
     final value = raw is int ? raw : 0;

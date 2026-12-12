@@ -57,9 +57,10 @@ class ArticlePage extends ConsumerWidget {
             IconButton(
               tooltip: '分享',
               icon: const Icon(Icons.ios_share),
-              onPressed: () => _shareArticle(context, article.value!),
+              onPressed: () => _shareArticle(article.value!),
             ),
-          if (article.value is FullArticleView)
+          if (article.value is FullArticleView ||
+              article.value is RestrictedArticleView)
             IconButton(
               tooltip: isBookmarked ? '取消收藏' : '收藏',
               icon: Icon(isBookmarked ? Icons.star : Icons.star_border),
@@ -103,7 +104,7 @@ class ArticlePage extends ConsumerWidget {
   }
 }
 
-class _ArticleContentView extends ConsumerWidget {
+class _ArticleContentView extends ConsumerStatefulWidget {
   const _ArticleContentView({
     required this.view,
     required this.settings,
@@ -115,88 +116,154 @@ class _ArticleContentView extends ConsumerWidget {
   final String slug;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ArticleContentView> createState() =>
+      _ArticleContentViewState();
+}
+
+class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
+  late ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = _createController();
+  }
+
+  @override
+  void didUpdateWidget(_ArticleContentView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.slug != widget.slug) {
+      _savePosition(oldWidget.slug);
+      _scrollController.dispose();
+      _scrollController = _createController();
+    }
+  }
+
+  @override
+  void dispose() {
+    _savePosition(widget.slug);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  ScrollController _createController() {
+    // 恢复上次的阅读位置：初始偏移由数据引擎的 ScrollPosition 在布局后自动收敛到合法范围。
+    final offset =
+        ref.read(readingPositionsProvider.notifier).offsetFor(widget.slug) ?? 0;
+    return ScrollController(initialScrollOffset: offset);
+  }
+
+  void _savePosition(String slug) {
+    if (!_scrollController.hasClients) return;
+    ref
+        .read(readingPositionsProvider.notifier)
+        .save(slug, _scrollController.offset);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.colors;
+    final view = widget.view;
+    final settings = widget.settings;
     final fontFamily = settings.readingFont == ReadingFont.serif
         ? ReadingFontFamily.serif
         : ReadingFontFamily.sans;
     return SelectionArea(
-      child: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.huge),
-        children: <Widget>[
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppSpacing.readingWidth,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  if (view.cached)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                      child: Text(
-                        '显示本地缓存 · 更新于 ${_formatDate(view.fetchedAt)}',
-                        style: context.text.caption.copyWith(
-                          color: colors.inkTertiary,
-                        ),
-                      ),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.page,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(view.title, style: context.text.display),
-                        const SizedBox(height: AppSpacing.sm),
-                        BadgeRow(
-                          badges: articleBadges(
-                            status: _statusOf(view.tags),
-                            type: _typeOf(view.tags),
-                            tags: view.tags,
-                            colors: colors,
+      child: NotificationListener<ScrollEndNotification>(
+        onNotification: (ScrollEndNotification notification) {
+          _savePosition(widget.slug);
+          return false;
+        },
+        child: ListView(
+          controller: _scrollController,
+          padding: const EdgeInsets.only(bottom: AppSpacing.huge),
+          children: <Widget>[
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppSpacing.readingWidth,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    if (view.cached)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        child: Text(
+                          _cacheNotice(view),
+                          style: context.text.caption.copyWith(
+                            color: colors.inkTertiary,
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.lg),
-                        Hairline(),
-                        const SizedBox(height: AppSpacing.xxl),
-                      ],
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.page,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(view.title, style: context.text.display),
+                          const SizedBox(height: AppSpacing.sm),
+                          BadgeRow(
+                            badges: articleBadges(
+                              status: _statusOf(view.tags),
+                              type: _typeOf(view.tags),
+                              tags: view.tags,
+                              colors: colors,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          Hairline(),
+                          const SizedBox(height: AppSpacing.xxl),
+                        ],
+                      ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.page,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.page,
+                      ),
+                      child: _ArticleBodySection(
+                        view: view,
+                        settings: settings,
+                        fontFamily: fontFamily,
+                        scrollController: _scrollController,
+                        onInternalLink: (String target) {
+                          context.push('/article/${_encodeSlug(target)}');
+                        },
+                        onExternalLink: (Uri uri) =>
+                            openExternalLink(context, uri),
+                      ),
                     ),
-                    child: _ArticleBodySection(
-                      view: view,
-                      settings: settings,
-                      fontFamily: fontFamily,
-                      onInternalLink: (String target) {
-                        context.push('/article/${_encodeSlug(target)}');
-                      },
-                      onExternalLink: (Uri uri) =>
-                          openExternalLink(context, uri),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.page,
+                      ),
+                      child: _SourceFooter(view: view),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.page,
-                    ),
-                    child: _SourceFooter(view: view),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   static String _encodeSlug(String slug) =>
       slug.startsWith('/') ? slug.substring(1) : slug;
+
+  static String _cacheNotice(FullArticleView view) {
+    final base = '显示本地缓存 · 更新于 ${_formatDate(view.fetchedAt)}';
+    if (view.errorCode == 'network_unavailable') {
+      return '$base · 当前离线';
+    }
+    if (view.stale) {
+      return '$base · 在线更新失败，可能不是最新';
+    }
+    return base;
+  }
 
   static MediaStatus _statusOf(List<String> tags) =>
       const TagMapper().map(tags).primaryStatus;
@@ -238,6 +305,25 @@ class _SourceFooter extends StatelessWidget {
           AppInfo.licenseNote,
           style: context.text.caption.copyWith(color: colors.inkTertiary),
         ),
+        const SizedBox(height: AppSpacing.sm),
+        if (_creditLine('创建', view.metadata.createdBy, view.metadata.createdAt)
+            case final String created)
+          Text(
+            created,
+            style: context.text.caption.copyWith(color: colors.inkSecondary),
+          ),
+        if (_creditLine(
+              '最后编辑',
+              view.metadata.lastEditedBy,
+              view.metadata.lastEditedAt,
+            )
+            case final String edited) ...<Widget>[
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            edited,
+            style: context.text.caption.copyWith(color: colors.inkSecondary),
+          ),
+        ],
         const SizedBox(height: AppSpacing.md),
         Align(
           alignment: Alignment.centerLeft,
@@ -250,6 +336,23 @@ class _SourceFooter extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// 署名行：创建者 / 最后编辑者，缺字段时不编造。
+  static String? _creditLine(String label, String? name, DateTime? time) {
+    final parts = <String>[
+      if (name != null && name.trim().isNotEmpty) name.trim(),
+      if (time != null) _formatDate(time),
+    ];
+    if (parts.isEmpty) return null;
+    return '$label ${parts.join(' · ')}';
+  }
+
+  static String _formatDate(DateTime time) {
+    final local = time.toLocal();
+    final month = local.month.toString().padLeft(2, '0');
+    final day = local.day.toString().padLeft(2, '0');
+    return '${local.year}-$month-$day';
   }
 }
 
@@ -331,10 +434,13 @@ class _MissingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final degraded = view.degraded;
     return EmptyState(
-      icon: Icons.article_outlined,
-      title: view.degraded ? '暂时无法取得这个词条' : '本地索引里没有这个词条',
-      hint: view.degraded ? '可能是网络不可用，或这个词条还没有缓存。' : '可以先在探索页搜索标题，或检查同步状态。',
+      icon: degraded ? Icons.cloud_off : Icons.article_outlined,
+      title: degraded ? '暂时无法取得这个词条' : '本地索引里没有这个词条',
+      hint: degraded
+          ? (_degradedHint(view.errorCode) ?? '暂时无法取得这个词条，请稍后再试。')
+          : '可以先在探索页搜索标题，或检查同步状态。',
       actionLabel: '打开原文',
       onAction: () => openExternalLink(
         context,
@@ -342,6 +448,17 @@ class _MissingView extends StatelessWidget {
       ),
     );
   }
+
+  /// 按稳定错误码给出不同提示：离线、超时、连接失败、站点故障各不相同。
+  static String? _degradedHint(String? code) => switch (code) {
+    'network_unavailable' => '当前处于离线状态，这个词条还没有可用的缓存正文。',
+    'timeout' => '连接超时，可能是网络较慢，稍后再试一次。',
+    'connection_failed' => '无法连接到站点，请检查网络或稍后再试。',
+    'budget_exhausted' => '今天的访问次数已经用完，明天会自动恢复。',
+    'parse_failure' => '正文结构发生变化，暂时无法展示。',
+    final String value when value.startsWith('http_5') => '站点暂时不可用，请稍后再试。',
+    _ => null,
+  };
 }
 
 class _ArticleSkeleton extends StatelessWidget {
@@ -353,12 +470,13 @@ class _ArticleSkeleton extends StatelessWidget {
   }
 }
 
-/// 正文区：目录锚点与脚注查看（P4-03、P4-04）。
+/// 正文区：目录锚点与脚注双向跳转（P4-03、P4-04）。
 class _ArticleBodySection extends StatefulWidget {
   const _ArticleBodySection({
     required this.view,
     required this.settings,
     required this.fontFamily,
+    required this.scrollController,
     required this.onInternalLink,
     required this.onExternalLink,
   });
@@ -366,6 +484,7 @@ class _ArticleBodySection extends StatefulWidget {
   final FullArticleView view;
   final AppSettings settings;
   final ReadingFontFamily fontFamily;
+  final ScrollController scrollController;
   final ValueChanged<String> onInternalLink;
   final ValueChanged<Uri> onExternalLink;
 
@@ -376,6 +495,14 @@ class _ArticleBodySection extends StatefulWidget {
 class _ArticleBodySectionState extends State<_ArticleBodySection> {
   final Map<int, GlobalKey> _headingKeys = <int, GlobalKey>{};
   final List<(int, int, String)> _headings = <(int, int, String)>[];
+  final Map<int, GlobalKey> _footnoteKeys = <int, GlobalKey>{};
+  final Map<int, int> _footnoteRefCounts = <int, int>{};
+
+  /// 刚跳转到的脚注编号；用于高亮与「返回引用」。
+  int? _activeFootnote;
+
+  /// 跳转前的阅读位置；同一脚注被多次引用时，以实际点击的那一处的偏移为准。
+  double? _referenceOffset;
 
   @override
   void initState() {
@@ -386,6 +513,10 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
   @override
   void didUpdateWidget(_ArticleBodySection oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.view.slug != widget.view.slug) {
+      _activeFootnote = null;
+      _referenceOffset = null;
+    }
     if (oldWidget.view.slug != widget.view.slug ||
         oldWidget.view.blocks.length != widget.view.blocks.length) {
       _rebuildAnchors();
@@ -395,6 +526,8 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
   void _rebuildAnchors() {
     _headingKeys.clear();
     _headings.clear();
+    _footnoteKeys.clear();
+    _footnoteRefCounts.clear();
     for (var index = 0; index < widget.view.blocks.length; index++) {
       final block = widget.view.blocks[index];
       if (block is HeadingBlock) {
@@ -402,6 +535,62 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
         if (text.isEmpty) continue;
         _headingKeys[index] = GlobalKey();
         _headings.add((index, block.level, text));
+      } else if (block is FootnotesBlock) {
+        for (final item in block.items) {
+          _footnoteKeys[item.index] = GlobalKey();
+        }
+      }
+      if (block is! FootnotesBlock) {
+        _countFootnoteRefs(block, _footnoteRefCounts);
+      }
+    }
+  }
+
+  /// 统计正文中每条脚注被引用的次数（含嵌套块，排除脚注区自身）。
+  static void _countFootnoteRefs(ContentBlock block, Map<int, int> counts) {
+    switch (block) {
+      case HeadingBlock(:final inlines):
+      case ParagraphBlock(:final inlines):
+        _countInlines(inlines, counts);
+      case ImageBlock(:final caption):
+        _countInlines(caption, counts);
+      case ListBlock(:final items):
+        for (final item in items) {
+          _countInlines(item.inlines, counts);
+          for (final child in item.children) {
+            _countFootnoteRefs(child, counts);
+          }
+        }
+      case TableBlock(:final rows):
+        for (final row in rows) {
+          for (final cell in row) {
+            _countInlines(cell, counts);
+          }
+        }
+      case QuoteBlock(:final blocks):
+      case CollapsibleBlock(:final blocks):
+        for (final child in blocks) {
+          _countFootnoteRefs(child, counts);
+        }
+      case TabViewBlock(:final tabs):
+        for (final tab in tabs) {
+          for (final child in tab.blocks) {
+            _countFootnoteRefs(child, counts);
+          }
+        }
+      default:
+        break;
+    }
+  }
+
+  static void _countInlines(List<InlineContent> inlines, Map<int, int> counts) {
+    for (final inline in inlines) {
+      if (inline is FootnoteRefInline) {
+        counts.update(
+          inline.index,
+          (int value) => value + 1,
+          ifAbsent: () => 1,
+        );
       }
     }
   }
@@ -429,7 +618,11 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
           scale: widget.settings.readingScale.factor,
           lineHeight: widget.settings.readingLineHeight.factor,
           headingKeys: _headingKeys,
-          onFootnoteTap: _showFootnote,
+          footnoteKeys: _footnoteKeys,
+          footnoteRefCounts: _footnoteRefCounts,
+          activeFootnote: _activeFootnote,
+          onFootnoteTap: _jumpToFootnote,
+          onFootnoteReturn: _returnToReference,
           onInternalLink: widget.onInternalLink,
           onExternalLink: widget.onExternalLink,
         ),
@@ -478,42 +671,37 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
     }
   }
 
-  Future<void> _showFootnote(int index) async {
-    FootnotesBlock? block;
-    for (final item in widget.view.blocks) {
-      if (item is FootnotesBlock) {
-        block = item;
-        break;
-      }
+  /// 从正文引用跳到脚注，并记住点击时的阅读位置。
+  void _jumpToFootnote(int index) {
+    final controller = widget.scrollController;
+    if (controller.hasClients) {
+      _referenceOffset = controller.offset;
     }
-    if (block == null) return;
-    FootnoteItem? target;
-    for (final item in block.items) {
-      if (item.index == index) {
-        target = item;
-        break;
+    setState(() => _activeFootnote = index);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final anchor = _footnoteKeys[index]?.currentContext;
+      if (anchor != null && anchor.mounted) {
+        Scrollable.ensureVisible(
+          anchor,
+          duration: const Duration(milliseconds: 260),
+          alignment: 0.02,
+        );
       }
-    }
-    if (target == null || !mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      builder: (BuildContext sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.page),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text('脚注 $index', style: sheetContext.text.heading),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                _plainText(target!.inlines),
-                style: sheetContext.text.bodySmall,
-              ),
-            ],
-          ),
-        ),
-      ),
+    });
+  }
+
+  /// 从脚注返回点击引用时的位置（不同引用各自记录，不会串位）。
+  void _returnToReference(int index) {
+    final offset = _referenceOffset;
+    setState(() => _activeFootnote = null);
+    final controller = widget.scrollController;
+    if (offset == null || !controller.hasClients) return;
+    final max = controller.position.maxScrollExtent;
+    controller.animateTo(
+      offset.clamp(0.0, max),
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOut,
     );
   }
 
@@ -538,9 +726,11 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
 }
 
 /// 分享只包含标题与原文链接，不含正文（CONTENT_POLICY CP-5）。
-Future<void> _shareArticle(BuildContext context, ArticleView view) async {
-  final url = 'https://lostmedia.wikidot.com${view.slug}';
+String articleShareText(ArticleView view) =>
+    '${view.title}\nhttps://lostmedia.wikidot.com${view.slug}';
+
+Future<void> _shareArticle(ArticleView view) async {
   await SharePlus.instance.share(
-    ShareParams(text: '${view.title}\n$url', subject: view.title),
+    ShareParams(text: articleShareText(view), subject: view.title),
   );
 }

@@ -75,7 +75,11 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
               GoRoute(
                 path: AppRoutes.activity,
                 builder: (BuildContext context, GoRouterState state) =>
-                    const ActivityPage(),
+                    ActivityPage(
+                      initialTab: ActivityPage.tabForCategory(
+                        state.uri.queryParameters['category'],
+                      ),
+                    ),
               ),
             ],
           ),

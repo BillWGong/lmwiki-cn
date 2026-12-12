@@ -24,9 +24,21 @@ final class NetworkUnavailableError extends LmWikiError {
 }
 
 /// 请求超时。
+///
+/// 超时只说明这一次请求没有在限定时间内完成，**不等于设备离线**：
+/// 弱网、站点缓慢、链路中断都可能超时，UI 不得据此显示断网状态。
 final class RequestTimeoutError extends LmWikiError {
   const RequestTimeoutError({String? message, super.details})
       : super('timeout', message ?? '请求超时');
+}
+
+/// 连接失败（域名可达但连接被拒绝、重置或 TLS 握手失败）。
+///
+/// 与 [NetworkUnavailableError] 区分：后者表示设备侧没有可用网络，
+/// 本错误表示设备有网络但没能建立到站点的连接。
+final class ConnectionFailedError extends LmWikiError {
+  const ConnectionFailedError({String? message, super.details})
+      : super('connection_failed', message ?? '无法连接到站点');
 }
 
 /// 非 2xx 响应。4xx 不重试，`retryAfter` 仅对 429/503 有意义。

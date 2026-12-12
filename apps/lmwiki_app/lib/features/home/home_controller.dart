@@ -8,6 +8,7 @@ import 'package:lmwiki_core/lmwiki_core.dart';
 
 import '../../app/app_errors.dart';
 import '../../bootstrap/app_providers.dart';
+import '../../core/sync_status.dart';
 
 /// 最近一次成功的首页快照（应用内缓存，随 ProviderScope 生命周期）。
 final homeCacheProvider = NotifierProvider<HomeCacheController, HomeSnapshot?>(
@@ -20,6 +21,21 @@ class HomeCacheController extends Notifier<HomeSnapshot?> {
   HomeSnapshot? build() => null;
 
   void remember(HomeSnapshot snapshot) => state = snapshot;
+}
+
+/// 首页刷新节流（`PRODUCT_SPEC.md` 3.3）：30 分钟；剩余预算 <20 时跳过。
+const Duration kHomeRefreshInterval = Duration(minutes: 30);
+const int kHomeRefreshMinBudget = 20;
+
+/// 是否应重新请求首页模块。
+bool shouldRefreshHome({
+  required DateTime now,
+  DateTime? lastFetchedAt,
+  required int remainingBudget,
+}) {
+  if (remainingBudget < kHomeRefreshMinBudget) return false;
+  if (lastFetchedAt == null) return true;
+  return now.difference(lastFetchedAt) >= kHomeRefreshInterval;
 }
 
 final homeFeedProvider =
@@ -41,12 +57,26 @@ class HomeFeedController extends AsyncNotifier<HomeSnapshot?> {
   /// 下拉刷新：重新取一次首页模块；失败时保留上次成功数据。
   Future<void> refresh() async {
     if (state.isLoading) return;
-    final previous = state.value ?? ref.read(homeCacheProvider);
+    final cached = ref.read(homeCacheProvider);
+    if (!_mayRefresh(cached)) return;
+    final previous = state.value ?? cached;
     state = await AsyncValue.guard(() async {
       final repository = await ref.read(repositoryProvider.future);
       final snapshot = await _load(repository);
       return snapshot ?? previous;
     });
+  }
+
+  bool _mayRefresh(HomeSnapshot? cached) {
+    final status = ref.read(syncStatusProvider).value;
+    final rawRemaining = status == null
+        ? 120
+        : status.budgetLimit - status.budgetUsed;
+    return shouldRefreshHome(
+      now: DateTime.now(),
+      lastFetchedAt: cached?.fetchedAt,
+      remainingBudget: rawRemaining < 0 ? 0 : rawRemaining,
+    );
   }
 
   Future<HomeSnapshot?> _load(LmWikiRepository repository) async {
