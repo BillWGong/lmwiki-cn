@@ -1,0 +1,127 @@
+/// 路由路径与深链接校验。
+///
+/// 只接受白名单域名与站内路径；非法链接交给错误页（Phase 3 第 8 节）。
+library;
+
+import '../app/app_info.dart';
+
+abstract final class AppRoutes {
+  static const String home = '/home';
+  static const String explore = '/explore';
+  static const String activity = '/activity';
+  static const String bookmarks = '/bookmarks';
+  static const String settings = '/settings';
+  static const String settingsAbout = '/settings/about';
+  static const String settingsStorage = '/settings/storage';
+
+  static const String articlePattern = '/article/:slug';
+
+  static String article(String slug) {
+    final cleaned = slug.startsWith('/') ? slug.substring(1) : slug;
+    return '/article/$cleaned';
+  }
+}
+
+/// 深链接校验结果。
+final class DeepLinkMatch {
+  const DeepLinkMatch(this.location);
+
+  final String location;
+}
+
+/// 校验并归一化外部传入的地址；无法识别时返回 null。
+///
+/// 允许的形式：
+/// - 站内路径：`/home`、`/explore`、`/activity`、`/bookmarks`、`/settings…`
+/// - 词条：`/article/<slug>`，slug 只允许字母、数字、`-`、`_`、`.`、百分号编码
+/// - 完整 URL：`https://lostmedia.wikidot.com/article/<slug>` 等白名单域名
+DeepLinkMatch? sanitizeDeepLink(String raw) {
+  final value = raw.trim();
+  if (value.isEmpty) return null;
+  final uri = Uri.tryParse(value);
+  if (uri == null) return null;
+
+  if (uri.hasScheme) {
+    if (uri.scheme != 'https') return null;
+    if (!AppInfo.allowedHosts.contains(uri.host)) return null;
+  } else if (value.startsWith('//')) {
+    return null;
+  }
+
+  var path = uri.path;
+  if (path.isEmpty) path = '/';
+  if (!path.startsWith('/')) return null;
+  if (path.contains('..')) return null;
+
+  final query = _safeQuery(uri, allowPid: false);
+
+  if (_tabPaths.contains(path)) {
+    return DeepLinkMatch(query.isEmpty ? path : '$path?$query');
+  }
+  if (path == '/settings' || path.startsWith('/settings/')) {
+    if (path != '/settings' && !_settingsSubPaths.contains(path)) return null;
+    return DeepLinkMatch(path);
+  }
+  if (_knownPaths.contains(path)) {
+    return DeepLinkMatch(query.isEmpty ? path : '$path?$query');
+  }
+
+  final segments = uri.pathSegments;
+  if (segments.length == 2 && segments.first == 'article') {
+    final slug = segments.last;
+    if (!_isValidSlug(slug)) return null;
+    final articleQuery = _safeQuery(uri, allowPid: true);
+    final location = AppRoutes.article(slug);
+    return DeepLinkMatch(
+      articleQuery.isEmpty ? location : '$location?$articleQuery',
+    );
+  }
+  // 主站词条路径：`/<slug>` 只有一段时按词条处理。
+  if (segments.length == 1 && uri.hasScheme && _isValidSlug(segments.first)) {
+    return DeepLinkMatch(AppRoutes.article(segments.first));
+  }
+  return null;
+}
+
+const Set<String> _tabPaths = <String>{
+  AppRoutes.home,
+  AppRoutes.explore,
+  AppRoutes.activity,
+  AppRoutes.bookmarks,
+};
+
+const Set<String> _knownPaths = <String>{'/', '/search', '/tag', '/dynamics'};
+
+const Set<String> _settingsSubPaths = <String>{
+  AppRoutes.settingsAbout,
+  AppRoutes.settingsStorage,
+};
+
+final RegExp _slugPattern = RegExp(r'^[A-Za-z0-9._~%-]+$');
+
+bool _isValidSlug(String slug) {
+  if (slug.isEmpty || slug.length > 200) return false;
+  if (slug == '.' || slug == '..') return false;
+  return _slugPattern.hasMatch(slug);
+}
+
+/// 只保留白名单查询参数（目前只有 `q` 与 `pid`）。
+String _safeQuery(Uri uri, {required bool allowPid}) {
+  final parts = <String>[];
+  final q = uri.queryParameters['q'];
+  if (q != null && q.length <= 100) {
+    parts.add('q=${Uri.encodeQueryComponent(q)}');
+  }
+  final pid = uri.queryParameters['pid'];
+  if (allowPid && pid != null && RegExp(r'^\d{1,12}$').hasMatch(pid)) {
+    parts.add('pid=$pid');
+  }
+  return parts.join('&');
+}
+
+/// 解析 `pid` 查询参数。
+int? parsePageId(String? raw) {
+  if (raw == null) return null;
+  if (!RegExp(r'^\d{1,12}$').hasMatch(raw)) return null;
+  return int.tryParse(raw);
+}

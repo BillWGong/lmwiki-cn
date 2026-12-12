@@ -1,0 +1,142 @@
+/// Riverpod 依赖图：初始化、设置、仓库与同步状态。
+///
+/// 约定（`docs/ARCHITECTURE.md` 第 7 节）：
+/// - widget 不直接调用 repository，必须经 provider；
+/// - 每个页面一个 Notifier；
+/// - 数据库 / 调度器 / 仓库均为应用级单例，由 [AppBootstrap] 持有。
+library;
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lmwiki_core/lmwiki_core.dart';
+import 'package:path/path.dart' as p;
+
+import '../core/app_settings.dart';
+import '../core/perf_trace.dart';
+import '../core/settings_store.dart';
+import 'app_bootstrap.dart';
+import 'app_environment.dart';
+import 'app_services.dart';
+
+/// 运行环境：必须在 `ProviderScope.overrides` 中提供。
+final appEnvironmentProvider = Provider<AppEnvironment>(
+  (Ref ref) => throw StateError('appEnvironmentProvider 未配置'),
+  name: 'appEnvironment',
+);
+
+final settingsStoreProvider = Provider<SettingsStore>(
+  (Ref ref) =>
+      SettingsStore(File(ref.watch(appEnvironmentProvider).settingsPath)),
+  name: 'settingsStore',
+);
+
+/// 本地性能采样；报告写在应用私有目录，不上报。
+final perfTraceProvider = Provider<PerfTrace>((Ref ref) {
+  final environment = ref.watch(appEnvironmentProvider);
+  return PerfTrace(File(p.join(environment.dataDirectory.path, 'perf.json')))
+    ..restore();
+}, name: 'perfTrace');
+
+final settingsProvider = AsyncNotifierProvider<SettingsController, AppSettings>(
+  SettingsController.new,
+  name: 'settings',
+  retry: (int retryCount, Object error) => null,
+);
+
+final bootstrapProvider =
+    AsyncNotifierProvider<BootstrapController, AppServices>(
+      BootstrapController.new,
+      name: 'bootstrap',
+      retry: (int retryCount, Object error) => null,
+    );
+
+/// 初始化完成后的仓库入口；未完成时保持 loading。
+final repositoryProvider = FutureProvider<LmWikiRepository>(
+  (Ref ref) async {
+    final services = await ref.watch(bootstrapProvider.future);
+    return services.repository;
+  },
+  name: 'repository',
+  retry: (int retryCount, Object error) => null,
+);
+
+/// 网络可用性（由实际请求结果驱动，不做主动探测）。
+final networkStatusProvider = NotifierProvider<NetworkStatusController, bool>(
+  NetworkStatusController.new,
+  name: 'networkStatus',
+);
+
+class NetworkStatusController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void markOffline() {
+    if (!state) state = true;
+  }
+
+  void markOnline() {
+    if (state) state = false;
+  }
+}
+
+class SettingsController extends AsyncNotifier<AppSettings> {
+  @override
+  Future<AppSettings> build() => ref.watch(settingsStoreProvider).load();
+
+  Future<void> setTheme(ThemePreference theme) =>
+      _update((AppSettings s) => s.copyWith(theme: theme));
+
+  Future<void> setReadingFont(ReadingFont font) =>
+      _update((AppSettings s) => s.copyWith(readingFont: font));
+
+  Future<void> setReadingScale(ReadingScale scale) =>
+      _update((AppSettings s) => s.copyWith(readingScale: scale));
+
+  Future<void> setCacheLimit(int limit) =>
+      _update((AppSettings s) => s.copyWith(cacheLimit: limit));
+
+  Future<void> _update(AppSettings Function(AppSettings) transform) async {
+    final current = state.value ?? AppSettings.defaults;
+    final next = transform(current);
+    state = AsyncData<AppSettings>(next);
+    try {
+      await ref.read(settingsStoreProvider).save(next);
+    } catch (error, stackTrace) {
+      // 立即生效但持久化失败：回退到旧值，避免「看起来保存了」。
+      state = AsyncData<AppSettings>(current);
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+  }
+}
+
+class BootstrapController extends AsyncNotifier<AppServices> {
+  @override
+  Future<AppServices> build() async {
+    final environment = ref.watch(appEnvironmentProvider);
+    final watch = Stopwatch()..start();
+    final services = await AppBootstrap.ensureStarted(environment);
+    _record(watch);
+    return services;
+  }
+
+  /// 初始化失败后的手动重试。
+  Future<void> retry() async {
+    state = const AsyncLoading<AppServices>();
+    final watch = Stopwatch()..start();
+    state = await AsyncValue.guard(() async {
+      final environment = ref.read(appEnvironmentProvider);
+      await AppBootstrap.shutdown();
+      return AppBootstrap.ensureStarted(environment);
+    });
+    _record(watch);
+  }
+
+  void _record(Stopwatch watch) {
+    watch.stop();
+    final trace = ref.read(perfTraceProvider);
+    trace.record('bootstrap', watch.elapsed);
+    trace.flush();
+  }
+}
