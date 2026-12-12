@@ -189,9 +189,10 @@ class RequestScheduler {
 
   Future<HttpResponseData> _execute(_Task task) async {
     Object? lastError;
+    // 预算按「一次逻辑请求」计费：重试不重复扣减，失败仍不退还（ADR 0009 修订）。
+    _budget.consume();
     for (var attempt = 0; attempt <= maxRetries; attempt++) {
       if (task.waiters.isEmpty) throw const RequestCancelledError();
-      _budget.consume();
       await _waitForInterval();
       _attempts += 1;
       final started = _clock.now();
@@ -247,18 +248,15 @@ class RequestScheduler {
       } on RequestTimeoutError catch (error) {
         _lastAttemptFinished = _clock.now();
         lastError = error;
-        if (attempt < maxRetries) {
+        // 超时只重试一次：连续超时通常意味着链路不可用。
+        if (attempt < 1 && attempt < maxRetries) {
           await _sleeper.sleep(_cap(_backoff(attempt)));
           continue;
         }
         rethrow;
-      } on NetworkUnavailableError catch (error) {
+      } on NetworkUnavailableError {
+        // 明确断网时不重试：几秒内的重试没有意义，只会消耗预算与电量。
         _lastAttemptFinished = _clock.now();
-        lastError = error;
-        if (attempt < maxRetries) {
-          await _sleeper.sleep(_cap(_backoff(attempt)));
-          continue;
-        }
         rethrow;
       } catch (error) {
         _lastAttemptFinished = _clock.now();

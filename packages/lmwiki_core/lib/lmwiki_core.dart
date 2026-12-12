@@ -63,5 +63,15 @@ export 'src/upstream/article_index_adapter.dart'
         ArticleIndexSnapshot,
         IndexParseStats,
         IndexedArticle;
+export 'src/upstream/home_adapter.dart'
+    show
+        HomeAdapter,
+        HomeFoundEntry,
+        HomeNotice,
+        HomeRecentCreated,
+        HomeRecentEdit,
+        HomeSnapshot,
+        HomeStats,
+        HomeUser;
 export 'src/upstream/sitemap_adapter.dart'
     show SitemapAdapter, SitemapEntry, SitemapSnapshot;

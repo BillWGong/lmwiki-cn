@@ -328,3 +328,42 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 5. 不得在 `lostmedia.wikidot.com` 上做任何写入实验。
 
 在上述任一项完成前，`docs/TASKS.md` 中对应任务保持 `blocked`，**不得勾选完成**。
+
+## 10. Phase 4 验收（2026-12-12，P4-01）
+
+### 10.1 自动化结果
+
+| 项 | 结果 |
+| --- | --- |
+| `lmwiki_core` | 110 通过 + 1 skipped（真实上游测试默认跳过） |
+| `lmwiki_app` | 56 通过（含首页 3 项 widget 测试） |
+| `dart analyze` / `flutter analyze` | 0 issue |
+| Android 构建 | `flutter build apk --debug` 成功 |
+
+### 10.2 P4-01 验收对照
+
+| 编号 | 条件 | 结果 | 证据 |
+| --- | --- | --- | --- |
+| HO-1 | 首次进入不发起任何正文请求 | 通过 | 首页只请求 `GET /`；不调用 `openArticle` |
+| HO-2 | 最新发现每条含日期、词条、用户、原始措辞 | 通过 | `home_adapter_test`：日期 `12月1日`、参与者 `Thyj_w`、措辞 `发现了新线索` |
+| HO-3 | 模块缺失时整块隐藏 | 通过 | `missingModules` + 首页条件渲染；空页测试 |
+| HO-4 | 离线展示缓存 + 离线标识 | 部分 | 应用内快照缓存与离线降级已实现并有 widget 测试；**真机未验证** |
+| HO-5 | 受限词条不出现在首页 | 通过 | `_filterRestricted`（索引 tier）+ widget 测试断言受限标题不出现 |
+| 附加 | 头像 / userId / 主页链接 | 通过（模型层） | 最近编辑 `editor.userId/avatarUrl/profileUrl`；UI 先首字占位，Phase 5 接真实头像 |
+| 附加 | 随机探索无额外请求 | 通过 | `randomNormalIndexEntry` 只读本地 `tier=normal`，20 次抽样均不触发请求 |
+| 附加 | 「更多」保留筛选条件 | 通过 | widget 测试：展开后标题仍在，切换为「收起」 |
+
+### 10.3 Phase 3 遗留处理
+
+| 项 | 处理 | 证据 |
+| --- | --- | --- |
+| 网络错误分类 | `isOfflineError` 覆盖断网 / 超时 / 5xx（Phase 3 已修） | `app_errors_test`、`offline_detection_test` |
+| 失败退避消耗预算 | 改为**按逻辑请求计费**；断网不重试、超时 1 次、5xx/429 最多 2 次 | `scheduler_test` 12 项（含新增 2 项）；ADR 0009 修订 |
+| 修复后的真机回归 | **未完成**：`adb devices` 无设备 | 需设备接入后复测离线修复与首页 |
+
+### 10.4 未验证与阻塞
+
+- **Android 真机验收未完成**：当前无设备连接，首页与 Phase 3 离线修复均需真机复测；
+  在此之前 P4-01 保持 `in_progress`，不勾选 `done`。
+- 精品推荐：真实首页不存在该模块，按缺失隐藏，不伪造。
+- 首页持久化缓存（跨重启）未实现，当前为应用内缓存。

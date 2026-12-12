@@ -408,9 +408,19 @@ WHERE last_seen_in_index < ?
     return row == null ? null : _entryFromRow(row);
   }
 
+  /// 随机取一个 `normal` 词条：只读本地索引，不产生网络请求。
+  ///
+  /// `restricted` / `unknown` 在 SQL 层直接排除，避免依赖 UI 过滤（内容政策 3.2）。
+  ArticleIndexEntry? randomNormalIndexEntry() {
+    final rows = _db.select(
+      "SELECT * FROM article_index WHERE tier = 'normal' "
+      'ORDER BY RANDOM() LIMIT 1',
+    );
+    return rows.isEmpty ? null : _entryFromRow(rows.first);
+  }
+
   List<ArticleIndexEntry> listIndex(
-      {int limit = 100, int offset = 0, String? state}) {
-    final rows = state == null
+      {int limit = 100, int offset = 0, String? state}) {    final rows = state == null
         ? _db.select(
             'SELECT * FROM article_index ORDER BY title_norm LIMIT ? OFFSET ?',
             <Object?>[limit, offset])

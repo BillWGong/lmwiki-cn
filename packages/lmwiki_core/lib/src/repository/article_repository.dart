@@ -3,15 +3,20 @@
 /// UI 只依赖本文件暴露的类型：不接触 SQLite、原始 HTML、网络解析细节。
 library;
 
+import 'dart:convert';
+
 import '../database/lmwiki_database.dart';
 import '../models/content_block.dart';
 import '../models/entities.dart';
 import '../models/enums.dart';
+import '../models/errors.dart';
 import '../network/clock.dart';
+import '../network/http_transport.dart';
 import '../network/request_budget.dart';
 import '../network/request_scheduler.dart';
 import '../search/search_service.dart';
 import '../sync/sync_coordinator.dart';
+import '../upstream/home_adapter.dart';
 
 /// 词条视图。
 sealed class ArticleView {
@@ -115,6 +120,14 @@ abstract interface class LmWikiRepository {
 
   Future<SyncReport> syncIndex(
       {bool incremental = false, bool offline = false});
+
+  /// 首页模块快照（统计 / 最新发现 / 全站通告 / 最近创建 / 最近编辑）。
+  ///
+  /// 单次请求；`offline` 时返回 null，不排队。受限词条在返回前被剔除（HO-5）。
+  Future<HomeSnapshot?> fetchHome({bool offline = false});
+
+  /// 从本地索引随机取一个可展示词条；不产生网络请求。
+  ArticleIndexEntry? randomArticle();
 
   /// 按容量上限淘汰最久未抓取的正文缓存；收藏词豁免。返回删除条数。
   int evictCache({int maxDocuments = 200});
@@ -259,6 +272,58 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
     }
     return incremental ? _sync.incremental() : _sync.bootstrap(force: true);
   }
+
+  @override
+  Future<HomeSnapshot?> fetchHome({bool offline = false}) async {
+    if (offline) return null;
+    final uri = Uri.parse('https://lostmedia.wikidot.com/');
+    final response = await _scheduler.fetch(
+      HttpRequestSpec(url: uri, kind: ResourceKind.other),
+    );
+    if (response.statusCode != 200) {
+      throw HttpStatusError(response.statusCode, uri: uri);
+    }
+    final snapshot = HomeAdapter().parse(
+      _decode(response.bodyBytes),
+      baseUrl: uri,
+      fetchedAt: _clock.now().toUtc(),
+    );
+    return _filterRestricted(snapshot);
+  }
+
+  /// 受限词条不得出现在首页任何模块（HO-5）。
+  HomeSnapshot _filterRestricted(HomeSnapshot snapshot) {
+    bool blocked(String slug) =>
+        _db.findIndexBySlug(slug)?.tier.isBlocked ?? false;
+
+    return HomeSnapshot(
+      stats: snapshot.stats,
+      found: snapshot.found
+          .where((HomeFoundEntry entry) => !blocked(entry.slug))
+          .toList(growable: false),
+      notices: snapshot.notices,
+      recentCreated: snapshot.recentCreated
+          .where((HomeRecentCreated entry) => !blocked(entry.slug))
+          .toList(growable: false),
+      recentEdits: snapshot.recentEdits
+          .where((HomeRecentEdit entry) => !blocked(entry.slug))
+          .toList(growable: false),
+      fetchedAt: snapshot.fetchedAt,
+      sourceUrl: snapshot.sourceUrl,
+      missingModules: snapshot.missingModules,
+    );
+  }
+
+  static String _decode(List<int> bytes) {
+    try {
+      return utf8.decode(bytes);
+    } on FormatException {
+      return latin1.decode(bytes);
+    }
+  }
+
+  @override
+  ArticleIndexEntry? randomArticle() => _db.randomNormalIndexEntry();
 
   @override
   int evictCache({int maxDocuments = 200}) =>

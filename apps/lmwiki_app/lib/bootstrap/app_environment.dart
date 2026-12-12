@@ -15,6 +15,7 @@ final class AppEnvironment {
     this.dailyBudget = 120,
     this.maxCachedDocuments = 200,
     this.transportFactory,
+    this.enableHomeModules = true,
   });
 
   /// 默认上游站点根地址（Wikidot 主站）。
@@ -34,6 +35,11 @@ final class AppEnvironment {
 
   /// 测试注入的传输层；为空时使用真实网络。
   final HttpTransport Function()? transportFactory;
+
+  /// 启动后是否自动加载首页模块（统计 / 最新发现 / 通告 / 最近创建）。
+  ///
+  /// Widget 测试默认关闭：一次真实请求会在伪异步环境里留下未完成的调度定时器。
+  final bool enableHomeModules;
 
   Uri get effectiveBaseUrl => baseUrl ?? defaultBaseUrl;
 

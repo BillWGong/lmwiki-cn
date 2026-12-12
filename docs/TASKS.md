@@ -74,7 +74,7 @@ Phase 4.5 的研究结论已产出，但其 9 项任务中 4 项需要账号或�
 
 | ID | 任务 | 优先级 | 依赖 | 影响模块 | 范围 | 验收标准 | 测试要求 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P4-01 | 首页（统计、最新发现、最近更新、最近创建、随机、精品/公告）；含首页模块轻量解析器（仅文本/链接） | P0 | P2-07, P3-04 | presentation/home, parser | 按 `PRODUCT_SPEC.md` 第 3 节 | HO-1..HO-5 | widget + 集成测试 | pending |
+| P4-01 | 首页（统计、最新发现、最近更新、最近创建、随机、精品/公告）；含首页模块轻量解析器（仅文本/链接） | P0 | P2-07, P3-04 | presentation/home, parser | 按 `PRODUCT_SPEC.md` 第 3 节 | HO-1..HO-5 | widget + 集成测试 | in_progress |
 | P4-02 | 探索与搜索结果页（搜索、筛选、范围提示） | P0 | P2-10, P3-04 | presentation/search | 按第 4 节 | EX-1..EX-5 | 查询用例 + UI 测试 | pending |
 | P4-03 | 词条详情与渲染器（全部块类型、降级、TOC） | P0 | P2-04, P3-04 | presentation/article | 按 `RENDERER_SPEC.md` | RE-1..RE-8 | 黄金样本渲染测试 | pending |
 | P4-04 | 脚注、来源与授权块、原文入口 | P0 | P4-03 | presentation/article | 第 5.1 节 | 双向跳转、署名完整 | — | pending |
@@ -87,6 +87,24 @@ Phase 4.5 的研究结论已产出，但其 9 项任务中 4 项需要账号或�
 | P4-11 | 分享（标题 + 链接，不含正文） | P1 | P4-03 | presentation | 系统分享 | 分享内容不含正文 | — | pending |
 | P4-12 | 同步诊断页（最近结果、失败项、缓存体积） | P2 | P4-07 | presentation | 只读 | 数字真实，非占位 | — | pending |
 | P4-13 | 标签订阅（仅影响动态筛选，不推送） | P2 | P4-06 | presentation | 本地 | 订阅后动态可选「仅看订阅标签」 | — | pending |
+
+### 4.1 Phase 4 进度（2026-12-12）
+
+- **P4-01 代码与测试完成，状态 `in_progress`（待 Android 真机验收）**：
+  - 数据层：`HomeAdapter` 解析统计 / 最新发现 / 最近创建 / 最近编辑 / 全站通告；
+    `LmWikiRepository.fetchHome()` 单请求 + 按本地分级剔除受限词条（HO-5）；
+    `randomArticle()` 只读本地 `tier=normal` 索引，不产生网络请求（要求 2）。
+  - 展示层：五个模块 + 「更多/收起」（保留模块与筛选）、「随机看看」；空模块整块隐藏（HO-3）；
+    应用内快照缓存 + 离线降级（HO-4）；重复刷新有并发保护，同 URL 由调度器 single-flight 合并。
+  - 用户引用：最近编辑保留 `userId` / 用户名 / `avatar.php` 头像 / `user:info` 主页链接；
+    发现参与者与通告作者仅有纯文本，字段留空，Phase 5 接 UserReference 与用户主页。
+  - 精品推荐：真实首页无该模块，按「缺失即隐藏」处理，不伪造（要求 1）。
+  - 测试：core 首页解析 10 项（含随机词条分级过滤）、app 首页 3 项 widget 测试；
+    离线、内容过滤、更多展开均覆盖。
+  - **未完成**：Android 真机验收（`adb devices` 当前无设备，需设备接入后补做，见 CHECKLIST 第 10 节）。
+- Phase 3 遗留已处理：预算按逻辑请求计费、断网不重试、超时最多 1 次（ADR 0009 修订）；
+  真机回归仍需随 P4-01 一并在设备上复测。
+- 其余 P4 任务未开始。
 
 ## 5. Phase 4.5：社区能力专项研究
 
