@@ -2,6 +2,8 @@
 
 > 三套可运行的高保真方向，用于负责人在正式 UI 迁移前选择视觉方向。
 > 入口：`prototypes/index.html`。
+> 评审结论：以 Direction C 为基础深化，当前唯一评审方向为 **Direction C+**，
+> 入口 `prototypes/cplus/index.html`；正式 UI 尚未迁移。
 
 ## 1. 预览方式
 
@@ -104,3 +106,61 @@ sips -c 844 390 /tmp/home.png --out docs/screenshots/phase5_1/a_home_light.png
 - 原站附件 CDN 在当前开发网络不可达；原型没有用无关库存图伪造封面，而是使用明确标注的媒体占位。
 - 原型中的作者、标题、论坛主题来自公开页面夹具；没有伪造点赞、关注、贡献统计。
 - 负责人选择方向后，正式实现仍走 Flutter 自定义设计体系（见 `UI_TECH_EVALUATION.md`）。
+
+## 6. Direction C+（当前评审）
+
+入口：`prototypes/cplus/index.html`。单一深化方向，不再维护三套平行方案。
+交互预览尺寸 412×915，支持明暗主题、页面导航、返回、搜索、筛选、目录、收藏与状态切换。
+
+### 6.1 信息架构
+
+- 底部五个一级入口：首页、探索、社区（动态 / 论坛）、收藏、我的。
+- 词条、主题、用户、板块、设置与官方网页为二级页面，隐藏主导航。
+- 社区内用「动态 / 论坛」分段保留原有动态功能，不以论坛取代动态。
+
+### 6.2 覆盖屏幕
+
+首页、探索、搜索结果、词条详情、动态、论坛板块、论坛主题、板块主题列表、
+用户主页、我的、收藏、官方协作入口、设置，共 13 个可导航屏幕。
+
+### 6.3 数据来源
+
+- 词条标题、创建者、最近编辑者、时间、修订号、正文、表格与脚注：
+  `packages/lmwiki_core/test/fixtures/python_parsed/*.json`。
+- 论坛板块统计、20 个公开主题与主题帖子：
+  `research/fixtures/community/forum_*.html`。
+- 用户资料：`research/fixtures/community/user_info.html` 对应夹具中的用户名、官方头像与
+  Wikidot 注册时间；公开主题回复来自板块页夹具。Real name / Website 等字段一律不读取。
+- 词条标题完整保留，不拆分、不改写；列表也不做截断省略。
+- 未加载原站图片（CDN 当前不可达），采用纯文本排版，不伪造封面。
+- 不展示无法可靠获取的用户贡献、关注数或点赞数；官方登录始终显示为「未登录」。
+
+### 6.4 截图索引
+
+目录：`docs/screenshots/phase5_1/cplus/`，共 39 张，均为 412×915 原始分辨率：
+
+- 13 个屏幕 × 浅色 / 深色：`cplus_{home,explore,search,article,activity,forum,category,thread,profile,favorites,me,official,settings}_{light,dark}.png`
+- 10 个状态：`cplus_home_loading.png`、`cplus_home_error.png`、`cplus_explore_loading.png`、
+  `cplus_search_empty.png`、`cplus_article_loading.png`、`cplus_article_error.png`、
+  `cplus_community_loading.png`、`cplus_thread_loading.png`、`cplus_thread_error.png`、
+  `cplus_profile_loading.png`。
+- 收藏页在本地没有收藏数据，`cplus_favorites_light/dark.png` 本身即为空态。
+- 3 张补充滚动视图：`cplus_home_lower_light.png`（通告、随机探索、统计）、
+  `cplus_forum_recent_light.png`（最近主题）、`cplus_article_table_light.png`（版本状态表）。
+
+重新生成示例：
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  --headless=new --disable-gpu --hide-scrollbars \
+  --window-size=500,915 --virtual-time-budget=5000 \
+  --screenshot=/tmp/cplus_home.png \
+  "file:///绝对路径/prototypes/cplus/index.html?screen=home&theme=light&chrome=0"
+sips -c 915 412 /tmp/cplus_home.png --out docs/screenshots/phase5_1/cplus/cplus_home_light.png
+```
+
+### 6.5 边界
+
+- 仅用于设计评审，不修改正式客户端基线，不启动 P5.1-07，不进入 Phase 6。
+- 原型不发起 Wiki 请求、不写入、不读取 Cookie，也不模拟已登录状态。
+- 官方网页入口只表达能力与安全边界；真实登录、会话恢复与编辑仍待 Android 真机验证。

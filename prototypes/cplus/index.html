@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LMWiki CN · Direction C+ 设计原型</title>
+  <link rel="stylesheet" href="cplus.css">
+</head>
+<body>
+  <div class="stage">
+    <div class="phone" id="phone">
+      <div class="statusbar"><span>9:41</span><span class="right"><span>5G</span><span class="battery"></span></span></div>
+      <main class="app" id="app"></main>
+      <nav class="tabbar" id="tabbar" aria-label="主导航"></nav>
+    </div>
+    <aside class="devbar" id="devbar" aria-label="原型控制"></aside>
+  </div>
+
+  <div class="sheet-layer" id="sheet-layer" hidden>
+    <div class="sheet-backdrop" data-close-sheet></div>
+    <section class="sheet" id="sheet" role="dialog" aria-modal="true"></section>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
