@@ -43,8 +43,8 @@ String userMessageFor(Object error) {
     RestrictedContentError() => '这个词条含内容警告，应用内不提供正文。',
     DatabaseError() => '本地数据暂时无法读取，请重试。',
     InvalidInputError(:final message) => message,
-    RequestCancelledError() => '请求已取消。',
-    ProviderDisposedException() => '请求已取消。',
+    RequestCancelledError() => '操作已取消。',
+    ProviderDisposedException() => '操作已取消。',
     _ => '出了点问题，请稍后重试。',
   };
 }

@@ -6,7 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lmwiki_app/design_system/app_theme.dart';
 import 'package:lmwiki_app/features/article/article_renderer.dart';
+import 'package:lmwiki_app/features/article/media/media_loader.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
+
+import '../support/fake_media_loader.dart';
 
 Future<void> _pump(
   WidgetTester tester,
@@ -14,6 +17,7 @@ Future<void> _pump(
   ValueChanged<String>? onInternalLink,
   ValueChanged<Uri>? onExternalLink,
   ValueChanged<int>? onFootnoteTap,
+  MediaLoader? media,
 }) async {
   tester.view.physicalSize = const Size(420, 3000);
   tester.view.devicePixelRatio = 1;
@@ -28,6 +32,7 @@ Future<void> _pump(
             blocks: blocks,
             fontFamily: ReadingFontFamily.serif,
             scale: 1,
+            media: media ?? FakeMediaLoader(),
             onInternalLink: onInternalLink ?? (_) {},
             onExternalLink: onExternalLink ?? (_) {},
             onFootnoteTap: onFootnoteTap,
@@ -163,7 +168,8 @@ void main() {
     expect(find.text('嵌套列表项'), findsOneWidget);
     expect(find.text('引用内容'), findsOneWidget);
     expect(find.text('print("hi")'), findsOneWidget);
-    expect(find.text('示意图'), findsOneWidget);
+    // 内容警告默认折叠：先给提示，不请求图片。
+    expect(find.text('内容提示'), findsOneWidget);
     expect(find.text('需要前往原文查看'), findsOneWidget);
     expect(find.text('画廊图一'), findsOneWidget);
     expect(find.text('展开全部'), findsOneWidget);
@@ -191,6 +197,7 @@ void main() {
 
   testWidgets('全部行内类型都有真实渲染', (WidgetTester tester) async {
     String? internal;
+    Uri? external;
     final blocks = <ContentBlock>[
       ParagraphBlock(
         inlines: <InlineContent>[
@@ -198,8 +205,13 @@ void main() {
           const TextInline(text: '斜体', marks: <String>['italic']),
           const LinkInline(href: '/kang', text: '站内链接', internal: true),
           const LinkInline(
-            href: 'https://evil.example/x',
-            text: '不允许的外链',
+            href: 'https://example.org/x',
+            text: '外部链接',
+            internal: false,
+          ),
+          const LinkInline(
+            href: 'javascript:alert(1)',
+            text: '脚本链接',
             internal: false,
           ),
           const UserInline(name: 'BillWGong'),
@@ -213,6 +225,7 @@ void main() {
       tester,
       blocks,
       onInternalLink: (String slug) => internal = slug,
+      onExternalLink: (Uri uri) => external = uri,
       onFootnoteTap: (int index) => footnote = index,
     );
 
@@ -245,8 +258,14 @@ void main() {
     (link.recognizer! as TapGestureRecognizer).onTap!();
     expect(internal, '/kang');
 
-    final blocked = spans.firstWhere((TextSpan span) => span.text == '不允许的外链');
-    expect(blocked.recognizer, isNull);
+    // 可信 HTTPS 外链直接交给系统浏览器；脚本协议一律不可点击。
+    final outbound = spans.firstWhere((TextSpan span) => span.text == '外部链接');
+    expect(outbound.recognizer, isA<TapGestureRecognizer>());
+    (outbound.recognizer! as TapGestureRecognizer).onTap!();
+    expect(external?.host, 'example.org');
+
+    final unsafe = spans.firstWhere((TextSpan span) => span.text == '脚本链接');
+    expect(unsafe.recognizer, isNull);
 
     expect(spans.any((TextSpan span) => span.text == 'BillWGong'), isTrue);
     expect(spans.any((TextSpan span) => span.text == '［图片：示意图］'), isTrue);

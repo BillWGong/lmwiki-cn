@@ -62,9 +62,9 @@ enum ReadingScale {
 
 /// 正文行距档位（P4-10）。
 enum ReadingLineHeight {
-  compact('compact', '紧凑', 1.45),
-  standard('standard', '标准', 1.7),
-  loose('loose', '宽松', 2.0);
+  compact('compact', '紧凑', 1.5),
+  standard('standard', '标准', 1.75),
+  loose('loose', '宽松', 2.05);
 
   const ReadingLineHeight(this.wire, this.label, this.factor);
 

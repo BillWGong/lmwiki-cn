@@ -14,6 +14,7 @@ import 'package:lmwiki_app/features/article/article_controller.dart';
 import 'package:lmwiki_app/features/article/article_page.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
 
+import '../support/fake_media_loader.dart';
 import '../support/memory_settings_store.dart';
 import '../support/test_env.dart';
 
@@ -35,6 +36,11 @@ ArticleDocument _longDocument() {
         const FootnoteRefInline(index: 1),
         const TextInline(text: '结束'),
       ],
+    ),
+    ImageBlock(
+      src: 'https://lostmedia.wdfiles.com/local--files/doc/a.png',
+      alt: '历史截图',
+      caption: <InlineContent>[const TextInline(text: '截图说明')],
     ),
     HeadingBlock(
       level: 2,
@@ -83,6 +89,7 @@ Future<ProviderContainer> _container(AppEnvironment environment) async {
     overrides: <Override>[
       appEnvironmentProvider.overrideWithValue(environment),
       settingsStoreProvider.overrideWithValue(MemorySettingsStore()),
+      mediaLoaderProvider.overrideWithValue(FakeMediaLoader()),
     ],
   );
   addTearDown(container.dispose);
@@ -147,7 +154,7 @@ void main() {
     expect(dy, lessThan(300), reason: '跳转后章节标题应靠近顶部');
   });
 
-  testWidgets('脚注双向跳转：返回点击处，并提示多次引用', (WidgetTester tester) async {
+  testWidgets('脚注：先弹层看内容，可再去文末并返回引用', (WidgetTester tester) async {
     final container = await _container(_environment());
     await _pumpArticle(tester, container);
 
@@ -161,8 +168,15 @@ void main() {
     await tester.tap(refs.first);
     await tester.pumpAndSettle();
 
-    expect(find.text('这是一条脚注说明'), findsOneWidget);
-    expect(find.text('正文中引用 2 处'), findsOneWidget);
+    // 弹层里直接给出脚注正文，读者不需要先滚到文末。
+    expect(find.text('脚注 1'), findsOneWidget);
+    expect(find.text('这是一条脚注说明'), findsWidgets);
+    expect(find.text('正文中引用 2 处'), findsWidgets);
+
+    await tester.tap(find.text('在文末定位'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('在文末定位'), findsNothing);
     expect(find.text('返回引用'), findsOneWidget);
     expect(_position(tester).pixels, greaterThan(before));
 

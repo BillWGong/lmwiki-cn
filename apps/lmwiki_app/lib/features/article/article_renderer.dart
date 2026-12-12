@@ -1,10 +1,10 @@
-/// 原生正文渲染器（Phase 3 子集）。
+/// 原生正文渲染器。
 ///
 /// 覆盖：标题、段落、行内格式、列表、引用、代码、分隔线、表格、脚注、
-/// 图片占位、折叠、Tab、嵌入外链。
+/// 图片、长图门禁、画廊、折叠、Tab、嵌入外链。
 /// 未完整实现的块必须显式降级，不得静默丢弃（Phase 3 第 9.3 节）。
 ///
-/// 安全边界：不加载第三方媒体、不执行脚本、外部链接需用户确认后交给系统浏览器。
+/// 安全边界：不执行脚本、不加载第三方媒体、外部链接交给系统浏览器。
 library;
 
 import 'package:flutter/gestures.dart';
@@ -16,6 +16,9 @@ import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/foundation.dart';
+import 'media/article_image.dart';
+import 'media/image_viewer.dart';
+import 'media/media_loader.dart';
 
 class ArticleBody extends StatelessWidget {
   const ArticleBody({
@@ -32,6 +35,7 @@ class ArticleBody extends StatelessWidget {
     this.activeFootnote,
     this.onFootnoteTap,
     this.onFootnoteReturn,
+    this.media,
   });
 
   final List<ContentBlock> blocks;
@@ -40,6 +44,9 @@ class ArticleBody extends StatelessWidget {
   final ReadingFontFamily fontFamily;
   final double scale;
   final double lineHeight;
+
+  /// 图片加载器；为空时使用进程内共享实例。
+  final MediaLoader? media;
 
   /// 顶层标题锚点，供目录跳转使用（P4-03）。
   final Map<int, GlobalKey> headingKeys;
@@ -79,6 +86,7 @@ class ArticleBody extends StatelessWidget {
               footnoteRefCounts: footnoteRefCounts,
               activeFootnote: activeFootnote,
               onFootnoteReturn: onFootnoteReturn,
+              media: media,
             ),
         ],
       ),
@@ -102,6 +110,7 @@ class _BlockView extends StatelessWidget {
     this.footnoteRefCounts = const <int, int>{},
     this.activeFootnote,
     this.onFootnoteReturn,
+    this.media,
   });
 
   final ContentBlock block;
@@ -115,6 +124,7 @@ class _BlockView extends StatelessWidget {
   final Map<int, int> footnoteRefCounts;
   final int? activeFootnote;
   final ValueChanged<int>? onFootnoteReturn;
+  final MediaLoader? media;
 
   TextStyle _bodyStyle(BuildContext context) {
     final text = context.text;
@@ -135,6 +145,7 @@ class _BlockView extends StatelessWidget {
     footnoteRefCounts: footnoteRefCounts,
     activeFootnote: activeFootnote,
     onFootnoteReturn: onFootnoteReturn,
+    media: media,
   );
 
   @override
@@ -142,11 +153,12 @@ class _BlockView extends StatelessWidget {
     final colors = context.colors;
     switch (block) {
       case final HeadingBlock heading:
-        final style = switch (heading.level) {
+        final base = switch (heading.level) {
           1 => context.text.title,
           2 => context.text.heading,
           _ => context.text.subheading,
         };
+        final style = base.copyWith(fontSize: base.fontSize! * scale);
         return KeyedSubtree(
           key: anchorKey,
           child: Padding(
@@ -164,7 +176,7 @@ class _BlockView extends StatelessWidget {
         );
       case final ParagraphBlock paragraph:
         return Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.paragraph),
+          padding: EdgeInsets.only(bottom: AppSpacing.paragraph * scale),
           child: _InlineText(
             inlines: paragraph.inlines,
             style: _bodyStyle(context),
@@ -174,7 +186,7 @@ class _BlockView extends StatelessWidget {
         );
       case final ListBlock list:
         return Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.paragraph),
+          padding: EdgeInsets.only(bottom: AppSpacing.paragraph * scale),
           child: _ListView(
             block: list,
             depth: 0,
@@ -230,11 +242,9 @@ class _BlockView extends StatelessWidget {
           child: Hairline(),
         );
       case final ImageBlock image:
-        return _MediaPlaceholder(
-          alt: image.alt,
-          captionInlines: image.caption,
-          gateMessage: image.gate?.message,
-          float: image.float,
+        return _ImageBlockView(
+          block: image,
+          media: media,
           onInternalLink: onInternalLink,
           onExternalLink: onExternalLink,
         );
@@ -245,6 +255,7 @@ class _BlockView extends StatelessWidget {
         return _GalleryGrid(
           images: gallery.images,
           collapseLabel: gallery.collapseLabel,
+          media: media,
         );
       case final TableBlock table:
         return Padding(
@@ -459,15 +470,17 @@ class _InlineTextState extends State<_InlineText> {
                       ? null
                       : () => onFootnoteTap(inline.index),
                   child: SizedBox(
-                    width: 28,
-                    height: 28,
+                    width: 32,
+                    height: 32,
                     child: Center(
                       child: Text(
                         '${inline.index}',
-                        style: context.text.micro.copyWith(
+                        style: context.text.caption.copyWith(
                           color: colors.accent,
+                          fontWeight: FontWeight.w600,
                           decoration: TextDecoration.underline,
                           decorationColor: colors.accent,
+                          decorationThickness: 1.2,
                         ),
                       ),
                     ),
@@ -565,20 +578,24 @@ final class ArticleLinkTarget {
   final bool isInternal;
 }
 
-/// 解析链接：只允许站内路径与白名单域名的 HTTPS 链接。
+/// 解析链接：站内路径走应用内跳转，其余 HTTPS 链接交给系统浏览器。
+///
+/// 不在应用内加载任何站外内容，因此不需要为可信 HTTPS 链接再插一层确认。
 ArticleLinkTarget? _classify(String href) {
   final value = href.trim();
   if (value.isEmpty) return null;
   if (value.startsWith('/') && !value.startsWith('//')) {
     return ArticleLinkTarget.internal(value);
   }
-  final uri = Uri.tryParse(value);
+  final normalized = value.startsWith('//') ? 'https:$value' : value;
+  final uri = Uri.tryParse(normalized);
   if (uri == null) return null;
   if (uri.scheme != 'https') return null;
-  if (!AppInfo.allowedHosts.contains(uri.host)) return null;
-  // 站内域名 + 词条路径 → 站内跳转，避免打开浏览器。
+  // 站内域名 + 单段路径 → 词条，直接应用内打开。
   final segments = uri.pathSegments;
-  if (segments.length == 1 && segments.first.isNotEmpty) {
+  if (AppInfo.allowedHosts.contains(uri.host) &&
+      segments.length == 1 &&
+      segments.first.isNotEmpty) {
     return ArticleLinkTarget.internal('/${segments.first}');
   }
   return ArticleLinkTarget.external(uri);
@@ -796,15 +813,25 @@ class _FoundRecordView extends StatelessWidget {
   }
 }
 
-/// 图库：紧凑两列网格，避免十几张占位图把正文拉成很长的一列。
+/// 图库：两列等宽缩略图，点击进入可切换的全屏查看器。
 class _GalleryGrid extends StatelessWidget {
-  const _GalleryGrid({required this.images, this.collapseLabel});
+  const _GalleryGrid({required this.images, this.collapseLabel, this.media});
 
   final List<GalleryImage> images;
   final String? collapseLabel;
+  final MediaLoader? media;
 
   @override
   Widget build(BuildContext context) {
+    final data = <ArticleImageData>[
+      for (final image in images)
+        ArticleImageData(
+          src: image.src,
+          fullSrc: image.fullSrc,
+          alt: image.alt,
+          caption: image.alt,
+        ),
+    ];
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.paragraph),
       child: Column(
@@ -818,20 +845,30 @@ class _GalleryGrid extends StatelessWidget {
                 spacing: gap,
                 runSpacing: gap,
                 children: <Widget>[
-                  for (final image in images)
+                  for (var index = 0; index < images.length; index++)
                     SizedBox(
                       width: width,
-                      child: _GalleryTile(alt: image.alt),
+                      child: _GalleryTile(
+                        key: ValueKey<String>('gallery-tile-$index'),
+                        image: images[index],
+                        media: media,
+                        onTap: () => showImageViewer(
+                          context,
+                          images: data,
+                          initialIndex: index,
+                          media: media,
+                        ),
+                      ),
                     ),
                 ],
               );
             },
           ),
           if (collapseLabel != null && collapseLabel!.trim().isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               collapseLabel!,
-              style: context.text.caption.copyWith(
+              style: context.text.micro.copyWith(
                 color: context.colors.inkTertiary,
               ),
             ),
@@ -843,118 +880,163 @@ class _GalleryGrid extends StatelessWidget {
 }
 
 class _GalleryTile extends StatelessWidget {
-  const _GalleryTile({required this.alt});
+  const _GalleryTile({
+    super.key,
+    required this.image,
+    required this.onTap,
+    this.media,
+  });
 
-  final String alt;
+  final GalleryImage image;
+  final VoidCallback onTap;
+  final MediaLoader? media;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 96,
-      padding: const EdgeInsets.all(AppSpacing.sm),
-      decoration: BoxDecoration(
+    final hasImage =
+        ArticleImageData(src: image.src, alt: image.alt).displayUri != null;
+    if (!hasImage) {
+      return Container(
+        height: 108,
+        alignment: Alignment.center,
         color: context.colors.surfaceAlt,
-        borderRadius: AppRadius.borderS,
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          Icon(
-            Icons.image_outlined,
-            size: 20,
-            color: context.colors.inkTertiary,
-          ),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            alt.trim().isEmpty ? '图片' : alt.trim(),
-            style: context.text.micro.copyWith(
-              color: context.colors.inkSecondary,
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-          ),
-        ],
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        child: Text(
+          image.alt.trim().isEmpty ? '图片无法显示' : image.alt.trim(),
+          style: context.text.micro.copyWith(color: context.colors.inkTertiary),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+        ),
+      );
+    }
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: ArticleImage(
+          src: image.src,
+          fullSrc: image.fullSrc,
+          alt: image.alt,
+          media: media,
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
+          tappable: false,
+        ),
       ),
     );
   }
 }
 
-class _MediaPlaceholder extends StatelessWidget {
-  const _MediaPlaceholder({
-    required this.alt,
-    required this.captionInlines,
+/// 单张正文图片：长图与内容警告默认折叠，展开后才请求图片。
+class _ImageBlockView extends StatefulWidget {
+  const _ImageBlockView({
+    required this.block,
     required this.onInternalLink,
     required this.onExternalLink,
-    this.gateMessage,
-    this.float,
+    this.media,
   });
 
-  final String alt;
-  final List<InlineContent> captionInlines;
+  final ImageBlock block;
   final ValueChanged<String> onInternalLink;
   final ValueChanged<Uri> onExternalLink;
-  final String? gateMessage;
+  final MediaLoader? media;
 
-  /// `right` / `center` 保留站点排版语义（`RENDERER_SPEC` 第 4 节）。
-  final String? float;
+  @override
+  State<_ImageBlockView> createState() => _ImageBlockViewState();
+}
+
+class _ImageBlockViewState extends State<_ImageBlockView> {
+  bool _revealed = false;
+
+  @override
+  void didUpdateWidget(_ImageBlockView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.block != widget.block) _revealed = false;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final block = widget.block;
+    final gate = block.gate;
+    final kind = gate == null ? null : ImageGateKind.fromWire(gate.kind);
+    final isLong = kind == ImageGateKind.long;
+    final captionText = _plainText(block.caption);
+    final data = ArticleImageData(
+      src: block.src,
+      fullSrc: block.fullSrc,
+      alt: block.alt,
+      caption: captionText,
+    );
+
+    if (gate != null && !_revealed) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.paragraph),
+        child: _ImageGate(
+          kind: kind!,
+          gate: gate,
+          onReveal: () => setState(() => _revealed = true),
+        ),
+      );
+    }
+
+    if (data.displayUri == null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.paragraph),
+        child: Text(
+          '这张图片无法在应用内显示',
+          style: context.text.caption.copyWith(
+            color: context.colors.inkTertiary,
+          ),
+        ),
+      );
+    }
+
+    final image = ArticleImage(
+      src: block.src,
+      fullSrc: block.fullSrc,
+      alt: block.alt,
+      caption: captionText,
+      media: widget.media,
+    );
+
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Container(
-          height: 160,
-          decoration: BoxDecoration(
-            color: context.colors.surfaceAlt,
-            border: Border.all(color: context.colors.line),
-            borderRadius: AppRadius.borderM,
-          ),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                Icons.image_outlined,
-                size: 24,
-                color: context.colors.inkTertiary,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                alt.isEmpty ? '图片' : alt,
-                style: context.text.caption.copyWith(
-                  color: context.colors.inkSecondary,
-                ),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
-        if (gateMessage != null && gateMessage!.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            gateMessage!,
-            style: context.text.caption.copyWith(color: context.colors.danger),
-          ),
-        ],
-        if (captionInlines.isNotEmpty) ...<Widget>[
+        image,
+        if (block.caption.isNotEmpty) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
           _InlineText(
-            inlines: captionInlines,
+            inlines: block.caption,
             style: context.text.caption.copyWith(
               color: context.colors.inkSecondary,
             ),
-            onInternalLink: onInternalLink,
-            onExternalLink: onExternalLink,
+            onInternalLink: widget.onInternalLink,
+            onExternalLink: widget.onExternalLink,
+          ),
+        ],
+        if (isLong) ...<Widget>[
+          const SizedBox(height: AppSpacing.xs),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => setState(() => _revealed = false),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, AppSpacing.touchTarget),
+                visualDensity: VisualDensity.compact,
+                foregroundColor: context.colors.inkSecondary,
+              ),
+              icon: const Icon(Icons.unfold_less, size: 16),
+              label: const Text('收起长图'),
+            ),
           ),
         ],
       ],
     );
-    final alignment = switch (float) {
+
+    // 站点用 block-right / block-center 控制固定宽度浮动图。
+    final alignment = switch (block.float) {
       'right' => Alignment.centerRight,
       'center' => Alignment.center,
       _ => null,
@@ -963,10 +1045,144 @@ class _MediaPlaceholder extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: AppSpacing.paragraph),
       child: alignment == null
           ? content
-          : Align(
-              alignment: alignment,
-              child: SizedBox(width: 240, child: content),
+          : LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final width = constraints.maxWidth < 280
+                    ? constraints.maxWidth
+                    : 280.0;
+                return Align(
+                  alignment: alignment,
+                  child: SizedBox(width: width, child: content),
+                );
+              },
             ),
+    );
+  }
+
+  static String _plainText(List<InlineContent> inlines) {
+    final buffer = StringBuffer();
+    for (final inline in inlines) {
+      switch (inline) {
+        case TextInline():
+          buffer.write(inline.text);
+        case LinkInline():
+          buffer.write(inline.text);
+        case UserInline():
+          buffer.write(inline.name);
+        case ImageInline():
+          buffer.write(inline.alt);
+        case FootnoteRefInline():
+          break;
+      }
+    }
+    return buffer.toString().trim();
+  }
+}
+
+/// 长图 / 内容警告的折叠入口。
+class _ImageGate extends StatelessWidget {
+  const _ImageGate({
+    required this.kind,
+    required this.gate,
+    required this.onReveal,
+  });
+
+  final ImageGateKind kind;
+  final ImageGate gate;
+  final VoidCallback onReveal;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isLong = kind == ImageGateKind.long;
+    final title = gate.title.trim().isNotEmpty
+        ? gate.title.trim()
+        : (isLong ? '长图' : '内容提示');
+    final hint = isLong ? _firstSentence(gate.message) : gate.message.trim();
+    final action = gate.revealLabel?.trim().isNotEmpty == true
+        ? gate.revealLabel!.trim()
+        : (isLong ? '展开长图' : '显示图片');
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surfaceAlt,
+        borderRadius: AppRadius.borderS,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(
+                isLong ? Icons.unfold_more : Icons.visibility_outlined,
+                size: 18,
+                color: isLong ? colors.inkTertiary : colors.warning,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(child: Text(title, style: context.text.subheading)),
+            ],
+          ),
+          if (hint.isNotEmpty) ...<Widget>[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              hint,
+              style: context.text.caption.copyWith(color: colors.inkSecondary),
+            ),
+          ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: onReveal,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, AppSpacing.touchTarget),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+              ),
+              child: Text(action),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 站点把两段说明合成一句；长图只需要第一句解释「为什么折叠」。
+  static String _firstSentence(String raw) {
+    final value = raw.trim();
+    if (value.isEmpty) return '';
+    final index = value.indexOf('。');
+    if (index < 0) return value;
+    return value.substring(0, index + 1);
+  }
+}
+
+/// 正文行内富文本（脚注弹层等复用）。
+class ArticleInlineText extends StatelessWidget {
+  const ArticleInlineText({
+    super.key,
+    required this.inlines,
+    required this.style,
+    required this.onInternalLink,
+    required this.onExternalLink,
+  });
+
+  final List<InlineContent> inlines;
+  final TextStyle style;
+  final ValueChanged<String> onInternalLink;
+  final ValueChanged<Uri> onExternalLink;
+
+  @override
+  Widget build(BuildContext context) {
+    return _InlineText(
+      inlines: inlines,
+      style: style,
+      onInternalLink: onInternalLink,
+      onExternalLink: onExternalLink,
     );
   }
 }

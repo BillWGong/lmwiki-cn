@@ -11,6 +11,7 @@ import 'package:crypto/crypto.dart';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 
+import '../media/media_policy.dart';
 import '../models/article_document.dart';
 import '../models/content_block.dart';
 import '../models/entities.dart';
@@ -175,7 +176,7 @@ final class ArticleHtmlParser {
     DateTime? fetchedAt,
     int? pageId,
   }) {
-    final observer = _DocumentBuilder();
+    final observer = _DocumentBuilder(baseUrl: url);
     // 剥离站点注入节点后再解析正文（顺序与 Python 一致）。
     for (final element in descendants(root).toList(growable: false)) {
       if (hasAnyClass(element, chromeClasses)) {
@@ -346,6 +347,11 @@ DateTime? parseWikidotTime(String raw) {
 
 /// 单次解析的状态容器（与 Python 模块级函数一一对应）。
 final class _DocumentBuilder {
+  _DocumentBuilder({required this.baseUrl});
+
+  /// 词条地址；用于把相对路径与协议相对地址补全为绝对 URL。
+  final Uri? baseUrl;
+
   static const Set<String> _blockTags = <String>{
     'p',
     'ul',
@@ -474,7 +480,11 @@ final class _DocumentBuilder {
           }
         } else if (name == 'img') {
           push(ImageInline(
-              src: child.attributes['src'] ?? '',
+              src: MediaPolicy.resolve(
+                        child.attributes['src'] ?? '',
+                        base: baseUrl,
+                      )?.toString() ??
+                  '',
               alt: child.attributes['alt'] ?? ''));
         } else if (name == 'span' && child.classes.contains('printuser')) {
           Element? user;
@@ -600,15 +610,22 @@ final class _DocumentBuilder {
           textElement == null ? '' : textOf(textElement, separator: ' ');
       final body =
           mainElement == null ? '' : textOf(mainElement, separator: ' ');
+      // 长图由 DOM 结构判定：`scp-image-block-long` / `image-block-long`。
+      // 内容警告的细分类型才参考站点自己写的提示文字。
+      final isLong = element.classes.contains('scp-image-block-long') ||
+          element.classes.contains('image-block-long') ||
+          inner.classes.contains('image-block-long');
       final String kind;
-      if (head.contains('成人')) {
+      if (isLong) {
+        kind = 'long';
+      } else if (head.contains('成人')) {
         kind = 'adult';
       } else if (head.contains('血腥')) {
         kind = 'gore';
       } else if (head.contains('惊吓')) {
         kind = 'scary';
       } else {
-        kind = 'long';
+        kind = 'warning';
       }
       gate = ImageGate(
           kind: kind, title: head, message: body, revealLabel: reveal);
@@ -632,9 +649,13 @@ final class _DocumentBuilder {
     final fullSrc = rawFullSrc == null ||
             rawFullSrc.trim().toLowerCase().startsWith('javascript:')
         ? null
-        : rawFullSrc;
+        : MediaPolicy.resolve(rawFullSrc, base: baseUrl)?.toString();
     return ImageBlock(
-      src: image?.attributes['src'] ?? '',
+      src: MediaPolicy.resolve(
+                image?.attributes['src'] ?? '',
+                base: baseUrl,
+              )?.toString() ??
+          '',
       fullSrc: fullSrc,
       alt: image?.attributes['alt'] ?? '',
       caption:
@@ -659,9 +680,14 @@ final class _DocumentBuilder {
       });
       final image = firstDescendant(
           item, (Element candidate) => candidate.localName == 'img');
+      final rawSrc =
+          image?.attributes['src'] ?? (anchor?.attributes['href'] ?? '');
       images.add(GalleryImage(
-        src: image?.attributes['src'] ?? (anchor?.attributes['href'] ?? ''),
-        fullSrc: anchor?.attributes['href'],
+        src: MediaPolicy.resolve(rawSrc, base: baseUrl)?.toString() ?? '',
+        fullSrc: MediaPolicy.resolve(
+          anchor?.attributes['href'] ?? '',
+          base: baseUrl,
+        )?.toString(),
         alt: image?.attributes['alt'] ?? '',
       ));
     }

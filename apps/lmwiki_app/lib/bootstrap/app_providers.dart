@@ -16,6 +16,7 @@ import 'package:path/path.dart' as p;
 import '../core/app_settings.dart';
 import '../core/perf_trace.dart';
 import '../core/settings_store.dart';
+import '../features/article/media/media_loader.dart';
 import 'app_bootstrap.dart';
 import 'app_environment.dart';
 import 'app_services.dart';
@@ -31,6 +32,13 @@ final settingsStoreProvider = Provider<SettingsStore>(
       SettingsStore(File(ref.watch(appEnvironmentProvider).settingsPath)),
   name: 'settingsStore',
 );
+
+/// 正文图片加载器：独立于词条请求预算，有并发与数量上限（ADR 0017）。
+final mediaLoaderProvider = Provider<MediaLoader>((Ref ref) {
+  final loader = MediaLoader();
+  ref.onDispose(loader.close);
+  return loader;
+}, name: 'mediaLoader');
 
 /// 本地性能采样；报告写在应用私有目录，不上报。
 final perfTraceProvider = Provider<PerfTrace>((Ref ref) {

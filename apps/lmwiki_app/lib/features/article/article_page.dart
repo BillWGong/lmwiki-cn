@@ -21,6 +21,7 @@ import '../../design_system/components/states.dart';
 import '../../design_system/status_visual.dart';
 import 'article_controller.dart';
 import 'article_renderer.dart';
+import 'media/media_loader.dart';
 
 class ArticlePage extends ConsumerWidget {
   const ArticlePage({super.key, required this.slug});
@@ -31,6 +32,7 @@ class ArticlePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final article = ref.watch(articleProvider(slug));
     final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
+    final media = ref.watch(mediaLoaderProvider);
     final bookmarks =
         ref.watch(bookmarksProvider).value ?? const <BookmarkView>[];
     final normalized = slug.startsWith('/') ? slug : '/$slug';
@@ -95,6 +97,7 @@ class ArticlePage extends ConsumerWidget {
             view: view,
             settings: settings,
             slug: normalized,
+            media: media,
           ),
           RestrictedArticleView() => _RestrictedView(view: view),
           MissingArticleView() => _MissingView(
@@ -113,11 +116,13 @@ class _ArticleContentView extends ConsumerStatefulWidget {
     required this.view,
     required this.settings,
     required this.slug,
+    required this.media,
   });
 
   final FullArticleView view;
   final AppSettings settings;
   final String slug;
+  final MediaLoader media;
 
   @override
   ConsumerState<_ArticleContentView> createState() =>
@@ -190,7 +195,7 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    if (view.cached)
+                    if (_cacheNotice(view) case final String notice)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(
                           AppSpacing.page,
@@ -199,7 +204,7 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
                           AppSpacing.md,
                         ),
                         child: Text(
-                          _cacheNotice(view),
+                          notice,
                           style: context.text.caption.copyWith(
                             color: colors.inkTertiary,
                           ),
@@ -237,6 +242,7 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
                         settings: settings,
                         fontFamily: fontFamily,
                         scrollController: _scrollController,
+                        media: widget.media,
                         onInternalLink: (String target) {
                           context.push('/article/${_encodeSlug(target)}');
                         },
@@ -263,15 +269,12 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
   static String _encodeSlug(String slug) =>
       slug.startsWith('/') ? slug.substring(1) : slug;
 
-  static String _cacheNotice(FullArticleView view) {
-    final base = '本地缓存 · 更新于 ${_formatDate(view.fetchedAt)}';
-    if (view.errorCode == 'network_unavailable') {
-      return '$base · 当前离线';
-    }
-    if (view.stale) {
-      return '$base · 可能不是最新';
-    }
-    return base;
+  /// 只有离线或内容可能过期时才提示来源版本，正常联网阅读不打扰。
+  static String? _cacheNotice(FullArticleView view) {
+    final offline = view.errorCode == 'network_unavailable';
+    if (!offline && !view.stale) return null;
+    final date = _formatDate(view.fetchedAt);
+    return offline ? '当前没有网络连接 · 显示 $date 保存的版本' : '显示 $date 保存的版本，可能不是最新';
   }
 
   static MediaStatus _statusOf(List<String> tags) =>
@@ -468,7 +471,7 @@ class _MissingView extends StatelessWidget {
 
   /// 按稳定错误码给出不同提示：离线、超时、连接失败、站点故障各不相同。
   static String? _degradedHint(String? code) => switch (code) {
-    'network_unavailable' => '当前处于离线状态，这个词条还没有可用的缓存正文。',
+    'network_unavailable' => '当前没有网络连接，此词条尚未缓存。',
     'timeout' => '连接超时，可能是网络较慢，稍后再试一次。',
     'connection_failed' => '无法连接到站点，请检查网络或稍后再试。',
     'budget_exhausted' => '今天暂时无法加载更多内容，明天再试。',
@@ -496,6 +499,7 @@ class _ArticleBodySection extends StatefulWidget {
     required this.scrollController,
     required this.onInternalLink,
     required this.onExternalLink,
+    required this.media,
   });
 
   final FullArticleView view;
@@ -504,6 +508,7 @@ class _ArticleBodySection extends StatefulWidget {
   final ScrollController scrollController;
   final ValueChanged<String> onInternalLink;
   final ValueChanged<Uri> onExternalLink;
+  final MediaLoader media;
 
   @override
   State<_ArticleBodySection> createState() => _ArticleBodySectionState();
@@ -514,6 +519,7 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
   final List<(int, int, String)> _headings = <(int, int, String)>[];
   final Map<int, GlobalKey> _footnoteKeys = <int, GlobalKey>{};
   final Map<int, int> _footnoteRefCounts = <int, int>{};
+  final Map<int, FootnoteItem> _footnoteItems = <int, FootnoteItem>{};
 
   /// 刚跳转到的脚注编号；用于高亮与「返回引用」。
   int? _activeFootnote;
@@ -545,6 +551,7 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
     _headings.clear();
     _footnoteKeys.clear();
     _footnoteRefCounts.clear();
+    _footnoteItems.clear();
     for (var index = 0; index < widget.view.blocks.length; index++) {
       final block = widget.view.blocks[index];
       if (block is HeadingBlock) {
@@ -555,6 +562,7 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
       } else if (block is FootnotesBlock) {
         for (final item in block.items) {
           _footnoteKeys[item.index] = GlobalKey();
+          _footnoteItems[item.index] = item;
         }
       }
       if (block is! FootnotesBlock) {
@@ -647,10 +655,11 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
           footnoteKeys: _footnoteKeys,
           footnoteRefCounts: _footnoteRefCounts,
           activeFootnote: _activeFootnote,
-          onFootnoteTap: _jumpToFootnote,
+          onFootnoteTap: _showFootnote,
           onFootnoteReturn: _returnToReference,
           onInternalLink: widget.onInternalLink,
           onExternalLink: widget.onExternalLink,
+          media: widget.media,
         ),
       ],
     );
@@ -695,6 +704,74 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
         alignment: 0.05,
       );
     }
+  }
+
+  /// 点击脚注引用：先在底部弹层里直接看内容，需要时再去文末定位。
+  Future<void> _showFootnote(int index) async {
+    final item = _footnoteItems[index];
+    if (item == null) {
+      _jumpToFootnote(index);
+      return;
+    }
+    final count = _footnoteRefCounts[index] ?? 1;
+    final locate = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.xs,
+              AppSpacing.page,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('脚注 $index', style: sheetContext.text.subheading),
+                const SizedBox(height: AppSpacing.sm),
+                ArticleInlineText(
+                  inlines: item.inlines,
+                  style: sheetContext.text.bodySmall.copyWith(
+                    color: sheetContext.colors.ink,
+                  ),
+                  onInternalLink: (String target) {
+                    Navigator.of(sheetContext).pop();
+                    widget.onInternalLink(target);
+                  },
+                  onExternalLink: (Uri uri) {
+                    Navigator.of(sheetContext).pop();
+                    widget.onExternalLink(uri);
+                  },
+                ),
+                if (count > 1) ...<Widget>[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    '正文中引用 $count 处',
+                    style: sheetContext.text.micro.copyWith(
+                      color: sheetContext.colors.inkTertiary,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                TextButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(true),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, AppSpacing.touchTarget),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: const Text('在文末定位'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (locate == true && mounted) _jumpToFootnote(index);
   }
 
   /// 从正文引用跳到脚注，并记住点击时的阅读位置。

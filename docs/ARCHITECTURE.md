@@ -234,6 +234,10 @@ Phase 5 规划（未实现，先占位不改现有路由）：
 - 深链只接受白名单域名与站内路径；Phase 5 需新增 `www.wikidot.com/user:info/*`、
   `www.wikidot.com/avatar.php`、`www.wikidot.com/userkarma.php` 与
   `lostmedia.wikidot.com/forum/*`。
+- **正文图片**是唯一的例外通道（ADR 0017）：`MediaLoader` 只允许
+  `https://lostmedia.wdfiles.com/local--files/*`、`/local--resized-images/*`
+  与 `https://www.wikidot.com/avatar.php`；不进入页面请求调度器，单独限流
+  （并发 2、间隔 80ms、会话 400、单张 8MB），且不做离线落盘。
 - 若 slug 与 pageId 冲突（页面被重命名），以 pageId 为准并跳转新 slug；
   当前由 `LmWikiRepository.canonicalSlug(slug:pageId:)` 提供校正能力，
   Phase 3 的 `/article/:slug?pid=` 只做参数校验，自动跳转在 P4-03 接入。

@@ -335,8 +335,8 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 
 | 项 | 结果 |
 | --- | --- |
-| `lmwiki_core` | 122 通过 + 1 skipped（真实上游测试默认跳过） |
-| `lmwiki_app` | 76 通过 + 12 截图用例默认跳过（含渲染器、脚注双向、阅读位置、缓存淘汰、分享、网络分类） |
+| `lmwiki_core` | 132 通过 + 1 skipped（真实上游测试默认跳过） |
+| `lmwiki_app` | 89 通过 + 14 截图用例默认跳过（含渲染器、图片/长图/图库、脚注弹层、排版、阅读位置、缓存淘汰、分享、网络分类） |
 | `dart analyze` / `flutter analyze` | 0 issue |
 | Android 构建 | 最终 APK 构建见 10.4；新增 `share_plus` 原生依赖后必须重建 |
 
@@ -346,8 +346,8 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 | --- | --- | --- |
 | P4-01 首页 | code_done | `home_adapter_test` 10 项；`home_feed_test` 3 项；更多→动态分类、受限过滤、离线、随机 |
 | P4-02 探索 | code_done | 搜索 34 项；`search_tag_filter_test` 验证同维度 OR / 跨维度 AND |
-| P4-03 渲染与目录 | code_done | 黄金样本；`article_renderer_test` 全块/全行内；TOC 跳转断言 |
-| P4-04 脚注/来源/原文 | code_done | `article_navigation_test`：跳转、多引用计数、返回原位置、署名 |
+| P4-03 渲染与目录 | code_done | 黄金样本；`article_renderer_test` 全块/全行内；TOC 跳转断言；`article_media_test` 图片/长图/图库/查看器 |
+| P4-04 脚注/来源/原文 | code_done | `article_navigation_test`：弹层预览、文末定位、多引用计数、返回原位置、署名 |
 | P4-05 收藏/历史/已缓存 | code_done | `phase4_pages_test` 分段；受限收藏只显示标题与标记 |
 | P4-06 动态 | code_done | 四段 + `forum_feed_adapter_test`；论坛分段按需请求 |
 | P4-07 设置 | code_done | 行距、标签订阅、隐私、诊断入口 |
@@ -371,19 +371,19 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 
 ### 10.4 未验证与阻塞
 
-- **Android 真机验收与截图未完成**：`adb devices` 无设备。首页、动态、分享、TOC、脚注双向、
-  阅读位置恢复、离线降级、Phase 3 离线修复回归均需设备接入后集中验收；
-  在此之前所有 Phase 4 任务不标 `done`。
+- **Android 真机验收**：负责人已完成第一轮人工验收（83/97），问题与修复见
+  `docs/UAT_PHASE4.md`；本轮修复后尚未复验，所有 Phase 4 任务仍不标 `done`。
 - 首页缓存为应用内缓存，未做跨重启持久化。
 - 阅读位置只在应用会话内保存，进程重启后从顶部开始。
 - 动态页复用首页同一次 `GET /` 的快照，不额外请求 `/most-recently-created`、
   `/system:recent-changes` 等专用入口；这是克制上游请求的取舍，分类与原始时间仍来自站点。
 - 「状态变化历史」按 `PRODUCT_SPEC` 6.1 / DY-3 不提供，动态页已显示「不可用」说明。
 - 阅读设置中的「默认展开折叠块」「图片加载策略」未实现：折叠块固定收起；
-  客户端不下载任何媒体，图片策略没有可接线对象（避免放置无效开关）。
+  图片只在阅读时按需加载、不落盘，没有可接线的开关（避免放置无效开关）。
+- 图片离线保存受附件授权阻塞（ADR 0017）；当前只做在线展示与内存缓存。
 - 关于页未提供反馈入口与第三方组件清单（缺少公开仓库地址与应用协议文本）。
-- UI/UX 审查与修复见 `docs/UX_AUDIT.md`；审查截图在 `docs/screenshots/ux/`，
-  由 Flutter 测试渲染器生成，不是 Android 真机截图。
+- UI/UX 审查与修复见 `docs/UX_AUDIT.md`；审查截图在 `docs/screenshots/ux/`（17 张），
+  由 Flutter 测试渲染器生成，**不是 Android 真机截图**。
 - Android 端尚未配置外部 `intent-filter`：站内链接暂时不会直接唤起应用。
   `sanitizeDeepLink` 的白名单校验已有单元测试，但「从浏览器唤起 App」未验证，
   真机清单 F-04 只能记为未验证。
@@ -393,7 +393,7 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 | 核查项 | 结论 |
 | --- | --- |
 | ContentBlock / InlineContent 全覆盖 | 15 类块 + 5 类行内全部有真实渲染；未知块走 `UnsupportedBlock` 显式降级 |
-| 统一占位冒充 | 无；图片/画廊为安全占位（不下载媒体），嵌入为外链卡片，均如实说明 |
+| 统一占位冒充 | 无；图片按需从原站加载并保留图注，长图/内容警告折叠，失败可重试（ADR 0017） |
 | 阅读位置保存与恢复 | 已实现（会话内）并通过 widget 测试 |
 | 目录与章节跳转 | 已实现并通过滚动位置断言 |
 | 自动缓存淘汰 | 抓取后按上限 LRU 淘汰 + 修改上限立即淘汰；收藏豁免 |

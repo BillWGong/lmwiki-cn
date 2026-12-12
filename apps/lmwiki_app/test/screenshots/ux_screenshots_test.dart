@@ -9,6 +9,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -23,8 +24,10 @@ import 'package:lmwiki_app/bootstrap/app_providers.dart';
 import 'package:lmwiki_app/core/app_settings.dart';
 import 'package:lmwiki_app/design_system/app_theme.dart';
 import 'package:lmwiki_app/features/article/article_page.dart';
+import 'package:lmwiki_app/features/article/media/media_loader.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
 
+import '../support/fake_media_loader.dart';
 import '../support/memory_settings_store.dart';
 import '../support/test_env.dart';
 import '../support/ui.dart';
@@ -90,8 +93,8 @@ ArticleDocument _longDocument() {
       inlines: <InlineContent>[
         const TextInline(
           text:
-              '这是一段用于检查中文长文排版与阅读节奏的正文。段落之间保持一个字的间距，'
-              '行距取 1.7，正文使用宋体，字号 17。',
+              '《星海拾遗》是一部 2013 年前后在多个视频站短暂出现过的动画短片。'
+              '上传者账号在两周后注销，原视频随之消失，目前只留下几张低清截图与零散的讨论帖。',
         ),
         const FootnoteRefInline(index: 1),
       ],
@@ -100,9 +103,12 @@ ArticleDocument _longDocument() {
       ParagraphBlock(
         inlines: <InlineContent>[
           TextInline(
-            text:
-                '第 $i 段继续描述这个词条的发现过程、流传范围与常见误传。'
-                '正文应当成为页面的视觉主体，而不是被卡片和说明包围。',
+            text: switch (i % 4) {
+              0 => '有网友回忆，短片全长约四分钟，片头是一段手绘风格的片名动画，配乐使用了当时流行的电子音色。',
+              1 => '此后几年，陆续有人在论坛声称保存过副本，但都没有提供可以验证的文件或完整的播放记录。',
+              2 => '2019 年的一次集体搜寻中，参与者比对了三个不同版本的转载，发现画面比例与字幕位置并不一致。',
+              _ => '目前可以确认的线索只剩下上传时间、两个失效的播放地址，以及一张分辨率较低的缩略图。',
+            },
           ),
         ],
       ),
@@ -139,8 +145,25 @@ ArticleDocument _longDocument() {
     ),
     GalleryBlock(
       images: <GalleryImage>[
-        for (var i = 1; i <= 6; i++) GalleryImage(src: '', alt: '存档截图 $i'),
+        for (var i = 1; i <= 6; i++)
+          GalleryImage(
+            src: 'https://lostmedia.wdfiles.com/local--files/ux/preview-$i.png',
+            alt: '存档截图 $i',
+          ),
       ],
+    ),
+    ImageBlock(
+      src: 'https://lostmedia.wdfiles.com/local--files/ux/long.png',
+      alt: '长截图',
+      caption: <InlineContent>[const TextInline(text: '论坛原帖的长截图')],
+      gate: const ImageGate(
+        kind: 'long',
+        title: '图片过长',
+        message:
+            '本图因过长而影响排版，默认将其折叠。 '
+            '部分长图可能由于过大，导致展开后的缩略图非常模糊，若有此类情况，请点击图片以全屏观看。',
+        revealLabel: '点击展开长图',
+      ),
     ),
     CollapsibleBlock(
       label: '展开完整时间线',
@@ -235,6 +258,7 @@ Future<void> _pump(
   WidgetTester tester,
   AppEnvironment environment, {
   AppSettings settings = AppSettings.defaults,
+  MediaLoader? media,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
@@ -244,6 +268,7 @@ Future<void> _pump(
       overrides: <Override>[
         appEnvironmentProvider.overrideWithValue(environment),
         settingsStoreProvider.overrideWithValue(MemorySettingsStore(settings)),
+        mediaLoaderProvider.overrideWithValue(media ?? FakeMediaLoader()),
       ],
       child: const LmWikiApp(),
     ),
@@ -253,7 +278,11 @@ Future<void> _pump(
   await tester.pump(const Duration(milliseconds: 400));
 }
 
-Future<void> _pumpArticle(WidgetTester tester, String slug) async {
+Future<void> _pumpArticle(
+  WidgetTester tester,
+  String slug, {
+  MediaLoader? media,
+}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -273,6 +302,7 @@ Future<void> _pumpArticle(WidgetTester tester, String slug) async {
       overrides: <Override>[
         appEnvironmentProvider.overrideWithValue(_environment()),
         settingsStoreProvider.overrideWithValue(MemorySettingsStore()),
+        mediaLoaderProvider.overrideWithValue(media ?? FakeMediaLoader()),
       ],
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
@@ -284,6 +314,73 @@ Future<void> _pumpArticle(WidgetTester tester, String slug) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
   await tester.pump(const Duration(milliseconds: 400));
+}
+
+/// 本地生成的示例位图：不使用站点媒体，仅用于检查布局与图片组件。
+Future<Uint8List> _sampleImage(
+  WidgetTester tester, {
+  Size size = const Size(900, 600),
+}) async {
+  final bytes = await tester.runAsync(() async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final paint = Paint()
+      ..shader = ui.Gradient.linear(
+        Offset.zero,
+        Offset(size.width, size.height),
+        <Color>[const Color(0xFFD9CBB4), const Color(0xFF8C7B63)],
+      );
+    canvas.drawRect(Offset.zero & size, paint);
+    canvas.drawRect(
+      Rect.fromLTWH(
+        size.width * 0.07,
+        size.height * 0.05,
+        size.width * 0.33,
+        size.height * 0.4,
+      ),
+      Paint()..color = const Color(0x33FFFFFF),
+    );
+    for (var i = 0; i < 4; i++) {
+      canvas.drawRect(
+        Rect.fromLTWH(
+          size.width * 0.47,
+          size.height * (0.08 + i * 0.12),
+          size.width * 0.46,
+          size.height * 0.06,
+        ),
+        Paint()..color = const Color(0x22FFFFFF),
+      );
+    }
+    final image = await recorder.endRecording().toImage(
+      size.width.round(),
+      size.height.round(),
+    );
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    return data!.buffer.asUint8List();
+  });
+  return bytes!;
+}
+
+/// 预解码示例位图，避免截图停在占位状态。
+///
+/// 正文图片会带 `cacheWidth` 走 `ResizeImage`，图库缩略图宽度不同，
+/// 因此两种解码宽度都要提前放进图片缓存。
+Future<void> _primeImages(WidgetTester tester, Uint8List bytes) async {
+  final element = tester.element(find.byType(MaterialApp));
+  final memory = MemoryImage(bytes);
+  await tester.runAsync(() async {
+    await precacheImage(memory, element);
+    await precacheImage(
+      ResizeImage(memory, width: 960, allowUpscaling: false),
+      element,
+    );
+    await precacheImage(
+      ResizeImage(memory, width: 468, allowUpscaling: false),
+      element,
+    );
+  });
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
 }
 
 void main() {
@@ -332,7 +429,9 @@ void main() {
   }, skip: !enabled);
 
   testWidgets('词条阅读', (WidgetTester tester) async {
-    await _pumpArticle(tester, 'long');
+    final bytes = await _sampleImage(tester);
+    await _pumpArticle(tester, 'long', media: FakeMediaLoader(bytes: bytes));
+    await _primeImages(tester, bytes);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('../../../../docs/screenshots/ux/05_article.png'),
@@ -436,6 +535,55 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('../../../../docs/screenshots/ux/14_offline.png'),
+    );
+  }, skip: !enabled);
+
+  testWidgets('长图折叠与展开', (WidgetTester tester) async {
+    final bytes = await _sampleImage(tester, size: const Size(600, 2400));
+    await _pumpArticle(tester, 'long', media: FakeMediaLoader(bytes: bytes));
+    await _primeImages(tester, bytes);
+    await tester.scrollUntilVisible(
+      find.text('点击展开长图'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    // scrollUntilVisible 只保证「露出一部分」，再回拖一点让折叠面板完整入镜。
+    await tester.drag(find.byType(ListView).first, const Offset(0, 260));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/ux/15_long_image_collapsed.png',
+      ),
+    );
+
+    await tester.tap(find.text('点击展开长图'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/ux/16_long_image_expanded.png',
+      ),
+    );
+  }, skip: !enabled);
+
+  testWidgets('全屏图片查看器', (WidgetTester tester) async {
+    final bytes = await _sampleImage(tester, size: const Size(600, 2400));
+    await _pumpArticle(tester, 'long', media: FakeMediaLoader(bytes: bytes));
+    await _primeImages(tester, bytes);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey<String>('gallery-tile-1')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('gallery-tile-1')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('../../../../docs/screenshots/ux/17_image_viewer.png'),
     );
   }, skip: !enabled);
 }

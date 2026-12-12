@@ -101,7 +101,8 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 | `docs/CONTENT_POLICY.md` | 授权、分级、安全边界、写入与凭据边界 |
 | `docs/TASKS.md` | Phase 2–6 任务与依赖、范围冻结 |
 | `docs/CHECKLIST.md` | 阶段验收、交叉审查、待授权验证清单 |
-| `docs/UX_AUDIT.md` | Phase 4 发布前 UI/UX 审查、修复记录与截图索引 |
+| `docs/UAT_PHASE4.md` | Phase 4 人工验收结果（83/97）、问题编号与修复、待复验清单 |
+| `docs/UX_AUDIT.md` | UI/UX 审查与两轮修复记录（含截图索引与待真机项） |
 | `docs/COMMUNITY_RESEARCH.md` | Phase 4.5：Wikidot 社区能力研究与五态矩阵 |
 | `docs/AUTH_SPEC.md` | 账号认证、凭据、会话与私有分区 |
 | `docs/EDITOR_SPEC.md` | 源码编辑、预览、差异、冲突、标签、草稿 |

@@ -10,6 +10,7 @@ abstract final class AppFontFamilies {
     'PingFang SC',
     'Noto Sans SC',
     'Source Han Sans SC',
+    'sans-serif',
   ];
 
   /// 正文衬线字体：档案馆气质的主要来源。
@@ -17,7 +18,9 @@ abstract final class AppFontFamilies {
     'Songti SC',
     'Noto Serif SC',
     'Source Han Serif SC',
+    'Noto Serif CJK SC',
     'STSong',
+    'serif',
   ];
 
   /// 数字 / 修订号 / 脚注编号。
@@ -44,7 +47,7 @@ class AppTypography extends ThemeExtension<AppTypography> {
     required this.mono,
   });
 
-  /// 词条标题（H1），30/40。
+  /// 词条标题（H1），26/36。
   final TextStyle display;
 
   /// 页面标题、H2，22/32。
@@ -97,8 +100,8 @@ class AppTypography extends ThemeExtension<AppTypography> {
     final sansBody = style(17, 30, family: AppFontFamilies.ui);
     return AppTypography(
       display: style(
-        30,
-        40,
+        26,
+        36,
         weight: FontWeight.w600,
         family: AppFontFamilies.ui,
       ),
