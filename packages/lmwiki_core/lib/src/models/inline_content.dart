@@ -35,7 +35,12 @@ sealed class InlineContent {
           alt: readString(json, 'alt') ?? '',
         );
       case 'user':
-        return UserInline(name: readString(json, 'name') ?? '');
+        return UserInline(
+          name: readString(json, 'name') ?? '',
+          profileUrl: readString(json, 'profileUrl'),
+          avatarUrl: readString(json, 'avatarUrl'),
+          userId: readInt(json, 'userId'),
+        );
       case 'footnoteRef':
         return FootnoteRefInline(index: requireInt(json, 'index'));
       default:
@@ -104,16 +109,36 @@ final class ImageInline extends InlineContent {
 }
 
 /// 用户名（来自 `span.printuser`）。
+///
+/// `profileUrl` / `avatarUrl` 直接来自页面 DOM；缺失时用户名不可点击，
+/// 不按用户名拼接地址（`USER_PROFILE_SPEC` 2.1）。
 final class UserInline extends InlineContent {
-  const UserInline({required this.name});
+  const UserInline({
+    required this.name,
+    this.profileUrl,
+    this.avatarUrl,
+    this.userId,
+  });
 
   final String name;
+  final String? profileUrl;
+  final String? avatarUrl;
+  final int? userId;
+
+  bool get hasProfileLink =>
+      profileUrl != null && profileUrl!.trim().isNotEmpty;
 
   @override
   String get type => 'user';
 
   @override
-  JsonMap toJson() => <String, Object?>{'type': type, 'name': name};
+  JsonMap toJson() => <String, Object?>{
+        'type': type,
+        'name': name,
+        if (profileUrl != null) 'profileUrl': profileUrl,
+        if (avatarUrl != null) 'avatarUrl': avatarUrl,
+        if (userId != null) 'userId': userId,
+      };
 }
 
 /// 脚注引用。

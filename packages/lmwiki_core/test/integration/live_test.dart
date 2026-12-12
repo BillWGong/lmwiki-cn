@@ -59,4 +59,56 @@ void main() {
     skip: enabled ? false : '设置 LMWIKI_LIVE_TEST=1 才会访问真实上游',
     timeout: const Timeout(Duration(minutes: 2)),
   );
+
+  test(
+    '真实上游：论坛与公开用户资料只读（≤5 请求）',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('lmwiki_live_community');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final db = LmWikiDatabase.open('${dir.path}/live.db');
+      addTearDown(db.close);
+      final budget = RequestBudget(database: db, dailyLimit: 8);
+      final scheduler =
+          RequestScheduler(transport: IoHttpTransport(), budget: budget);
+      addTearDown(scheduler.close);
+      final community = CommunityService(
+        scheduler: scheduler,
+        baseUrl: Uri.parse('https://lostmedia.wikidot.com'),
+      );
+
+      final forum = await community.loadForumIndex();
+      expect(forum.groups, isNotEmpty);
+      expect(forum.groups.first.categories, isNotEmpty);
+
+      final category = await community.loadCategory(8005749);
+      expect(category.threads, isNotEmpty);
+      expect(category.pageIndex, 1);
+
+      final thread = await community.loadThread(18342767);
+      expect(thread.posts, isNotEmpty);
+      expect(thread.posts.first.author?.hasProfileLink, isTrue);
+
+      final profile = await community.loadUserProfile(
+        const UserReference(
+          name: 'H_W',
+          profileUrl: 'https://www.wikidot.com/user:info/h-w',
+        ),
+      );
+      expect(profile.ref.name, isNotEmpty);
+      expect(profile.registeredAt, isNotNull);
+      expect(profile.ref.avatarUrl, contains('avatar.php'));
+
+      // 逻辑请求 5 次；重试/重定向会让实际 attempts 略高，预算按实际请求计费。
+      expect(scheduler.logicalRequests, lessThanOrEqualTo(5));
+      expect(
+          scheduler.attempts, greaterThanOrEqualTo(scheduler.logicalRequests));
+      expect(budget.used, scheduler.attempts);
+      stdout.writeln('live community: logical=${scheduler.logicalRequests} '
+          'attempts=${scheduler.attempts} '
+          'categories=${forum.groups.length} threads=${category.threads.length} '
+          'posts=${thread.posts.length}');
+    },
+    skip: enabled ? false : '设置 LMWIKI_LIVE_TEST=1 才会访问真实上游',
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
 }

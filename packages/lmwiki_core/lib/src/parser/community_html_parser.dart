@@ -1,0 +1,503 @@
+/// 社区只读页面的 HTML 解析：论坛、成员列表、公开用户主页。
+///
+/// 依据真实页面结构（2026-12-12 匿名只读抓取，夹具在
+/// `research/fixtures/community/`）：
+/// - 论坛首页：`.forum-group` + 分类表格；
+/// - 板块页：`.forum-category-box`、`.pager`、主题表格，20 主题/页；
+/// - 主题页：`#thread-container-posts` 内全部帖子（本站当前为平铺，无分页）；
+/// - 成员列表：`.member table`，第一页 106 人，分页为站点内部 AJAX；
+/// - 用户主页：`.profile-title`、`dl.profile-box` 的「Wikidot user since」。
+///
+/// 安全边界：不执行脚本、不读取真实姓名/网站/联系方式，只解析公开字段。
+library;
+
+import 'package:html/dom.dart';
+import 'package:html/parser.dart' as html_parser;
+
+import '../media/media_policy.dart';
+import '../models/community.dart';
+import '../models/errors.dart';
+import 'article_html_parser.dart';
+import 'html_dom.dart';
+import 'user_reference_dom.dart';
+
+/// 成员列表一页的解析结果。
+final class MembersPage {
+  MembersPage({
+    required List<UserReference> members,
+    required Map<String, DateTime> joinedAt,
+    required DateTime fetchedAt,
+  })  : members = List<UserReference>.unmodifiable(members),
+        joinedAt = Map<String, DateTime>.unmodifiable(joinedAt),
+        fetchedAt = fetchedAt.toUtc();
+
+  final List<UserReference> members;
+
+  /// 用户名小写 → 加入本站时间。
+  final Map<String, DateTime> joinedAt;
+  final DateTime fetchedAt;
+}
+
+/// 社区页面解析器。
+final class CommunityHtmlParser {
+  const CommunityHtmlParser();
+
+  /// 论坛首页 → 分区与板块。
+  ForumIndex parseForumIndex(
+    String html, {
+    required Uri baseUrl,
+    required DateTime fetchedAt,
+  }) {
+    final document = html_parser.parse(html);
+    final root = document.querySelector('#page-content');
+    if (root == null) {
+      throw const ParseFailureError(message: '论坛首页缺少 #page-content');
+    }
+    final groups = <ForumGroup>[];
+    for (final group in allByClass(root, 'forum-group')) {
+      final head = firstByClass(group, 'head');
+      final title = textOf(head?.querySelector('.title') ?? head ?? group);
+      final categories = <ForumCategory>[];
+      for (final row in group.querySelectorAll('tr')) {
+        if (row.classes.contains('head')) continue;
+        final nameCell = firstByClass(row, 'name');
+        final titleAnchor = nameCell?.querySelector('.title a');
+        final href = titleAnchor?.attributes['href'];
+        if (href == null) continue;
+        final parsed = CommunityUrlsShim.category(href);
+        if (parsed == null) continue;
+        categories.add(
+          ForumCategory(
+            id: parsed,
+            slug: _pathOf(href),
+            title: textOf(titleAnchor!),
+            description:
+                textOf(firstByClass(nameCell!, 'description') ?? nameCell),
+            threadCount: _intOf(firstByClass(row, 'threads')),
+            postCount: _intOf(firstByClass(row, 'posts')),
+            lastPostAt: _timeOf(firstByClass(row, 'last')),
+            lastPostBy: _userOf(firstByClass(row, 'last'), 'forum_last_post'),
+            group: title,
+          ),
+        );
+      }
+      if (categories.isNotEmpty) {
+        groups.add(ForumGroup(title: title, categories: categories));
+      }
+    }
+    if (groups.isEmpty) {
+      throw const UpstreamStructureChangedError('论坛首页没有解析到板块');
+    }
+    return ForumIndex(groups: groups, fetchedAt: fetchedAt);
+  }
+
+  /// 板块页 → 主题列表与分页。
+  ForumCategoryPage parseCategory(
+    String html, {
+    required Uri url,
+    required int expectedId,
+    required DateTime fetchedAt,
+  }) {
+    final document = html_parser.parse(html);
+    final root = document.querySelector('#page-content');
+    if (root == null) {
+      throw const ParseFailureError(message: '板块页缺少 #page-content');
+    }
+    final box = firstByClass(root, 'forum-category-box');
+    if (box == null) {
+      throw const UpstreamStructureChangedError(
+          '板块页结构变化（缺少 forum-category-box）');
+    }
+    final title = textOf(document.querySelector('#page-title') ?? box);
+    final statistics = firstByClass(box, 'description-block');
+    final description = _descriptionOf(statistics);
+    final statisticsText = statistics == null ? '' : textOf(statistics);
+
+    final threads = <ForumThreadSummary>[];
+    for (final row in box.querySelectorAll('tr')) {
+      if (row.classes.contains('head')) continue;
+      final nameCell = firstByClass(row, 'name');
+      final link = nameCell?.querySelector('.title a');
+      final href = link?.attributes['href'];
+      if (href == null) continue;
+      final threadId = CommunityUrlsShim.thread(href);
+      if (threadId == null) continue;
+      final titleText = textOf(link!).trim();
+      final lastCell = firstByClass(row, 'last');
+      threads.add(
+        ForumThreadSummary(
+          id: threadId,
+          slug: _pathOf(href),
+          categoryId: expectedId,
+          title: titleText,
+          pinned: titleText.startsWith('置顶'),
+          startedAt: _timeOf(firstByClass(row, 'started')),
+          startedBy:
+              _userOf(firstByClass(row, 'started'), 'forum_thread_started'),
+          postCount: _intOf(firstByClass(row, 'posts')),
+          lastPostAt: _timeOf(lastCell),
+          lastPostBy: _userOf(lastCell, 'forum_last_post'),
+          summary: textOf(firstByClass(nameCell!, 'description') ?? nameCell),
+          lastPostUrl:
+              lastCell?.querySelector('a[href*="#post-"]')?.attributes['href'],
+        ),
+      );
+    }
+    if (threads.isEmpty) {
+      throw const UpstreamStructureChangedError('板块页没有解析到主题');
+    }
+
+    final pager = _pagerOf(box) ?? _pagerOf(root);
+    return ForumCategoryPage(
+      category: ForumCategory(
+        id: expectedId,
+        slug: url.path,
+        title: title,
+        description: description,
+        threadCount: _statInt(statisticsText, '主题帖数'),
+        postCount: _statInt(statisticsText, '文章数'),
+      ),
+      threads: threads,
+      pageIndex: pager?.page ?? 1,
+      totalPages: pager?.total ?? 1,
+      fetchedAt: fetchedAt,
+    );
+  }
+
+  /// 主题页 → 全部帖子。本站主题页没有分页控件，帖子在静态 HTML 中一次返回。
+  ForumThread parseThread(
+    String html, {
+    required Uri url,
+    required int expectedId,
+    required DateTime fetchedAt,
+  }) {
+    final document = html_parser.parse(html);
+    final root = document.querySelector('#page-content');
+    if (root == null) {
+      throw const ParseFailureError(message: '主题页缺少 #page-content');
+    }
+    final box = firstByClass(root, 'forum-thread-box');
+    if (box == null) {
+      throw const UpstreamStructureChangedError('主题页结构变化（缺少 forum-thread-box）');
+    }
+    final title = textOf(document.querySelector('#page-title') ?? box);
+    final description = firstByClass(box, 'description-block');
+    final categoryAnchor = box.querySelector('a[href*="/forum/c-"]');
+    final categoryHref = categoryAnchor?.attributes['href'];
+    final categoryId =
+        categoryHref == null ? null : CommunityUrlsShim.category(categoryHref);
+
+    final container = box.querySelector('#thread-container-posts') ??
+        firstByClass(box, 'thread-container');
+    final permalinkTemplate =
+        document.querySelector('#post-options-permalink-template')?.text.trim();
+    final posts = <ForumPost>[];
+    if (container != null) {
+      for (final child in container.children) {
+        if (!child.classes.contains('post-container')) continue;
+        posts.add(_parsePostContainer(
+          child,
+          threadId: expectedId,
+          depth: 0,
+          permalinkTemplate: permalinkTemplate,
+        ));
+      }
+    }
+    if (posts.isEmpty) {
+      throw const UpstreamStructureChangedError('主题页没有解析到帖子');
+    }
+
+    return ForumThread(
+      id: expectedId,
+      slug: url.path,
+      categoryId: categoryId,
+      categoryTitle: categoryAnchor == null ? null : textOf(categoryAnchor),
+      title: title,
+      summary: _directText(description),
+      startedAt: _timeOf(description),
+      startedBy: _userOf(description, 'forum_thread_started'),
+      posts: posts,
+      sourceUrl: url.toString(),
+      fetchedAt: fetchedAt,
+    );
+  }
+
+  /// 成员列表第一页。
+  MembersPage parseMembers(
+    String html, {
+    required DateTime fetchedAt,
+  }) {
+    final document = html_parser.parse(html);
+    final root = document.querySelector('#page-content');
+    if (root == null) {
+      throw const ParseFailureError(message: '成员列表缺少 #page-content');
+    }
+    final members = <UserReference>[];
+    final joinedAt = <String, DateTime>{};
+    for (final row in root.querySelectorAll('.member tr')) {
+      final span = row.querySelector('.printuser');
+      if (span == null) continue;
+      final ref = userReferenceFromElement(
+        span,
+        source: 'members_module',
+        baseUrl: null,
+      );
+      if (ref == null) continue;
+      members.add(ref);
+      final time = _timeOf(row);
+      if (time != null) joinedAt[ref.name.toLowerCase()] = time;
+    }
+    if (members.isEmpty) {
+      throw const UpstreamStructureChangedError('成员列表没有解析到成员');
+    }
+    return MembersPage(
+      members: members,
+      joinedAt: joinedAt,
+      fetchedAt: fetchedAt,
+    );
+  }
+
+  /// 公开用户主页。
+  ///
+  /// 只读取：用户名、头像、Wikidot 注册时间、白名单内的公开介绍字段。
+  /// **不读取** Real name、Website、联系方式、位置、生日等字段。
+  UserProfile parseUserProfile(
+    String html, {
+    required Uri url,
+    required String requestedName,
+    required DateTime fetchedAt,
+  }) {
+    final document = html_parser.parse(html);
+    final root = document.querySelector('#page-content');
+    if (root == null) {
+      throw const ParseFailureError(message: '用户主页缺少 #page-content');
+    }
+    final titleElement = document.querySelector('.profile-title');
+    final rawName = titleElement == null ? '' : textOf(titleElement).trim();
+    final name = rawName.isEmpty ? requestedName : rawName;
+
+    final avatarImg = titleElement?.querySelector("img[src*='avatar.php']") ??
+        root.querySelector("img[src*='avatar.php']");
+    final avatarSrc = avatarImg?.attributes['src'];
+    final profileRef = UserReference(
+      name: name,
+      userId: _userIdOf(avatarSrc),
+      profileUrl: url.toString(),
+      avatarUrl: avatarSrc == null
+          ? null
+          : MediaPolicy.resolve(avatarSrc, base: url)?.toString(),
+      avatarKind:
+          avatarSrc == null ? UserAvatarKind.missing : UserAvatarKind.unknown,
+      source: 'user_info',
+    );
+
+    DateTime? registeredAt;
+    String? introduction;
+    for (final dl in root.querySelectorAll('dl')) {
+      final terms =
+          dl.children.where((Element e) => e.localName == 'dt').toList();
+      for (final dt in terms) {
+        final label = textOf(dt).toLowerCase();
+        final dd = dt.nextElementSibling;
+        if (dd == null) continue;
+        if (label.contains('wikidot user since')) {
+          registeredAt = _timeOf(dd);
+        } else if (label == 'about:' ||
+            label == 'biography:' ||
+            label == 'introduction:' ||
+            label == '简介：' ||
+            label == '简介:') {
+          final text = textOf(dd).trim();
+          if (text.isNotEmpty) introduction = text;
+        }
+        // 其余字段（Real name / Website / 联系方式等）一律不读取。
+      }
+    }
+
+    return UserProfile(
+      ref: profileRef,
+      registeredAt: registeredAt,
+      introduction: introduction,
+      fetchedAt: fetchedAt,
+      provenance: <String, String>{
+        'name': 'user_info',
+        if (registeredAt != null) 'registeredAt': 'user_info',
+        if (introduction != null) 'introduction': 'user_info',
+        if (profileRef.avatarUrl != null) 'avatarUrl': 'user_info',
+      },
+    );
+  }
+
+  ForumPost _parsePostContainer(
+    Element container, {
+    required int threadId,
+    required int depth,
+    String? permalinkTemplate,
+  }) {
+    final post = firstByClass(container, 'post') ?? container;
+    final idMatch = RegExp(r'(?:fpc|post)-(\d+)').firstMatch(
+      '${container.id} ${post.id}',
+    );
+    final id = int.tryParse(idMatch?.group(1) ?? '') ?? 0;
+    final head = firstByClass(post, 'head');
+    final content = firstByClass(post, 'content') ?? post;
+    final nested =
+        content.querySelectorAll('.post-container').toList(growable: false);
+
+    // 先克隆并移除嵌套帖子，避免它们的正文同时进入父帖块与子帖块。
+    final contentClone = content.clone(true);
+    for (final nestedElement
+        in contentClone.querySelectorAll('.post-container')) {
+      nestedElement.remove();
+    }
+    final blocks = const ArticleHtmlParser().parseContentBlocks(
+      contentClone.innerHtml,
+      baseUrl: null,
+    );
+    final children = nested
+        .map((Element child) => _parsePostContainer(
+              child,
+              threadId: threadId,
+              depth: depth + 1,
+              permalinkTemplate: permalinkTemplate,
+            ))
+        .toList(growable: false);
+
+    final titleElement = head?.querySelector('.title');
+    return ForumPost(
+      id: id,
+      threadId: threadId,
+      parentId: depth == 0 ? null : _postIdOf(container.parent),
+      depth: depth,
+      author: _userOf(head, 'post_author'),
+      createdAt: _timeOf(head),
+      title: titleElement == null ? '' : textOf(titleElement),
+      blocks: blocks,
+      permalink: _permalinkOf(permalinkTemplate, id),
+      children: children,
+    );
+  }
+
+  static int? _postIdOf(Element? element) {
+    Element? current = element;
+    while (current != null) {
+      final match = RegExp(r'fpc-(\d+)').firstMatch(current.id);
+      if (match != null) return int.tryParse(match.group(1)!);
+      current = current.parent;
+    }
+    return null;
+  }
+
+  static String? _permalinkOf(String? template, int postId) {
+    if (template == null || template.isEmpty || postId == 0) return null;
+    return '$template$postId';
+  }
+
+  static int? _userIdOf(String? avatarSrc) {
+    if (avatarSrc == null) return null;
+    final uri = Uri.tryParse(avatarSrc);
+    return int.tryParse(uri?.queryParameters['userid'] ?? '');
+  }
+
+  static ({int page, int total})? _pagerOf(Element root) {
+    final pager = firstByClass(root, 'pager');
+    if (pager == null) {
+      // `pager` 可能是根节点自身。
+      if (!root.classes.contains('pager')) return null;
+    }
+    final pagerNo = firstByClass(pager ?? root, 'pager-no');
+    final text = textOf(pagerNo ?? pager ?? root);
+    final match = RegExp(r'page\s+(\d+)\s+of\s+(\d+)(?!\d)').firstMatch(text);
+    if (match == null) return null;
+    return (
+      page: int.tryParse(match.group(1)!) ?? 1,
+      total: int.tryParse(match.group(2)!) ?? 1,
+    );
+  }
+
+  static int _statInt(String text, String label) {
+    final match = RegExp('$label[:：]\\s*(\\d+)').firstMatch(text);
+    return int.tryParse(match?.group(1) ?? '') ?? 0;
+  }
+
+  static int _intOf(Element? element) {
+    if (element == null) return 0;
+    return int.tryParse(textOf(element).replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+  }
+
+  static UserReference? _userOf(Element? root, String source) {
+    if (root == null) return null;
+    final span = root.classes.contains('printuser')
+        ? root
+        : root.querySelector('.printuser');
+    if (span == null) return null;
+    return userReferenceFromElement(span, source: source);
+  }
+
+  /// `.odate time_<unix>` 或 `21 Sep 2026 18:36`。
+  static DateTime? _timeOf(Element? root) {
+    if (root == null) return null;
+    final odate =
+        root.classes.contains('odate') ? root : root.querySelector('.odate');
+    if (odate == null) return null;
+    for (final className in odate.classes) {
+      final match = RegExp(r'^time_(\d+)$').firstMatch(className);
+      if (match != null) {
+        final seconds = int.tryParse(match.group(1)!);
+        if (seconds != null) {
+          return DateTime.fromMillisecondsSinceEpoch(
+            seconds * 1000,
+            isUtc: true,
+          );
+        }
+      }
+    }
+    return parseWikidotTime(textOf(odate));
+  }
+
+  /// 主题摘要：只取描述块的直接文本节点，跳过「摘要:」标签与统计元素。
+  static String _directText(Element? element) {
+    if (element == null) return '';
+    final buffer = StringBuffer();
+    for (final node in element.nodes) {
+      if (node is! Text) continue;
+      final value = node.data.trim();
+      if (value.isEmpty) continue;
+      if (buffer.isNotEmpty) buffer.write(' ');
+      buffer.write(value);
+    }
+    return buffer.toString().trim();
+  }
+
+  /// 板块描述：去掉统计、RSS 与排序等站点注入文本，只保留说明。
+  static String _descriptionOf(Element? element) {
+    if (element == null) return '';
+    final clone = element.clone(true);
+    for (final injected in clone.querySelectorAll('.statistics, .rss-icon')) {
+      injected.remove();
+    }
+    var text = textOf(clone, separator: ' ');
+    text = text.replaceFirst(RegExp(r'RSS:.*$', dotAll: true), '');
+    return text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  static String? _pathOf(String href) {
+    final uri = Uri.tryParse(href);
+    return uri?.path;
+  }
+}
+
+/// 只做路径识别的轻量封装，避免解析器依赖完整地址校验。
+abstract final class CommunityUrlsShim {
+  static int? category(String href) {
+    final uri = Uri.tryParse(href);
+    final match = RegExp(r'^/forum/c-(\d+)').firstMatch(uri?.path ?? '');
+    return match == null ? null : int.tryParse(match.group(1)!);
+  }
+
+  static int? thread(String href) {
+    final uri = Uri.tryParse(href);
+    final match = RegExp(r'^/forum/t-(\d+)').firstMatch(uri?.path ?? '');
+    return match == null ? null : int.tryParse(match.group(1)!);
+  }
+}

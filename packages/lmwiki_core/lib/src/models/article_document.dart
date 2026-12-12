@@ -123,6 +123,12 @@ final class ArticleDocument {
   final ParseDiagnostics diagnostics;
   final ArticleSource? source;
 
+  /// 词条关联讨论串地址（来自页面 `#discuss-button`）；没有则为空。
+  String? get discussionUrl => metadata.discussionUrl;
+
+  /// 站点显示的讨论数；仅用于入口文案，不推断。
+  int? get discussionCount => metadata.discussionCount;
+
   DateTime? get createdAt => metadata.createdAt;
   String? get createdBy => metadata.createdBy;
   DateTime? get lastEditedAt => metadata.lastEditedAt;

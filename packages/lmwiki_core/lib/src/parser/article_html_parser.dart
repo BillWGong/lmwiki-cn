@@ -11,14 +11,17 @@ import 'package:crypto/crypto.dart';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 
+import '../community/community_urls.dart';
 import '../media/embed_policy.dart';
 import '../media/media_policy.dart';
 import '../models/article_document.dart';
+import '../models/community.dart';
 import '../models/content_block.dart';
 import '../models/entities.dart';
 import '../models/errors.dart';
 import '../models/inline_content.dart';
 import 'html_dom.dart';
+import 'user_reference_dom.dart';
 
 /// 页面级元信息。正文夹具不含站点外壳，因此由调用方从 manifest 提供。
 final class PageMeta {
@@ -29,9 +32,13 @@ final class PageMeta {
     this.revision,
     this.createdAt,
     this.createdBy,
+    this.createdByRef,
     this.lastEditedAt,
     this.lastEditedBy,
+    this.lastEditedByRef,
     this.rewritten = false,
+    this.discussionUrl,
+    this.discussionCount,
   });
 
   /// Wikidot 数字页面 ID；夹具无站点外壳时可显式提供。
@@ -42,9 +49,13 @@ final class PageMeta {
   final int? revision;
   final DateTime? createdAt;
   final String? createdBy;
+  final UserReference? createdByRef;
   final DateTime? lastEditedAt;
   final String? lastEditedBy;
+  final UserReference? lastEditedByRef;
   final bool rewritten;
+  final String? discussionUrl;
+  final int? discussionCount;
 }
 
 /// 解析结果。
@@ -70,11 +81,41 @@ final class ArticleHtmlParser {
       throw const ParseFailureError(message: '页面缺少 #page-content');
     }
     final meta = _extractMeta(document, content);
+    final discussion = _extractDiscussion(document, url);
     return _build(content,
         url: url,
         meta: meta,
         fetchedAt: fetchedAt,
-        pageId: extractPageId(html));
+        pageId: extractPageId(html),
+        discussionUrl: discussion?.$1,
+        discussionCount: discussion?.$2);
+  }
+
+  /// 解析任意 HTML 片段为块（论坛帖子正文复用同一套映射与安全规则）。
+  List<ContentBlock> parseContentBlocks(String html, {Uri? baseUrl}) {
+    final body = html_parser.parse(html).body;
+    if (body == null) return const <ContentBlock>[];
+    return _DocumentBuilder(baseUrl: baseUrl).parseBlocks(body);
+  }
+
+  /// `#discuss-button` 只存在于站点外壳，不在 `#page-content` 内。
+  (String, int?)? _extractDiscussion(Document document, Uri baseUrl) {
+    final button = document.querySelector('#discuss-button');
+    final href = button?.attributes['href'];
+    if (href == null || href.isEmpty) return null;
+    final uri = Uri.tryParse(href);
+    if (uri == null || CommunityUrls.parseThreadPath(uri.path) == null) {
+      return null;
+    }
+    final resolved = uri.hasScheme ? uri : baseUrl.resolveUri(uri);
+    if (resolved.scheme != 'https' ||
+        (resolved.host != CommunityUrls.siteHost &&
+            resolved.host != 'www.${CommunityUrls.siteHost}')) {
+      return null;
+    }
+    final text = textOf(button!);
+    final countMatch = RegExp(r'\((\d+)\)').firstMatch(text);
+    return (resolved.toString(), int.tryParse(countMatch?.group(1) ?? ''));
   }
 
   /// 从页面 HTML 中**静态**读取 Wikidot 的 `pageId`（只做文本匹配，不执行脚本）。
@@ -137,7 +178,9 @@ final class ArticleHtmlParser {
 
     DateTime? createdAt;
     String? createdBy;
+    UserReference? createdByRef;
     String? lastEditor;
+    UserReference? lastEditedByRef;
     var rewritten = false;
     final topInfo = firstByClass(content, 'top-info');
     if (topInfo != null) {
@@ -156,6 +199,26 @@ final class ArticleHtmlParser {
         lastEditor = editedMatch.group(2);
       }
       rewritten = topText.contains('重写');
+
+      // `.printuser` 带头像与完整用户名；用它修正 `\S+` 在含空格用户名上的截断。
+      for (final span in allByClass(topInfo, 'printuser')) {
+        final ref = userReferenceFromElement(
+          span,
+          source: 'article_top_info',
+        );
+        if (ref == null) continue;
+        final paragraph = _paragraphTextOf(span);
+        if (lastEditedByRef == null && paragraph.contains('编辑')) {
+          lastEditedByRef = ref;
+        } else if (createdByRef == null && paragraph.contains('创建')) {
+          createdByRef = ref;
+        } else {
+          createdByRef ??= ref;
+          lastEditedByRef ??= ref;
+        }
+      }
+      if (createdByRef != null) createdBy = createdByRef.name;
+      if (lastEditedByRef != null) lastEditor = lastEditedByRef.name;
     }
 
     return PageMeta(
@@ -164,10 +227,21 @@ final class ArticleHtmlParser {
       revision: revision,
       createdAt: createdAt,
       createdBy: createdBy,
+      createdByRef: createdByRef,
       lastEditedAt: lastEditedAt,
       lastEditedBy: lastEditor,
+      lastEditedByRef: lastEditedByRef,
       rewritten: rewritten,
     );
+  }
+
+  /// 找到 `.printuser` 所在的 `<p>` 文本，用于区分「创建」与「编辑」两个署名。
+  static String _paragraphTextOf(Element span) {
+    Element? current = span;
+    while (current != null && current.localName != 'p') {
+      current = current.parent;
+    }
+    return current == null ? '' : textOf(current, separator: ' ');
   }
 
   ArticleDocument _build(
@@ -176,6 +250,8 @@ final class ArticleHtmlParser {
     required PageMeta meta,
     DateTime? fetchedAt,
     int? pageId,
+    String? discussionUrl,
+    int? discussionCount,
   }) {
     final observer = _DocumentBuilder(baseUrl: url);
     // 剥离站点注入节点后再解析正文（顺序与 Python 一致）。
@@ -214,14 +290,20 @@ final class ArticleHtmlParser {
       metadata: ArticleMetadata(
         createdAt: meta.createdAt,
         createdBy: meta.createdBy,
+        createdByRef: meta.createdByRef,
         lastEditedAt: meta.lastEditedAt,
         lastEditedBy: meta.lastEditedBy,
+        lastEditedByRef: meta.lastEditedByRef,
         rewritten: meta.rewritten,
         provenance: const <String, String>{
           'createdAt': 'top_info',
           'lastEditedAt': 'top_info',
           'revision': 'page_info',
+          'createdByRef': 'top_info',
+          'lastEditedByRef': 'top_info',
         },
+        discussionUrl: discussionUrl,
+        discussionCount: discussionCount,
       ),
       fetchedAt: fetchedAt ?? DateTime.now().toUtc(),
       contentHash: sha256.convert(utf8.encode(plainText)).toString(),
@@ -482,23 +564,24 @@ final class _DocumentBuilder {
         } else if (name == 'img') {
           push(ImageInline(
               src: MediaPolicy.resolve(
-                        child.attributes['src'] ?? '',
-                        base: baseUrl,
-                      )?.toString() ??
+                    child.attributes['src'] ?? '',
+                    base: baseUrl,
+                  )?.toString() ??
                   '',
               alt: child.attributes['alt'] ?? ''));
         } else if (name == 'span' && child.classes.contains('printuser')) {
-          Element? user;
-          for (final anchor
-              in child.querySelectorAll("a[href*='/user:info/']")) {
-            if (textOf(anchor).isNotEmpty) {
-              user = anchor;
-              break;
-            }
-          }
-          final nameText = user == null ? textOf(child) : textOf(user);
-          if (nameText.isNotEmpty) {
-            push(UserInline(name: nameText));
+          final ref = userReferenceFromElement(
+            child,
+            source: 'article_printuser',
+            baseUrl: baseUrl,
+          );
+          if (ref != null) {
+            push(UserInline(
+              name: ref.name,
+              profileUrl: ref.profileUrl,
+              avatarUrl: ref.avatarUrl,
+              userId: ref.userId,
+            ));
           } else {
             walk(child.nodes, marks);
           }
@@ -653,9 +736,9 @@ final class _DocumentBuilder {
         : MediaPolicy.resolve(rawFullSrc, base: baseUrl)?.toString();
     return ImageBlock(
       src: MediaPolicy.resolve(
-                image?.attributes['src'] ?? '',
-                base: baseUrl,
-              )?.toString() ??
+            image?.attributes['src'] ?? '',
+            base: baseUrl,
+          )?.toString() ??
           '',
       fullSrc: fullSrc,
       alt: image?.attributes['alt'] ?? '',

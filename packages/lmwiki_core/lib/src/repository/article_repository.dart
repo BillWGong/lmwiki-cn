@@ -45,6 +45,8 @@ final class FullArticleView extends ArticleView {
     this.notice,
     this.stale = false,
     this.errorCode,
+    this.discussionUrl,
+    this.discussionCount,
   });
 
   final int articleId;
@@ -65,6 +67,10 @@ final class FullArticleView extends ArticleView {
 
   /// 回退时的稳定错误码（如 `network_unavailable`、`timeout`、`http_503`）。
   final String? errorCode;
+
+  /// 词条关联讨论串（来自页面 `#discuss-button`）；没有则为空。
+  final String? discussionUrl;
+  final int? discussionCount;
 }
 
 /// 受限词条：只有标题、标签、原因与站外链接，**没有 blocks**。
@@ -212,6 +218,8 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
           notice: outcome.message,
           stale: outcome.errorCode != null,
           errorCode: outcome.errorCode,
+          discussionUrl: article.discussionUrl,
+          discussionCount: article.discussionCount,
         );
       case ArticleOutcomeKind.restricted:
         return RestrictedArticleView(

@@ -3,6 +3,7 @@
 /// 与 `docs/DATA_MODEL.md` 第 3 节一一对应；数据库行由 `database/` 层映射到这些对象。
 library;
 
+import 'community.dart';
 import 'enums.dart';
 import 'json_support.dart';
 
@@ -11,9 +12,13 @@ final class ArticleMetadata {
   ArticleMetadata({
     DateTime? createdAt,
     this.createdBy,
+    this.createdByRef,
     DateTime? lastEditedAt,
     this.lastEditedBy,
+    this.lastEditedByRef,
     this.rewritten = false,
+    this.discussionUrl,
+    this.discussionCount,
     Map<String, String> provenance = const <String, String>{},
   })  : createdAt = createdAt?.toUtc(),
         lastEditedAt = lastEditedAt?.toUtc(),
@@ -23,30 +28,76 @@ final class ArticleMetadata {
 
   final DateTime? createdAt;
   final String? createdBy;
+
+  /// 创建者身份引用（头像与主页入口）；页面未输出 `.printuser` 时为空。
+  final UserReference? createdByRef;
   final DateTime? lastEditedAt;
   final String? lastEditedBy;
+  final UserReference? lastEditedByRef;
   final bool rewritten;
+
+  /// 词条关联讨论串（来自页面 `#discuss-button`）；随元信息一起持久化。
+  final String? discussionUrl;
+  final int? discussionCount;
 
   /// 字段 → 来源：`top_info` / `page_info` / `sitemap` / `inferred`。
   final Map<String, String> provenance;
 
+  ArticleMetadata copyWith({
+    DateTime? createdAt,
+    String? createdBy,
+    UserReference? createdByRef,
+    DateTime? lastEditedAt,
+    String? lastEditedBy,
+    UserReference? lastEditedByRef,
+    bool? rewritten,
+    String? discussionUrl,
+    int? discussionCount,
+    Map<String, String>? provenance,
+  }) =>
+      ArticleMetadata(
+        createdAt: createdAt ?? this.createdAt,
+        createdBy: createdBy ?? this.createdBy,
+        createdByRef: createdByRef ?? this.createdByRef,
+        lastEditedAt: lastEditedAt ?? this.lastEditedAt,
+        lastEditedBy: lastEditedBy ?? this.lastEditedBy,
+        lastEditedByRef: lastEditedByRef ?? this.lastEditedByRef,
+        rewritten: rewritten ?? this.rewritten,
+        discussionUrl: discussionUrl ?? this.discussionUrl,
+        discussionCount: discussionCount ?? this.discussionCount,
+        provenance: provenance ?? this.provenance,
+      );
+
   JsonMap toJson() => <String, Object?>{
         'createdAt': createdAt?.toUtc().toIso8601String(),
         'createdBy': createdBy,
+        'createdByRef': createdByRef?.toJson(),
         'lastEditedAt': lastEditedAt?.toUtc().toIso8601String(),
         'lastEditedBy': lastEditedBy,
+        'lastEditedByRef': lastEditedByRef?.toJson(),
         'rewritten': rewritten,
+        'discussionUrl': discussionUrl,
+        'discussionCount': discussionCount,
         'provenance': provenance,
       };
 
   static ArticleMetadata fromJson(JsonMap json) => ArticleMetadata(
         createdAt: readDateTime(json, 'createdAt'),
         createdBy: readString(json, 'createdBy'),
+        createdByRef: _userOrNull(json['createdByRef']),
         lastEditedAt: readDateTime(json, 'lastEditedAt'),
         lastEditedBy: readString(json, 'lastEditedBy'),
+        lastEditedByRef: _userOrNull(json['lastEditedByRef']),
         rewritten: readBoolOrFalse(json, 'rewritten'),
+        discussionUrl: readString(json, 'discussionUrl'),
+        discussionCount: readInt(json, 'discussionCount'),
         provenance: _stringMap(json['provenance']),
       );
+}
+
+UserReference? _userOrNull(Object? raw) {
+  if (raw is Map) return UserReference.fromJson(raw.cast<String, Object?>());
+  return null;
 }
 
 Map<String, String> _stringMap(Object? raw) {

@@ -1,0 +1,18 @@
+{
+  "source": "匿名只读抓取，2026-12-12",
+  "user_agent": "LMWikiCN/0.1 (non-official client; community fixtures)",
+  "requests": 6,
+  "files": {
+    "forum_start.html": "https://lostmedia.wikidot.com/forum:start",
+    "forum_category.html": "https://lostmedia.wikidot.com/forum/c-8005749/",
+    "forum_thread.html": "https://lostmedia.wikidot.com/forum/t-18342767/wikit",
+    "members.html": "https://lostmedia.wikidot.com/system:members",
+    "user_info.html": "https://www.wikidot.com/user:info/h-w",
+    "article_with_discussion.html": "https://lostmedia.wikidot.com/phigros"
+  },
+  "notes": [
+    "仅保留公开页面原始 HTML，用于解析器回归；不包含登录态或私有数据。",
+    "用户主页夹具包含 Real name / Website 字段，解析器必须忽略。",
+    "主题页所有帖子都在静态 HTML 中，无分页控件；帖子为平铺，无父级元数据。"
+  ]
+}

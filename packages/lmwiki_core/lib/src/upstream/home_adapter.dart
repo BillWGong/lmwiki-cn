@@ -14,6 +14,7 @@ library;
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 
+import '../community/community_urls.dart';
 import '../models/errors.dart';
 
 /// 首页顶部统计。
@@ -338,7 +339,7 @@ class HomeAdapter {
             slug: href,
             title: anchor.text.trim(),
             url: baseUrl.resolve(href).toString(),
-            editor: _userOf(userElement),
+            editor: _userOf(userElement, baseUrl: baseUrl),
             editedAt: _timestampOf(cells[1]),
           ),
         );
@@ -354,7 +355,7 @@ class HomeAdapter {
   }
 
   /// 从未加引号的头像结构中提取用户引用；字段缺失即留空。
-  static HomeUser _userOf(Element element) {
+  static HomeUser _userOf(Element element, {Uri? baseUrl}) {
     final image = element.querySelector('img[src*="avatar.php"]');
     final avatarUrl = image?.attributes['src'];
     final style = image?.attributes['style'] ?? '';
@@ -371,7 +372,12 @@ class HomeAdapter {
     return HomeUser(
       name: name.isNotEmpty ? name : (image?.attributes['alt'] ?? '').trim(),
       userId: int.tryParse(idMatch?.group(1) ?? onclickId?.group(1) ?? ''),
-      profileUrl: profile?.attributes['href'],
+      profileUrl: profile == null
+          ? null
+          : CommunityUrls.resolveProfile(
+              profile.attributes['href'] ?? '',
+              base: baseUrl,
+            )?.toString(),
       avatarUrl: avatarUrl,
       karmaUrl: karmaMatch == null
           ? null

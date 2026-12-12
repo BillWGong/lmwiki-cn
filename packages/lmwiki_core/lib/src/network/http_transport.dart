@@ -58,10 +58,15 @@ abstract interface class HttpTransport {
 }
 
 /// 允许访问的域名。所有请求必须 HTTPS。
+///
+/// `www.wikidot.com` 仅用于 Phase 5 的公开用户主页与官方头像；
+/// 路径级白名单由 `CommunityUrls` 与 `MediaPolicy` 分别校验
+/// （`docs/ARCHITECTURE.md` 第 8 节）。
 const Set<String> allowedHosts = <String>{
   'lostmedia.wikidot.com',
   'www.lostmedia.wikidot.com',
   'lostmediawiki.cn',
+  'www.wikidot.com',
 };
 
 /// 项目 User-Agent：明确非官方身份。

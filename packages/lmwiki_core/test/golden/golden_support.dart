@@ -50,11 +50,22 @@ Object? normalizeReference(Object? value) {
           ? _normalizeType(entry.value)
           : normalizeReference(entry.value);
     }
-    return result;
+    return _stripUserExtensions(result);
   }
   if (value is List) {
     return value.map(normalizeReference).toList();
   }
+  return value;
+}
+
+/// 用户行内的 `profileUrl` / `avatarUrl` / `userId` 是 Dart 侧的 Phase 5 扩展，
+/// Python 参考实现只输出 `name`。结构对比时剔除这三个键，扩展本身由
+/// `community_parser_test` 单独断言，避免黄金样本掩盖正文结构差异。
+Object? _stripUserExtensions(Map<String, Object?> value) {
+  if (value['type'] != 'user') return value;
+  value.remove('profileUrl');
+  value.remove('avatarUrl');
+  value.remove('userId');
   return value;
 }
 
@@ -71,7 +82,7 @@ Object? normalizeDart(Object? value) {
       if (entry.value == null) continue;
       result['${entry.key}'] = normalizeDart(entry.value);
     }
-    return result;
+    return _stripUserExtensions(result);
   }
   if (value is List) {
     return value.map(normalizeDart).toList();

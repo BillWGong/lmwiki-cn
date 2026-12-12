@@ -4,6 +4,8 @@
 /// 必须能在 `dart test` 与命令行中独立运行（`docs/adr/0004`、`docs/adr/0008`）。
 library;
 
+export 'src/community/community_service.dart' show CommunityService;
+export 'src/community/community_urls.dart' show CommunityUrls;
 export 'src/database/lmwiki_database.dart'
     show IndexSnapshotResult, LmWikiDatabase;
 export 'src/media/embed_policy.dart' show EmbedPolicy, ResolvedEmbed;
@@ -14,6 +16,7 @@ export 'src/models/article_document.dart'
         ArticleSource,
         ParseDiagnostics,
         articleDocumentSchemaVersion;
+export 'src/models/community.dart';
 export 'src/models/content_block.dart';
 export 'src/models/entities.dart';
 export 'src/models/enums.dart';
@@ -37,6 +40,9 @@ export 'src/network/request_scheduler.dart'
     show RequestLogEntry, RequestScheduler;
 export 'src/parser/article_html_parser.dart'
     show ArticleHtmlParser, PageMeta, ParsedPage, parseWikidotTime;
+export 'src/parser/community_html_parser.dart'
+    show CommunityHtmlParser, MembersPage;
+export 'src/parser/user_reference_dom.dart' show userReferenceFromElement;
 export 'src/policy/content_policy.dart'
     show ContentPolicy, TagMapper, TagMapping, TierDecision;
 export 'src/repository/article_repository.dart'

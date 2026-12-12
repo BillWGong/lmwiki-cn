@@ -713,17 +713,23 @@ WHERE id = ?
     final row = rows.first;
     final metadataRows = _db.select(
         'SELECT * FROM article_metadata WHERE article_id = ?', <Object?>[id]);
-    final metadata = metadataRows.isEmpty
-        ? ArticleMetadata.empty()
-        : ArticleMetadata(
-            createdAt: _parseTime(metadataRows.first['created_at']),
-            createdBy: metadataRows.first['created_by'] as String?,
-            lastEditedAt: _parseTime(metadataRows.first['last_edited_at']),
-            lastEditedBy: metadataRows.first['last_edited_by'] as String?,
-            rewritten: (metadataRows.first['rewritten']! as int) == 1,
-            provenance:
-                _decodeMap(metadataRows.first['provenance_json'] as String?),
-          );
+    // `metadata_json` 是写入时的完整快照（含署名引用与讨论入口）；
+    // 旧库没有该字段时回退到规范化列，保证升级后可读。
+    final metadataJson = _decodeJsonMap(row['metadata_json'] as String?);
+    final metadata = metadataJson != null
+        ? ArticleMetadata.fromJson(metadataJson)
+        : metadataRows.isEmpty
+            ? ArticleMetadata.empty()
+            : ArticleMetadata(
+                createdAt: _parseTime(metadataRows.first['created_at']),
+                createdBy: metadataRows.first['created_by'] as String?,
+                lastEditedAt: _parseTime(metadataRows.first['last_edited_at']),
+                lastEditedBy: metadataRows.first['last_edited_by'] as String?,
+                rewritten: (metadataRows.first['rewritten']! as int) == 1,
+                provenance: _decodeMap(
+                  metadataRows.first['provenance_json'] as String?,
+                ),
+              );
     return ArticleDocument(
       pageId: row['page_id'] as int?,
       slug: row['slug']! as String,
