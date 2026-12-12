@@ -139,19 +139,6 @@ ArticleDocument _longDocument() {
       ],
       headerRows: 1,
     ),
-    HeadingBlock(
-      level: 2,
-      inlines: <InlineContent>[const TextInline(text: '相关图片')],
-    ),
-    GalleryBlock(
-      images: <GalleryImage>[
-        for (var i = 1; i <= 6; i++)
-          GalleryImage(
-            src: 'https://lostmedia.wdfiles.com/local--files/ux/preview-$i.png',
-            alt: '存档截图 $i',
-          ),
-      ],
-    ),
     ImageBlock(
       src: 'https://lostmedia.wdfiles.com/local--files/ux/long.png',
       alt: '长截图',
@@ -164,6 +151,19 @@ ArticleDocument _longDocument() {
             '部分长图可能由于过大，导致展开后的缩略图非常模糊，若有此类情况，请点击图片以全屏观看。',
         revealLabel: '点击展开长图',
       ),
+    ),
+    HeadingBlock(
+      level: 2,
+      inlines: <InlineContent>[const TextInline(text: '相关图片')],
+    ),
+    GalleryBlock(
+      images: <GalleryImage>[
+        for (var i = 1; i <= 6; i++)
+          GalleryImage(
+            src: 'https://lostmedia.wdfiles.com/local--files/ux/preview-$i.png',
+            alt: '存档截图 $i',
+          ),
+      ],
     ),
     CollapsibleBlock(
       label: '展开完整时间线',
@@ -370,17 +370,21 @@ Future<void> _primeImages(WidgetTester tester, Uint8List bytes) async {
   final memory = MemoryImage(bytes);
   await tester.runAsync(() async {
     await precacheImage(memory, element);
-    await precacheImage(
-      ResizeImage(memory, width: 960, allowUpscaling: false),
-      element,
-    );
-    await precacheImage(
-      ResizeImage(memory, width: 468, allowUpscaling: false),
-      element,
-    );
+    await precacheImage(ResizeImage(memory, width: 960), element);
   });
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
+}
+
+/// 真实图片解码是引擎侧异步工作，伪异步 `pump` 不会推进它；
+/// 截图前用真实等待 + 逐帧渲染，确保图片已经画出。
+Future<void> _settleImages(WidgetTester tester) async {
+  for (var i = 0; i < 12; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 60)),
+    );
+    await tester.pump(const Duration(milliseconds: 60));
+  }
 }
 
 void main() {
@@ -432,6 +436,7 @@ void main() {
     final bytes = await _sampleImage(tester);
     await _pumpArticle(tester, 'long', media: FakeMediaLoader(bytes: bytes));
     await _primeImages(tester, bytes);
+    await _settleImages(tester);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('../../../../docs/screenshots/ux/05_article.png'),
@@ -540,15 +545,13 @@ void main() {
 
   testWidgets('长图折叠与展开', (WidgetTester tester) async {
     final bytes = await _sampleImage(tester, size: const Size(600, 2400));
-    await _pumpArticle(tester, 'long', media: FakeMediaLoader(bytes: bytes));
+    final media = FakeMediaLoader(bytes: bytes);
+    await _pumpArticle(tester, 'long', media: media);
     await _primeImages(tester, bytes);
-    await tester.scrollUntilVisible(
-      find.text('点击展开长图'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    // scrollUntilVisible 只保证「露出一部分」，再回拖一点让折叠面板完整入镜。
-    await tester.drag(find.byType(ListView).first, const Offset(0, 260));
+    await tester.ensureVisible(find.text('图片过长'));
+    await tester.pumpAndSettle();
+    await _primeImages(tester, bytes);
+    await _settleImages(tester);
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
@@ -560,6 +563,7 @@ void main() {
     await tester.tap(find.text('点击展开长图'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    await _settleImages(tester);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
@@ -581,6 +585,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('gallery-tile-1')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    await _settleImages(tester);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('../../../../docs/screenshots/ux/17_image_viewer.png'),

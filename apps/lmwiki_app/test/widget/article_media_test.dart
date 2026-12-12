@@ -102,6 +102,7 @@ void main() {
     await tester.tap(find.text('点击展开长图'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
 
     expect(media.requests, hasLength(1));
     expect(find.byType(Image), findsOneWidget);
@@ -132,6 +133,32 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(media.requests, hasLength(1));
+  });
+
+  testWidgets('图库缩略图在可见时才请求', (WidgetTester tester) async {
+    final media = FakeMediaLoader();
+    await _pump(tester, <ContentBlock>[
+      GalleryBlock(
+        images: <GalleryImage>[
+          const GalleryImage(src: _imageUrl, alt: '图一'),
+          const GalleryImage(src: _imageUrl, alt: '图二'),
+        ],
+      ),
+    ], media);
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(media.requests, hasLength(2));
+    expect(find.byType(Image), findsNWidgets(2));
+
+    // 真实解码完成后，缩略图应画出像素而不是占位图标。
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 80)),
+    );
+    await tester.pump();
+    final painted = tester
+        .widgetList<RawImage>(find.byType(RawImage))
+        .where((RawImage image) => image.image != null);
+    expect(painted, isNotEmpty);
   });
 
   testWidgets('图库打开多图查看器并可切换与缩放', (WidgetTester tester) async {
@@ -187,6 +214,39 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
 
     expect(find.byType(ImageViewerPage), findsOneWidget);
+  });
+
+  testWidgets('只请求视口附近的图片，不批量预取', (WidgetTester tester) async {
+    final media = FakeMediaLoader();
+    await _pump(tester, <ContentBlock>[
+      for (var i = 0; i < 30; i++)
+        _image(
+          src: 'https://lostmedia.wdfiles.com/local--files/demo/p-$i.png',
+        ),
+    ], media);
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(media.requests, isNotEmpty);
+    expect(media.requests.length, lessThan(30), reason: '远低于屏幕的图片不应请求');
+  });
+
+  testWidgets('滚动到图片附近后才发起请求', (WidgetTester tester) async {
+    final media = FakeMediaLoader();
+    await _pump(tester, <ContentBlock>[
+      for (var i = 0; i < 30; i++)
+        _image(
+          src: 'https://lostmedia.wdfiles.com/local--files/demo/p-$i.png',
+        ),
+    ], media);
+    await tester.pump(const Duration(milliseconds: 50));
+    final initial = media.requests.length;
+    expect(initial, lessThan(30));
+
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -1800));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(media.requests.length, greaterThan(initial));
   });
 
   testWidgets('站外图片地址不发起请求', (WidgetTester tester) async {

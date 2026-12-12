@@ -73,24 +73,25 @@ class _ArticleImageState extends State<ArticleImage> {
   Future<Uint8List>? _future;
   Uri? _uri;
   int _attempt = 0;
+  bool _visible = false;
 
   MediaLoader get _media => widget.media ?? MediaLoader.shared;
 
   @override
   void initState() {
     super.initState();
-    _start();
+    _resolve();
   }
 
   @override
   void didUpdateWidget(ArticleImage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.src != widget.src || oldWidget.fullSrc != widget.fullSrc) {
-      _start();
+      _resolve();
     }
   }
 
-  void _start() {
+  void _resolve() {
     final data = ArticleImageData(
       src: widget.src,
       fullSrc: widget.fullSrc,
@@ -98,16 +99,33 @@ class _ArticleImageState extends State<ArticleImage> {
     );
     _uri = data.displayUri;
     _attempt = 0;
-    _future = _uri == null ? null : _media.load(_uri!);
+    _future = null;
+    _visible = false;
+  }
+
+  /// 只有滚动到附近才真正请求图片，避免打开词条时批量下载。
+  void _onVisible() {
+    if (_visible) return;
+    final uri = _uri;
+    if (uri == null) return;
+    _visible = true;
+    final future = _media.load(uri);
+    // 先挂一个处理器：FutureBuilder 要到下一帧才订阅，否则失败会被当作未处理异常。
+    future.ignore();
+    setState(() {
+      _future = future;
+    });
   }
 
   void _retry() {
     final uri = _uri;
     if (uri == null) return;
     _media.forget(uri);
+    final future = _media.load(uri);
+    future.ignore();
     setState(() {
       _attempt += 1;
-      _future = _media.load(uri);
+      _future = future;
     });
   }
 
@@ -137,88 +155,165 @@ class _ArticleImageState extends State<ArticleImage> {
         message: '这张图片无法在应用内显示',
       );
     }
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final targetWidth = constraints.maxWidth.isFinite
-            ? constraints.maxWidth
-            : 360.0;
-        final dpr = MediaQuery.devicePixelRatioOf(context);
-        final cacheWidth = (targetWidth * dpr).round().clamp(240, 1440);
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.tappable ? _openViewer : null,
-          child: ClipRRect(
-            borderRadius: widget.borderRadius,
-            child: FutureBuilder<Uint8List>(
-              future: _future,
-              builder: (BuildContext context, AsyncSnapshot<Uint8List> snap) {
-                if (snap.hasError) {
-                  final error = snap.error;
-                  final retryable = error is MediaLoadError
-                      ? error.retryable
-                      : true;
-                  return _ImageFrame(
-                    height: 132,
-                    child: _ImageFailure(
-                      message: retryable ? '图片没有加载出来' : '这张图片暂时无法显示',
-                      onRetry: retryable ? _retry : null,
+    return _LazyVisibility(
+      onVisible: _onVisible,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final targetWidth = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : 360.0;
+          final dpr = MediaQuery.devicePixelRatioOf(context);
+          final cacheWidth = (targetWidth * dpr).round().clamp(240, 1440);
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.tappable ? _openViewer : null,
+            child: ClipRRect(
+              borderRadius: widget.borderRadius,
+              child: FutureBuilder<Uint8List>(
+                future: _future,
+                builder: (BuildContext context, AsyncSnapshot<Uint8List> snap) {
+                  if (snap.hasError) {
+                    final error = snap.error;
+                    final retryable = error is MediaLoadError
+                        ? error.retryable
+                        : true;
+                    return _ImageFrame(
+                      height: 132,
+                      child: _ImageFailure(
+                        message: retryable ? '图片没有加载出来' : '这张图片暂时无法显示',
+                        onRetry: retryable ? _retry : null,
+                      ),
+                    );
+                  }
+                  final bytes = snap.data;
+                  if (bytes == null) {
+                    return const _ImageFrame(
+                      height: 132,
+                      child: Icon(Icons.image_outlined, size: 20),
+                    );
+                  }
+                  return ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: widget.maxHeight ?? double.infinity,
+                    ),
+                    child: Image.memory(
+                      bytes,
+                      key: ValueKey<String>('article-image-$_attempt'),
+                      width: double.infinity,
+                      fit: widget.fit,
+                      alignment: widget.alignment,
+                      cacheWidth: cacheWidth,
+                      gaplessPlayback: true,
+                      // 解码完成前先占位，避免图片加载时正文跳动。
+                      frameBuilder:
+                          (
+                            BuildContext context,
+                            Widget child,
+                            int? frame,
+                            bool sync,
+                          ) {
+                            if (frame == null && !sync) {
+                              return const _ImageFrame(
+                                height: 132,
+                                child: Icon(Icons.image_outlined, size: 20),
+                              );
+                            }
+                            return child;
+                          },
+                      errorBuilder:
+                          (BuildContext context, Object error, StackTrace? st) {
+                            return _ImageFrame(
+                              height: 132,
+                              child: _ImageFailure(
+                                message: '这张图片暂时无法显示',
+                                onRetry: _retry,
+                              ),
+                            );
+                          },
                     ),
                   );
-                }
-                final bytes = snap.data;
-                if (bytes == null) {
-                  return const _ImageFrame(
-                    height: 132,
-                    child: Icon(Icons.image_outlined, size: 20),
-                  );
-                }
-                return ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: widget.maxHeight ?? double.infinity,
-                  ),
-                  child: Image.memory(
-                    bytes,
-                    key: ValueKey<String>('article-image-$_attempt'),
-                    width: double.infinity,
-                    fit: widget.fit,
-                    alignment: widget.alignment,
-                    cacheWidth: cacheWidth,
-                    gaplessPlayback: true,
-                    // 解码完成前先占位，避免图片加载时正文跳动。
-                    frameBuilder:
-                        (
-                          BuildContext context,
-                          Widget child,
-                          int? frame,
-                          bool sync,
-                        ) {
-                          if (frame == null && !sync) {
-                            return const _ImageFrame(
-                              height: 132,
-                              child: Icon(Icons.image_outlined, size: 20),
-                            );
-                          }
-                          return child;
-                        },
-                    errorBuilder:
-                        (BuildContext context, Object error, StackTrace? st) {
-                          return _ImageFrame(
-                            height: 132,
-                            child: _ImageFailure(
-                              message: '这张图片暂时无法显示',
-                              onRetry: _retry,
-                            ),
-                          );
-                        },
-                  ),
-                );
-              },
+                },
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
+}
+
+/// 判断图片是否接近视口；只有接近时才触发加载。
+///
+/// 正文是 `ListView` 里的一个长 `Column`，所有图片组件会同时建立，
+/// 若在 `initState` 直接请求，就会变成一次性批量下载。
+class _LazyVisibility extends StatefulWidget {
+  const _LazyVisibility({required this.child, required this.onVisible});
+
+  final Widget child;
+  final VoidCallback onVisible;
+
+  /// 视口外的前置加载距离（逻辑像素）。
+  static const double margin = 600;
+
+  @override
+  State<_LazyVisibility> createState() => _LazyVisibilityState();
+}
+
+class _LazyVisibilityState extends State<_LazyVisibility> {
+  ScrollPosition? _position;
+  bool _notified = false;
+  bool _pending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final position = Scrollable.maybeOf(context)?.position;
+    if (identical(position, _position)) return;
+    _position?.removeListener(_onScroll);
+    _position = position;
+    _position?.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _position?.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  /// 滚动监听触发时布局还没更新，必须等到这一帧结束后再判断位置。
+  void _onScroll() {
+    if (_notified || _pending) return;
+    _pending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _pending = false;
+      _check();
+    });
+  }
+
+  void _check() {
+    if (_notified || !mounted) return;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final top = box.localToGlobal(Offset.zero).dy;
+    final bottom = top + box.size.height;
+    final height = MediaQuery.sizeOf(context).height;
+    if (top - _LazyVisibility.margin > height ||
+        bottom + _LazyVisibility.margin < 0) {
+      return;
+    }
+    _notified = true;
+    _position?.removeListener(_onScroll);
+    widget.onVisible();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// 图片位置说明（无图、无法展示、未加载）。

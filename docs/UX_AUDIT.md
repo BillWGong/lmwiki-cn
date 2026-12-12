@@ -248,7 +248,7 @@ UX_SCREENSHOTS=1 flutter test test/screenshots/ux_screenshots_test.dart --update
 | `dart analyze`（core） | 0 issue |
 | `dart test`（core） | 132 通过 + 1 skipped |
 | `flutter analyze`（app） | 0 issue |
-| `flutter test`（app） | 89 通过 + 14 截图用例默认跳过 |
+| `flutter test`（app） | 92 通过 + 14 截图用例默认跳过 |
 | `flutter build apk --debug` | 成功 |
 
 > 以上为本地结果；真机安装后再由负责人复验，未复验项不得视为通过。
