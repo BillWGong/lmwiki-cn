@@ -66,13 +66,15 @@ class AppListRow extends StatelessWidget {
                         children: <Widget>[
                           Text(
                             title,
-                            style: titleStyle ??
+                            style:
+                                titleStyle ??
                                 context.text.bodySmall.copyWith(
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                   color: context.colors.ink,
                                 ),
                           ),
-                          if (meta != null && meta!.trim().isNotEmpty) ...<Widget>[
+                          if (meta != null &&
+                              meta!.trim().isNotEmpty) ...<Widget>[
                             const SizedBox(height: AppSpacing.xxs),
                             Text(
                               meta!,

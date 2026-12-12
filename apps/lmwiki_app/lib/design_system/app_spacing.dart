@@ -21,16 +21,21 @@ abstract final class AppSpacing {
   static const double page = 18;
 
   /// 区块垂直间距。
-  static const double section = 24;
+  static const double section = 20;
+
+  /// 紧凑列表行的上下内边距（C+ 原生密度）。
+  static const double row = 10;
 
   /// 自定义顶栏高度（不含状态栏安全区）。
-  static const double topBar = 52;
+  static const double topBar = 48;
 
   /// 浮动底部导航的胶囊高度。
-  static const double navPill = 64;
+  static const double navPill = 58;
 
   /// 底部一级页面给悬浮导航预留的滚动空间。
-  static const double bottomContent = 96;
+  ///
+  /// 导航作为 Scaffold.bottomNavigationBar 已占据布局空间，这里只留少量呼吸位。
+  static const double bottomContent = 24;
 
   /// 列表行内边距：16 垂直 / 20 水平。
   static const EdgeInsets listRow = EdgeInsets.symmetric(
@@ -42,7 +47,7 @@ abstract final class AppSpacing {
   static const double card = lg;
 
   /// 正文段落间距（= 1em）。
-  static const double paragraph = 17;
+  static const double paragraph = 16;
 
   /// 正文最大宽度（平板居中）。
   static const double readingWidth = 680;
@@ -51,7 +56,7 @@ abstract final class AppSpacing {
   static const double bottomNav = navPill;
 
   /// 列表行最小高度。
-  static const double listRowMin = 56;
+  static const double listRowMin = 52;
   static const double listRowTwoLine = 72;
 
   /// 离线横幅高度。
@@ -73,7 +78,7 @@ abstract final class AppRadius {
   static const double l = 12;
 
   /// 浮动导航胶囊。
-  static const double nav = 18;
+  static const double nav = 16;
 
   /// 仅用于头像、圆形图标按钮。
   static const double full = 999;
@@ -82,4 +87,7 @@ abstract final class AppRadius {
   static const BorderRadius borderM = BorderRadius.all(Radius.circular(m));
   static const BorderRadius borderL = BorderRadius.all(Radius.circular(l));
   static const BorderRadius borderNav = BorderRadius.all(Radius.circular(nav));
+  static const BorderRadius borderFull = BorderRadius.all(
+    Radius.circular(full),
+  );
 }

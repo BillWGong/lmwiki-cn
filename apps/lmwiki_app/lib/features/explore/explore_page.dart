@@ -66,9 +66,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
           children: <Widget>[
             const AppPageTitle('探索'),
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.page,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
               child: AppSearchField(
                 controller: _controller,
                 focusNode: _focusNode,
@@ -122,12 +120,12 @@ class _QuickFilters extends ConsumerWidget {
     final selected = ref.watch(searchProvider).value?.tags ?? const <String>[];
     final unselectedQuick = tags.where((String tag) => !selected.contains(tag));
     return SizedBox(
-      height: 48,
+      height: 42,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.page,
-          vertical: AppSpacing.xs,
+          vertical: 6,
         ),
         children: <Widget>[
           Padding(
@@ -203,23 +201,24 @@ class _FilterChip extends StatelessWidget {
       selected: selected,
       label: '筛选 $label',
       child: SizedBox(
-        height: 36,
+        height: 30,
         child: InkWell(
           onTap: onTap,
-          borderRadius: AppRadius.borderM,
+          borderRadius: AppRadius.borderFull,
           child: Container(
             alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            padding: const EdgeInsets.symmetric(horizontal: 11),
             decoration: BoxDecoration(
-              borderRadius: AppRadius.borderM,
+              borderRadius: AppRadius.borderFull,
               border: Border.all(color: selected ? colors.ink : colors.line),
               color: selected ? colors.ink : Colors.transparent,
             ),
             child: Text(
               label,
-              style: context.text.caption.copyWith(
+              style: context.text.micro.copyWith(
+                fontSize: 11.5,
                 color: selected ? colors.paper : colors.inkSecondary,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
               ),
             ),
           ),
@@ -431,7 +430,8 @@ class _Results extends StatelessWidget {
           mediaType: mapping.mediaType,
           tags: hit.tags,
           // 正文开头往往复述标题，重复的摘要不展示。
-          snippet: snippet == null ||
+          snippet:
+              snippet == null ||
                   snippet.isEmpty ||
                   hit.title.contains(snippet) ||
                   snippet.contains(hit.title)

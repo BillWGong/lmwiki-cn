@@ -51,10 +51,10 @@ void main() {
     expect(settings.readingLineHeight.factor, 1.75);
   });
 
-  testWidgets('正文使用 17 号字并保留中文行高', (WidgetTester tester) async {
+  testWidgets('正文使用 16 号字并保留中文行高', (WidgetTester tester) async {
     await _pump(tester);
     final paragraph = _styleOf(tester, '段落正文');
-    expect(paragraph?.fontSize, 17);
+    expect(paragraph?.fontSize, 16);
     expect(paragraph?.height, 1.75);
     expect(paragraph?.fontFamilyFallback, contains('Songti SC'));
 
@@ -63,7 +63,7 @@ void main() {
           .ancestor(of: find.text('段落正文'), matching: find.byType(Padding))
           .first,
     );
-    expect((padding.padding as EdgeInsets).bottom, 17);
+    expect((padding.padding as EdgeInsets).bottom, 16);
   });
 
   testWidgets('标题与段距随字号档位一起放大', (WidgetTester tester) async {
@@ -76,7 +76,7 @@ void main() {
           .ancestor(of: find.text('段落正文'), matching: find.byType(Padding))
           .first,
     );
-    expect((padding.padding as EdgeInsets).bottom, closeTo(17 * 1.3, 0.01));
+    expect((padding.padding as EdgeInsets).bottom, closeTo(16 * 1.3, 0.01));
   });
 }
 

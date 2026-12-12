@@ -64,7 +64,12 @@ class AppPageTitle extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          Expanded(child: Text(title, style: context.text.title)),
+          Expanded(
+            child: Text(
+              title,
+              style: context.text.title.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
           ?trailing,
         ],
       ),
@@ -103,9 +108,10 @@ class SectionHeader extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: context.text.bodySmall.copyWith(
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.1,
+                style: context.text.micro.copyWith(
+                  color: context.colors.inkSecondary,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.8,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -121,22 +127,23 @@ class SectionHeader extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.xs,
-                      vertical: AppSpacing.xs,
+                      vertical: AppSpacing.xxs,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         Text(
                           trailingLabel!,
-                          style: context.text.caption.copyWith(
-                            color: context.colors.inkSecondary,
+                          style: context.text.micro.copyWith(
+                            color: context.colors.accent,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         if (trailingChevron)
                           Icon(
                             Icons.chevron_right,
-                            size: 16,
-                            color: context.colors.inkSecondary,
+                            size: 14,
+                            color: context.colors.accent,
                           ),
                       ],
                     ),
@@ -145,7 +152,7 @@ class SectionHeader extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.xs),
       ],
     );
   }

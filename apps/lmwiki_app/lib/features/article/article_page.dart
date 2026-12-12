@@ -70,19 +70,14 @@ class ArticlePage extends ConsumerWidget {
                     icon: AnimatedSwitcher(
                       duration: AppMotion.resolve(context, AppMotion.fast),
                       transitionBuilder:
-                          (
-                            Widget child,
-                            Animation<double> animation,
-                          ) {
+                          (Widget child, Animation<double> animation) {
                             return FadeTransition(
                               opacity: animation,
                               child: child,
                             );
                           },
                       child: Icon(
-                        isBookmarked
-                            ? Icons.bookmark
-                            : Icons.bookmark_border,
+                        isBookmarked ? Icons.bookmark : Icons.bookmark_border,
                         key: ValueKey<bool>(isBookmarked),
                         color: isBookmarked
                             ? context.colors.accent
@@ -96,9 +91,7 @@ class ArticlePage extends ConsumerWidget {
                             .toggle(normalized);
                         if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(result ? '已收藏' : '已取消收藏'),
-                          ),
+                          SnackBar(content: Text(result ? '已收藏' : '已取消收藏')),
                         );
                       } catch (error) {
                         if (!context.mounted) return;
@@ -169,9 +162,8 @@ class ArticlePage extends ConsumerWidget {
                       MissingArticleView() => _MissingView(
                         view: view,
                         slug: normalized,
-                        onRetry: () => ref
-                            .read(articleProvider(slug).notifier)
-                            .retry(),
+                        onRetry: () =>
+                            ref.read(articleProvider(slug).notifier).retry(),
                       ),
                     },
                   ),
@@ -409,7 +401,7 @@ class _ArticleHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.md),
+          padding: const EdgeInsets.only(top: 14),
           child: BadgeRow(
             badges: articleBadges(
               status: _ArticleContentViewState._statusOf(view.tags),
@@ -419,10 +411,10 @@ class _ArticleHeader extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: 9),
         Text(view.title, style: context.text.display),
         if (hasCreated || hasEdited) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
           if (hasCreated)
             _AuthorLine(
               label: '创建',
@@ -438,7 +430,7 @@ class _ArticleHeader extends StatelessWidget {
               time: metadata.lastEditedAt,
             ),
         ],
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.xs),
         Row(
           children: <Widget>[
             if (hasToc)
@@ -472,7 +464,7 @@ class _ArticleHeader extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.sm),
       ],
     );
   }
@@ -514,10 +506,7 @@ class _AuthorLine extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: Row(
         children: <Widget>[
-          SizedBox(
-            width: 66,
-            child: Text(label, style: style),
-          ),
+          SizedBox(width: 58, child: Text(label, style: style)),
           if (reference != null)
             Flexible(
               child: UserMention(
@@ -572,10 +561,14 @@ class _HeaderAction extends StatelessWidget {
       style: TextButton.styleFrom(
         foregroundColor: context.colors.ink,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-        minimumSize: const Size(0, AppSpacing.touchTarget),
+        minimumSize: const Size(0, 40),
+        tapTargetSize: MaterialTapTargetSize.padded,
       ),
-      icon: Icon(icon, size: 18, color: context.colors.inkSecondary),
-      label: Text(label, style: context.text.caption),
+      icon: Icon(icon, size: 16, color: context.colors.inkSecondary),
+      label: Text(
+        label,
+        style: context.text.caption.copyWith(fontWeight: FontWeight.w500),
+      ),
     );
   }
 }
@@ -712,20 +705,35 @@ class _MissingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final degraded = view.degraded;
+    final budget = view.errorCode == 'budget_exhausted';
     void openSource() => openExternalLink(
       context,
       Uri.parse('https://lostmedia.wikidot.com$slug'),
     );
     return EmptyState(
-      icon: degraded ? Icons.cloud_off : Icons.article_outlined,
-      title: degraded ? '暂时无法取得这个词条' : '还没有这个词条',
-      hint: degraded
+      icon: budget
+          ? Icons.hourglass_disabled_outlined
+          : degraded
+          ? Icons.cloud_off
+          : Icons.article_outlined,
+      title: budget
+          ? '今日请求已达上限'
+          : degraded
+          ? '暂时无法取得这个词条'
+          : '还没有这个词条',
+      hint: budget
+          ? '这篇词条尚未保存在本机；已缓存的词条仍可继续阅读。'
+          : degraded
           ? (_degradedHint(view.errorCode) ?? '暂时无法取得这个词条，请稍后再试。')
           : '可以在探索页搜索标题，或下拉刷新首页后再试。',
-      actionLabel: degraded ? '重试' : '打开原文',
-      onAction: degraded ? onRetry : openSource,
-      secondaryActionLabel: degraded ? '打开原文' : null,
-      onSecondaryAction: degraded ? openSource : null,
+      actionLabel: budget
+          ? '打开原文'
+          : degraded
+          ? '重试'
+          : '打开原文',
+      onAction: budget ? openSource : (degraded ? onRetry : openSource),
+      secondaryActionLabel: degraded && !budget ? '打开原文' : null,
+      onSecondaryAction: degraded && !budget ? openSource : null,
     );
   }
 
@@ -734,7 +742,7 @@ class _MissingView extends StatelessWidget {
     'network_unavailable' => '当前没有网络连接，此词条尚未缓存。',
     'timeout' => '连接超时，可能是网络较慢，稍后再试一次。',
     'connection_failed' => '无法连接到站点，请检查网络或稍后再试。',
-    'budget_exhausted' => '今天暂时无法加载更多内容，明天再试。',
+    'budget_exhausted' => '这篇词条尚未保存在本机；已缓存的词条仍可继续阅读。',
     'parse_failure' => '这篇词条暂时无法显示，请前往原文阅读。',
     final String value when value.startsWith('http_5') => '站点暂时不可用，请稍后再试。',
     _ => null,

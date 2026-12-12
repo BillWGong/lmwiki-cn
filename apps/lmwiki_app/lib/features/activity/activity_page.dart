@@ -9,10 +9,12 @@ import 'package:go_router/go_router.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
 
 import '../../bootstrap/app_providers.dart';
+import '../../app/app_errors.dart';
 import '../../core/link_launcher.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/components/foundation.dart';
 import '../../design_system/components/segmented_tabs.dart';
 import '../../design_system/components/states.dart';
 import '../../navigation/routes.dart';
@@ -80,15 +82,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                AppSpacing.md,
-                AppSpacing.page,
-                AppSpacing.sm,
-              ),
-              child: Text('社区', style: context.text.title),
-            ),
+            const AppPageTitle('社区'),
             AppSegmentedTabs<int>(
               values: const <int>[0, 1],
               labels: const <String>['动态', '论坛'],
@@ -236,22 +230,17 @@ class _DynamicFilters extends StatelessWidget {
   final ValueChanged<int> onTabChanged;
   final VoidCallback onToggleSubscribed;
 
-  static const List<String> _labels = <String>[
-    '最近创建',
-    '最近编辑',
-    '最新发现',
-    '论坛动态',
-  ];
+  static const List<String> _labels = <String>['最近创建', '最近编辑', '最新发现', '论坛动态'];
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 48,
+      height: 42,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.page,
-          vertical: AppSpacing.xs,
+          vertical: 6,
         ),
         children: <Widget>[
           for (var index = 0; index < _labels.length; index++)
@@ -299,16 +288,14 @@ class _ActivityChip extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppRadius.borderM,
+        borderRadius: AppRadius.borderFull,
         child: Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          height: 30,
+          padding: const EdgeInsets.symmetric(horizontal: 11),
           decoration: BoxDecoration(
             color: selected ? colors.ink : Colors.transparent,
-            border: Border.all(
-              color: selected ? colors.ink : colors.line,
-            ),
-            borderRadius: AppRadius.borderM,
+            border: Border.all(color: selected ? colors.ink : colors.line),
+            borderRadius: AppRadius.borderFull,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -316,16 +303,17 @@ class _ActivityChip extends StatelessWidget {
               if (icon != null) ...<Widget>[
                 Icon(
                   icon,
-                  size: 15,
+                  size: 14,
                   color: selected ? colors.paper : colors.inkSecondary,
                 ),
                 const SizedBox(width: AppSpacing.xs),
               ],
               Text(
                 label,
-                style: context.text.caption.copyWith(
+                style: context.text.micro.copyWith(
+                  fontSize: 11.5,
                   color: selected ? colors.paper : colors.inkSecondary,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                  fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
                 ),
               ),
             ],
@@ -346,10 +334,16 @@ class _HomeTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return feed.when(
       loading: () => const SkeletonRows(rows: 3),
-      error: (Object error, StackTrace stackTrace) => ErrorInline(
-        error: error,
-        onRetry: () => ref.invalidate(homeFeedProvider),
-      ),
+      error: (Object error, StackTrace stackTrace) => isBudgetExhausted(error)
+          ? const EmptyState(
+              icon: Icons.hourglass_disabled_outlined,
+              title: '今日请求已达上限',
+              hint: '已缓存的词条仍可在收藏与历史中阅读。',
+            )
+          : ErrorInline(
+              error: error,
+              onRetry: () => ref.invalidate(homeFeedProvider),
+            ),
       data: (HomeSnapshot? snapshot) {
         if (snapshot == null) {
           return const EmptyState(
@@ -373,10 +367,16 @@ class _ForumTab extends ConsumerWidget {
     final feed = ref.watch(forumFeedProvider);
     return feed.when(
       loading: () => const SkeletonRows(rows: 3),
-      error: (Object error, StackTrace stackTrace) => ErrorInline(
-        error: error,
-        onRetry: () => ref.invalidate(forumFeedProvider),
-      ),
+      error: (Object error, StackTrace stackTrace) => isBudgetExhausted(error)
+          ? const EmptyState(
+              icon: Icons.hourglass_disabled_outlined,
+              title: '今日请求已达上限',
+              hint: '论坛动态需要联网，明天再试；已缓存的词条仍可阅读。',
+            )
+          : ErrorInline(
+              error: error,
+              onRetry: () => ref.invalidate(forumFeedProvider),
+            ),
       data: (ForumFeedSnapshot? snapshot) {
         if (snapshot == null) {
           return const EmptyState(
@@ -445,7 +445,7 @@ class _ActivityRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.page,
-          vertical: AppSpacing.md,
+          vertical: AppSpacing.row,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -457,14 +457,14 @@ class _ActivityRow extends StatelessWidget {
                   Text(
                     title,
                     style: context.text.bodySmall.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   if (meta.isNotEmpty) ...<Widget>[
                     const SizedBox(height: AppSpacing.xxs),
                     Text(
                       meta,
-                      style: context.text.caption.copyWith(
+                      style: context.text.micro.copyWith(
                         color: context.colors.inkTertiary,
                       ),
                     ),

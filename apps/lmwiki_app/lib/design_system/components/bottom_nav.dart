@@ -1,8 +1,11 @@
 /// 悬浮底部导航（Direction C+ 正式基线）。
 ///
-/// 视觉上是悬浮胶囊，但作为 `Scaffold.bottomNavigationBar` 预留空间，
-/// 不遮挡列表底部内容；尊重 Android 手势/三键导航安全区。
+/// 视觉上是轻量胶囊：58 高、19px 图标、10px 标签、无选中底色，
+/// 仅用强调色与 3px 圆点标记当前项；触控区域仍是整个胶囊高度。
+/// 作为 `Scaffold.bottomNavigationBar` 预留空间，不遮挡列表底部内容。
 library;
+
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -11,15 +14,10 @@ import '../app_motion.dart';
 import '../app_typography.dart';
 
 final class AppNavDestination {
-  const AppNavDestination({
-    required this.label,
-    required this.icon,
-    required this.activeIcon,
-  });
+  const AppNavDestination({required this.label, required this.icon});
 
   final String label;
   final IconData icon;
-  final IconData activeIcon;
 }
 
 class AppBottomNav extends StatelessWidget {
@@ -38,49 +36,50 @@ class AppBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final labelHeight = MediaQuery.textScalerOf(context).scale(17);
-    final itemHeight = <double>[
-      48,
-      23 + labelHeight + 8,
-    ].reduce((double a, double b) => a > b ? a : b);
+    final labelHeight = MediaQuery.textScalerOf(context).scale(14);
     final pillHeight = <double>[
-      68,
-      itemHeight + 10,
+      58,
+      19 + 3 + labelHeight + 18,
     ].reduce((double a, double b) => a > b ? a : b);
     return SafeArea(
       top: false,
       minimum: EdgeInsets.only(
-        left: 16,
-        right: 16,
+        left: 14,
+        right: 14,
         bottom: bottomInset > 0 ? 8 : 12,
       ),
-      child: Container(
-        height: pillHeight,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: colors.line.withValues(alpha: 0.9)),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: colors.shadow,
-              blurRadius: 26,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Row(
-          children: <Widget>[
-            for (var index = 0; index < destinations.length; index++)
-              Expanded(
-                child: _NavItem(
-                  destination: destinations[index],
-                  selected: index == currentIndex,
-                  height: itemHeight,
-                  onTap: () => onSelected(index),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Container(
+            height: pillHeight,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(
+              color: colors.surface.withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: colors.line),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: colors.shadow,
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
                 ),
-              ),
-          ],
+              ],
+            ),
+            child: Row(
+              children: <Widget>[
+                for (var index = 0; index < destinations.length; index++)
+                  Expanded(
+                    child: _NavItem(
+                      destination: destinations[index],
+                      selected: index == currentIndex,
+                      onTap: () => onSelected(index),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -91,19 +90,17 @@ class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.destination,
     required this.selected,
-    required this.height,
     required this.onTap,
   });
 
   final AppNavDestination destination;
   final bool selected;
-  final double height;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final color = selected ? colors.accent : colors.inkSecondary;
+    final color = selected ? colors.accent : colors.inkTertiary;
     final duration = AppMotion.resolve(context, AppMotion.fast);
     return Semantics(
       button: true,
@@ -112,34 +109,40 @@ class _NavItem extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: AnimatedContainer(
-          duration: duration,
-          height: height,
-          decoration: BoxDecoration(
-            color: selected ? colors.accentSoft : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Icon(
-                selected ? destination.activeIcon : destination.icon,
-                size: 21,
-                color: color,
-              ),
-              const SizedBox(height: 2),
-              AnimatedDefaultTextStyle(
-                duration: duration,
-                style: context.text.micro.copyWith(
-                  fontSize: 11.5,
-                  color: selected ? colors.ink : colors.inkSecondary,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+        borderRadius: BorderRadius.circular(10),
+        child: Stack(
+          alignment: Alignment.center,
+          children: <Widget>[
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Icon(destination.icon, size: 19, color: color),
+                const SizedBox(height: 3),
+                AnimatedDefaultTextStyle(
+                  duration: duration,
+                  style: context.text.micro.copyWith(
+                    fontSize: 10,
+                    color: color,
+                    fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+                    letterSpacing: 0.2,
+                  ),
+                  child: Text(destination.label),
                 ),
-                child: Text(destination.label),
+              ],
+            ),
+            if (selected)
+              Positioned(
+                bottom: 5,
+                child: Container(
+                  width: 3,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: colors.accent,
+                    shape: BoxShape.circle,
+                  ),
+                ),
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );

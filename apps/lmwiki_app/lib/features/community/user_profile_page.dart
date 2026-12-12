@@ -16,6 +16,7 @@ import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/app_detail_scaffold.dart';
+import '../../design_system/components/foundation.dart';
 import '../../design_system/components/states.dart';
 import 'user_profile_controller.dart';
 import 'widgets/user_avatar.dart';
@@ -93,20 +94,26 @@ class _ProfileBody extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.page,
-            AppSpacing.lg,
+            14,
             AppSpacing.page,
-            AppSpacing.lg,
+            AppSpacing.md,
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
-              UserAvatar(user: ref, size: 88),
-              const SizedBox(width: AppSpacing.lg),
+              UserAvatar(user: ref, size: 76),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(ref.name, style: context.text.title),
+                    Text(
+                      ref.name,
+                      style: context.text.title.copyWith(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     if (memberLine != null) ...<Widget>[
                       const SizedBox(height: AppSpacing.xs),
                       Text(
@@ -131,6 +138,7 @@ class _ProfileBody extends StatelessWidget {
             ],
           ),
         ),
+        const Hairline(indent: AppSpacing.page),
         if (offline)
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -213,7 +221,6 @@ class _ProfileBody extends StatelessWidget {
     final day = local.day.toString().padLeft(2, '0');
     return '${local.year}-$month-$day';
   }
-
 }
 
 class _Section extends StatelessWidget {
@@ -236,7 +243,11 @@ class _Section extends StatelessWidget {
         children: <Widget>[
           Text(
             title,
-            style: context.text.bodySmall.copyWith(fontWeight: FontWeight.w600),
+            style: context.text.micro.copyWith(
+              color: context.colors.inkSecondary,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.8,
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           child,
@@ -272,7 +283,7 @@ class _ContributionRow extends StatelessWidget {
             ),
             Icon(
               Icons.chevron_right,
-              size: 18,
+              size: 15,
               color: context.colors.inkTertiary,
             ),
           ],

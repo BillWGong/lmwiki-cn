@@ -32,13 +32,14 @@ class AppTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final back = leading ??
+    final back =
+        leading ??
         (onBack == null
             ? null
             : IconButton(
                 tooltip: close ? '关闭' : '返回',
                 onPressed: onBack,
-                icon: Icon(close ? Icons.close : Icons.arrow_back, size: 21),
+                icon: Icon(close ? Icons.close : Icons.arrow_back, size: 20),
               ));
     return SafeArea(
       bottom: false,
@@ -62,7 +63,7 @@ class AppTopBar extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.bodySmall.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),

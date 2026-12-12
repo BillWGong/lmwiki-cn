@@ -1,4 +1,4 @@
-/// 搜索输入框（`DESIGN_SYSTEM.md` 5.2）：40 高、radiusM、带清除按钮。
+/// 搜索输入框（`DESIGN_SYSTEM.md` 5.2）：42 高、radiusM、带清除按钮。
 library;
 
 import 'package:flutter/material.dart';
@@ -44,12 +44,12 @@ class AppSearchField extends StatelessWidget {
             hintText: hintText,
             prefixIcon: Icon(
               Icons.search,
-              size: 20,
+              size: 17,
               color: context.colors.inkTertiary,
             ),
             prefixIconConstraints: const BoxConstraints(
-              minWidth: 42,
-              minHeight: AppSpacing.touchTarget,
+              minWidth: 40,
+              minHeight: 40,
             ),
             suffixIcon: value.text.isEmpty
                 ? null

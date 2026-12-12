@@ -6,6 +6,7 @@ library;
 import 'dart:io';
 
 import 'package:lmwiki_core/lmwiki_core.dart';
+import 'package:lmwiki_core/src/upstream/home_snapshot_codec.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -86,6 +87,35 @@ void main() {
 
   test('真实首页没有缺失模块', () {
     expect(snapshot.missingModules, isEmpty);
+  });
+
+  test('首页快照可编码、解码，预算耗尽后可恢复完整内容', () {
+    final encoded = encodeHomeSnapshot(snapshot);
+    final restored = decodeHomeSnapshot(encoded);
+
+    expect(restored, isNotNull);
+    expect(restored!.stats.totalArticles, snapshot.stats.totalArticles);
+    expect(restored.found.length, snapshot.found.length);
+    expect(restored.found.first.title, snapshot.found.first.title);
+    expect(restored.found.first.actors, snapshot.found.first.actors);
+    expect(restored.notices.length, snapshot.notices.length);
+    expect(
+        restored.notices.first.publishedAt, snapshot.notices.first.publishedAt);
+    expect(restored.recentCreated.length, snapshot.recentCreated.length);
+    expect(
+        restored.recentCreated.first.tags, snapshot.recentCreated.first.tags);
+    expect(restored.recentEdits.length, snapshot.recentEdits.length);
+    expect(restored.recentEdits.first.editor.name,
+        snapshot.recentEdits.first.editor.name);
+    expect(restored.recentEdits.first.editedAt,
+        snapshot.recentEdits.first.editedAt);
+    expect(restored.fetchedAt, snapshot.fetchedAt);
+    expect(restored.sourceUrl, snapshot.sourceUrl);
+  });
+
+  test('损坏的首页快照返回 null，不抛出异常', () {
+    expect(decodeHomeSnapshot('not-json'), isNull);
+    expect(decodeHomeSnapshot('{"version":99}'), isNull);
   });
 
   test('缺少 #page-content 时抛结构变化错误', () {

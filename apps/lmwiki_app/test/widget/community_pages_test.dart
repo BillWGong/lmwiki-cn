@@ -175,7 +175,7 @@ void main() {
   });
 
   testWidgets('论坛作者可进入公开资料页，且不展示真实姓名与网站', (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.physicalSize = const Size(1080, 3300);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 

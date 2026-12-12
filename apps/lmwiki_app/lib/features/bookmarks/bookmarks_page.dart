@@ -9,8 +9,8 @@ import 'package:lmwiki_core/lmwiki_core.dart';
 import '../../app/app_errors.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
-import '../../design_system/app_typography.dart';
 import '../../design_system/components/article_row.dart';
+import '../../design_system/components/foundation.dart';
 import '../../design_system/components/list_row.dart';
 import '../../design_system/components/segmented_tabs.dart';
 import '../../design_system/components/states.dart';
@@ -55,15 +55,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                AppSpacing.md,
-                AppSpacing.page,
-                AppSpacing.sm,
-              ),
-              child: Text('收藏', style: context.text.title),
-            ),
+            const AppPageTitle('收藏'),
             AppSegmentedTabs<int>(
               values: const <int>[0, 1, 2],
               labels: const <String>['收藏', '历史', '离线'],
@@ -131,7 +123,7 @@ class _BookmarksTab extends ConsumerWidget {
               onTap: () => context.push(AppRoutes.article(slug)),
               trailing: IconButton(
                 tooltip: '取消收藏',
-                icon: Icon(Icons.star, size: 20, color: context.colors.accent),
+                icon: Icon(Icons.star, size: 18, color: context.colors.accent),
                 onPressed: () async {
                   try {
                     await ref.read(bookmarksProvider.notifier).toggle(slug);

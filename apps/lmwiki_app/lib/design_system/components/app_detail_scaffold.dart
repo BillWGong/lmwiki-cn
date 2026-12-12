@@ -15,6 +15,7 @@ class AppDetailScaffold extends StatelessWidget {
     this.onBack,
     this.close = false,
     this.fallbackLocation = '/home',
+    this.bottomBar,
   });
 
   final String title;
@@ -23,6 +24,9 @@ class AppDetailScaffold extends StatelessWidget {
   final VoidCallback? onBack;
   final bool close;
   final String fallbackLocation;
+
+  /// 固定在底部的操作区（如论坛的官方网页回复入口）。
+  final Widget? bottomBar;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +39,8 @@ class AppDetailScaffold extends StatelessWidget {
               title: title,
               close: close,
               actions: actions,
-              onBack: onBack ??
+              onBack:
+                  onBack ??
                   () => context.canPop()
                       ? context.pop()
                       : context.go(fallbackLocation),
@@ -44,6 +49,7 @@ class AppDetailScaffold extends StatelessWidget {
           ],
         ),
       ),
+      bottomNavigationBar: bottomBar,
     );
   }
 }

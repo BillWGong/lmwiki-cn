@@ -43,17 +43,29 @@ class _OfficialWebPageState extends State<OfficialWebPage> {
   bool _loading = true;
   String? _error;
   int _progress = 0;
+  Color? _backgroundColor;
 
   @override
   void initState() {
     super.initState();
+    // 控制器只在 initState 建一次：这里不能读取 Theme 等 InheritedWidget，
+    // 否则会触发「dependOnInheritedWidgetOfExactType before initState completed」。
     _controller = _createController();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 主题色只更新 WebView 背景，不重建控制器与页面状态。
+    final background = Theme.of(context).colorScheme.surface;
+    if (_backgroundColor == background) return;
+    _backgroundColor = background;
+    unawaited(_controller.setBackgroundColor(background));
   }
 
   WebViewController _createController() {
     final controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Theme.of(context).colorScheme.surface)
       ..setNavigationDelegate(
         NavigationDelegate(
           onProgress: (int progress) {

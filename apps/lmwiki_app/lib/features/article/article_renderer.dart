@@ -40,6 +40,7 @@ class ArticleBody extends StatelessWidget {
     this.media,
     this.embedPlayerBuilder,
     this.onUserTap,
+    this.topPadding = AppSpacing.xl,
   });
 
   final List<ContentBlock> blocks;
@@ -76,32 +77,38 @@ class ArticleBody extends StatelessWidget {
   /// 从脚注返回引用位置（P4-04）。
   final ValueChanged<int>? onFootnoteReturn;
 
+  /// 正文顶部留白。词条需要与头部拉开层级；帖子内可收紧。
+  final double topPadding;
+
   @override
   Widget build(BuildContext context) {
     return _UserTapScope(
       onTap: onUserTap,
       child: _FootnoteTapScope(
         onTap: onFootnoteTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            for (var index = 0; index < blocks.length; index++)
-              _BlockView(
-                block: blocks[index],
-                onInternalLink: onInternalLink,
-                onExternalLink: onExternalLink,
-                fontFamily: fontFamily,
-                scale: scale,
-                lineHeight: lineHeight,
-                anchorKey: headingKeys[index],
-                footnoteKeys: footnoteKeys,
-                footnoteRefCounts: footnoteRefCounts,
-                activeFootnote: activeFootnote,
-                onFootnoteReturn: onFootnoteReturn,
-                media: media,
-                embedPlayerBuilder: embedPlayerBuilder,
-              ),
-          ],
+        child: Padding(
+          padding: EdgeInsets.only(top: topPadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (var index = 0; index < blocks.length; index++)
+                _BlockView(
+                  block: blocks[index],
+                  onInternalLink: onInternalLink,
+                  onExternalLink: onExternalLink,
+                  fontFamily: fontFamily,
+                  scale: scale,
+                  lineHeight: lineHeight,
+                  anchorKey: headingKeys[index],
+                  footnoteKeys: footnoteKeys,
+                  footnoteRefCounts: footnoteRefCounts,
+                  activeFootnote: activeFootnote,
+                  onFootnoteReturn: onFootnoteReturn,
+                  media: media,
+                  embedPlayerBuilder: embedPlayerBuilder,
+                ),
+            ],
+          ),
         ),
       ),
     );

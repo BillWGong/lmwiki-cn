@@ -12,6 +12,7 @@ import '../../core/link_launcher.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/components/foundation.dart';
 import '../../navigation/routes.dart';
 import '../community/official_web_entry.dart';
 
@@ -27,87 +28,85 @@ class MePage extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                AppSpacing.md,
-                AppSpacing.page,
-                AppSpacing.sm,
-              ),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text('我的', style: context.text.title),
-                  ),
-                  IconButton(
-                    tooltip: '设置',
-                    icon: const Icon(Icons.tune, size: 21),
-                    onPressed: () => context.push(AppRoutes.settings),
-                  ),
-                ],
+            AppPageTitle(
+              '我的',
+              trailing: IconButton(
+                tooltip: '设置',
+                icon: const Icon(Icons.tune, size: 20),
+                onPressed: () => context.push(AppRoutes.settings),
               ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.page,
-                AppSpacing.sm,
+                0,
                 AppSpacing.page,
-                AppSpacing.lg,
+                AppSpacing.md,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Container(
-                        width: 48,
-                        height: 48,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: colors.surfaceAlt,
-                          shape: BoxShape.circle,
+              child: Container(
+                padding: const EdgeInsets.only(left: AppSpacing.md),
+                decoration: BoxDecoration(
+                  border: Border(
+                    left: BorderSide(color: colors.accent, width: 2),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Container(
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: colors.surfaceAlt,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.person_outline,
+                            size: 22,
+                            color: colors.inkSecondary,
+                          ),
                         ),
-                        child: Icon(
-                          Icons.person_outline,
-                          size: 24,
-                          color: colors.inkSecondary,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text('未登录', style: context.text.subheading),
-                            const SizedBox(height: AppSpacing.xxs),
-                            Text(
-                              '登录后可参与讨论与编辑',
-                              style: context.text.caption.copyWith(
-                                color: colors.inkSecondary,
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                '未登录',
+                                style: context.text.subheading.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: AppSpacing.xxs),
+                              Text(
+                                '登录后可参与讨论与编辑',
+                                style: context.text.micro.copyWith(
+                                  color: colors.inkSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  FilledButton(
-                    onPressed: () => openOfficialWeb(
-                      context,
-                      CommunityLinks.wikidotAccount(),
-                      title: 'Wikidot 账号',
+                      ],
                     ),
-                    child: const Text('登录 Wikidot'),
-                  ),
-                ],
+                    const SizedBox(height: AppSpacing.md),
+                    FilledButton(
+                      onPressed: () => openOfficialWeb(
+                        context,
+                        CommunityLinks.wikidotAccount(),
+                        title: 'Wikidot 账号',
+                      ),
+                      child: const Text('登录 Wikidot'),
+                    ),
+                  ],
+                ),
               ),
             ),
             const _GroupLabel('阅读'),
-            _MenuRow(
-              label: '收藏',
-              onTap: () => context.go(AppRoutes.bookmarks),
-            ),
+            _MenuRow(label: '收藏', onTap: () => context.go(AppRoutes.bookmarks)),
             _MenuRow(
               label: '阅读历史',
               onTap: () => context.go(AppRoutes.bookmarksTab('history')),
@@ -142,10 +141,8 @@ class MePage extends StatelessWidget {
             ),
             _MenuRow(
               label: '站规与联系站务',
-              onTap: () => openExternalLink(
-                context,
-                CommunityLinks.siteRules(),
-              ),
+              onTap: () =>
+                  openExternalLink(context, CommunityLinks.siteRules()),
             ),
             const _GroupLabel('关于'),
             _MenuRow(
@@ -195,16 +192,16 @@ class _GroupLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.page,
-        AppSpacing.xl,
+        18,
         AppSpacing.page,
         AppSpacing.xs,
       ),
       child: Text(
         label,
         style: context.text.micro.copyWith(
-          color: context.colors.inkTertiary,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.4,
+          color: context.colors.inkSecondary,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0.8,
         ),
       ),
     );
@@ -222,30 +219,40 @@ class _MenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSpacing.touchTarget),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.page,
-            vertical: AppSpacing.md,
-          ),
-          child: Row(
-            children: <Widget>[
-              Expanded(child: Text(label, style: context.text.bodySmall)),
-              if (value != null)
-                Text(
-                  value!,
-                  style: context.text.caption.copyWith(
-                    color: context.colors.inkTertiary,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: context.colors.line)),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 46),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.page,
+              vertical: AppSpacing.row,
+            ),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    label,
+                    style: context.text.caption.copyWith(fontSize: 13.5),
                   ),
                 ),
-              const SizedBox(width: AppSpacing.xs),
-              Icon(
-                Icons.chevron_right,
-                size: 18,
-                color: context.colors.inkTertiary,
-              ),
-            ],
+                if (value != null)
+                  Text(
+                    value!,
+                    style: context.text.micro.copyWith(
+                      color: context.colors.inkTertiary,
+                    ),
+                  ),
+                const SizedBox(width: AppSpacing.xs),
+                Icon(
+                  Icons.chevron_right,
+                  size: 15,
+                  color: context.colors.inkTertiary,
+                ),
+              ],
+            ),
           ),
         ),
       ),

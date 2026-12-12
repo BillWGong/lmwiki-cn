@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../app_colors.dart';
 import '../app_motion.dart';
-import '../app_spacing.dart';
 import '../app_typography.dart';
 
 class AppSegmentedTabs<T> extends StatelessWidget {
@@ -42,13 +41,14 @@ class AppSegmentedTabs<T> extends StatelessWidget {
                 child: InkWell(
                   onTap: () => onChanged(values[index]),
                   child: SizedBox(
-                    height: AppSpacing.touchTarget,
+                    height: 44,
                     child: Stack(
                       alignment: Alignment.center,
                       children: <Widget>[
                         AnimatedDefaultTextStyle(
                           duration: AppMotion.resolve(context, AppMotion.fast),
-                          style: context.text.bodySmall.copyWith(
+                          style: context.text.caption.copyWith(
+                            fontSize: 13,
                             color: values[index] == selected
                                 ? colors.ink
                                 : colors.inkSecondary,
@@ -61,9 +61,8 @@ class AppSegmentedTabs<T> extends StatelessWidget {
                         if (values[index] == selected)
                           Positioned(
                             bottom: 0,
-                            left: 22,
-                            right: 22,
                             child: Container(
+                              width: 28,
                               height: 2,
                               decoration: BoxDecoration(
                                 color: colors.accent,

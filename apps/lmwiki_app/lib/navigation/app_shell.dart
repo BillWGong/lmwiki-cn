@@ -17,31 +17,11 @@ class AppShell extends ConsumerWidget {
   final StatefulNavigationShell shell;
 
   static const List<AppNavDestination> destinations = <AppNavDestination>[
-    AppNavDestination(
-      label: '首页',
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home,
-    ),
-    AppNavDestination(
-      label: '探索',
-      icon: Icons.explore_outlined,
-      activeIcon: Icons.explore,
-    ),
-    AppNavDestination(
-      label: '社区',
-      icon: Icons.forum_outlined,
-      activeIcon: Icons.forum,
-    ),
-    AppNavDestination(
-      label: '收藏',
-      icon: Icons.bookmark_border,
-      activeIcon: Icons.bookmark,
-    ),
-    AppNavDestination(
-      label: '我的',
-      icon: Icons.person_outline,
-      activeIcon: Icons.person,
-    ),
+    AppNavDestination(label: '首页', icon: Icons.home_outlined),
+    AppNavDestination(label: '探索', icon: Icons.explore_outlined),
+    AppNavDestination(label: '社区', icon: Icons.forum_outlined),
+    AppNavDestination(label: '收藏', icon: Icons.bookmark_border),
+    AppNavDestination(label: '我的', icon: Icons.person_outline),
   ];
 
   @override

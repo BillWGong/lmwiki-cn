@@ -141,4 +141,55 @@ void main() {
     expect(find.text('最新发现'), findsNothing);
     expect(find.text('随机看看'), findsOneWidget);
   });
+
+  testWidgets('预算耗尽时继续展示持久化快照，且不显示无效重试', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final transport = _FixtureTransport(_homeHtml());
+    final environment = _environment(homeModules: true, transport: transport);
+    final services = await AppBootstrap.ensureStarted(environment);
+    final snapshot = const HomeAdapter().parse(
+      _homeHtml(),
+      baseUrl: Uri.parse('https://lostmedia.wikidot.com/'),
+      fetchedAt: DateTime.utc(2026, 12, 12, 4),
+    );
+    services.repository.saveHome(snapshot);
+    while (services.budget.remaining > 0) {
+      services.budget.consume();
+    }
+    await AppBootstrap.shutdown();
+
+    await _pump(tester, environment);
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('最新发现'), findsOneWidget);
+    expect(find.textContaining('今日请求已达上限'), findsOneWidget);
+    expect(find.text('重试'), findsNothing);
+    // 预算耗尽后不再向上游发请求。
+    expect(transport.requests, 0);
+  });
+
+  testWidgets('没有缓存且预算耗尽时给出本地内容入口，而不是整页错误', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final transport = _FixtureTransport(_homeHtml());
+    final environment = _environment(homeModules: true, transport: transport);
+    final services = await AppBootstrap.ensureStarted(environment);
+    while (services.budget.remaining > 0) {
+      services.budget.consume();
+    }
+    await AppBootstrap.shutdown();
+
+    await _pump(tester, environment);
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('今日请求已达上限'), findsOneWidget);
+    expect(find.text('重试'), findsNothing);
+    expect(find.text('查看已缓存词条'), findsOneWidget);
+    expect(transport.requests, 0);
+  });
 }

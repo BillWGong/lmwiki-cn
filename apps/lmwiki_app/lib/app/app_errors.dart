@@ -60,3 +60,10 @@ bool isOfflineError(Object error) {
   final unwrapped = unwrapError(error);
   return unwrapped is NetworkUnavailableError;
 }
+
+/// 是否为当日请求预算耗尽。
+///
+/// 预算耗尽不是网络故障：不应提供「重试」，也不应隐藏本地已有内容。
+bool isBudgetExhausted(Object error) {
+  return unwrapError(error) is BudgetExhaustedError;
+}

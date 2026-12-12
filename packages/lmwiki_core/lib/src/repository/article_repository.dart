@@ -18,6 +18,7 @@ import '../search/search_service.dart';
 import '../sync/sync_coordinator.dart';
 import '../upstream/forum_feed_adapter.dart';
 import '../upstream/home_adapter.dart';
+import '../upstream/home_snapshot_codec.dart';
 
 /// 词条视图。
 sealed class ArticleView {
@@ -149,6 +150,14 @@ abstract interface class LmWikiRepository {
   ///
   /// 单次请求；`offline` 时返回 null，不排队。受限词条在返回前被剔除（HO-5）。
   Future<HomeSnapshot?> fetchHome({bool offline = false});
+
+  /// 上次成功保存的首页快照；没有或已损坏时返回 null。
+  ///
+  /// 快照跨进程保留，用于预算耗尽或离线时继续浏览首页模块。
+  HomeSnapshot? cachedHome();
+
+  /// 保存首页快照。调用方必须先剔除受限词条。
+  void saveHome(HomeSnapshot snapshot);
 
   /// 从本地索引随机取一个可展示词条；不产生网络请求。
   ArticleIndexEntry? randomArticle();
@@ -328,6 +337,22 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
       fetchedAt: _clock.now().toUtc(),
     );
     return _filterRestricted(snapshot);
+  }
+
+  static const String _homeSnapshotKey = 'home_snapshot_v1';
+
+  @override
+  HomeSnapshot? cachedHome() {
+    final raw = _db.getSyncState(_homeSnapshotKey);
+    if (raw == null) return null;
+    final decoded = decodeHomeSnapshot(raw);
+    // 旧快照可能包含后来被分级为受限的词条，读取时按当前索引再过滤一次。
+    return decoded == null ? null : _filterRestricted(decoded);
+  }
+
+  @override
+  void saveHome(HomeSnapshot snapshot) {
+    _db.setSyncState(_homeSnapshotKey, encodeHomeSnapshot(snapshot));
   }
 
   /// 受限词条不得出现在首页任何模块（HO-5）。

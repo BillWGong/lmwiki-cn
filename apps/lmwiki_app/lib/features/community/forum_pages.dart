@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
 
+import '../../app/app_errors.dart';
 import '../../bootstrap/app_providers.dart';
 import '../../core/app_settings.dart';
 import '../../core/link_launcher.dart';
@@ -29,7 +30,10 @@ import 'widgets/user_mention.dart';
 
 /// 论坛板块列表（无页面外壳，供一级社区入口与独立路由复用）。
 class ForumHomeBody extends ConsumerWidget {
-  const ForumHomeBody({super.key, this.padding = const EdgeInsets.only(bottom: 24)});
+  const ForumHomeBody({
+    super.key,
+    this.padding = const EdgeInsets.only(bottom: 24),
+  });
 
   final EdgeInsets padding;
 
@@ -39,10 +43,16 @@ class ForumHomeBody extends ConsumerWidget {
     final offline = ref.watch(networkStatusProvider);
     return forum.when(
       loading: () => const SkeletonRows(rows: 4),
-      error: (Object error, StackTrace stackTrace) => ErrorInline(
-        error: error,
-        onRetry: () => ref.invalidate(forumIndexProvider),
-      ),
+      error: (Object error, StackTrace stackTrace) => isBudgetExhausted(error)
+          ? const EmptyState(
+              icon: Icons.hourglass_disabled_outlined,
+              title: '今日请求已达上限',
+              hint: '论坛内容需要联网，明天再试；已缓存的词条仍可阅读。',
+            )
+          : ErrorInline(
+              error: error,
+              onRetry: () => ref.invalidate(forumIndexProvider),
+            ),
       data: (ForumIndex index) => RefreshIndicator(
         onRefresh: () => ref.read(forumIndexProvider.notifier).refresh(),
         child: ListView(
@@ -63,9 +73,9 @@ class ForumHomeBody extends ConsumerWidget {
                   child: Text(
                     group.title,
                     style: context.text.micro.copyWith(
-                      color: context.colors.inkTertiary,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.4,
+                      color: context.colors.inkSecondary,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 0.8,
                     ),
                   ),
                 ),
@@ -147,7 +157,7 @@ class _CategoryRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.page,
-          vertical: AppSpacing.md,
+          vertical: AppSpacing.row,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -158,13 +168,13 @@ class _CategoryRow extends StatelessWidget {
                   child: Text(
                     category.title,
                     style: context.text.bodySmall.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
                 Icon(
                   Icons.chevron_right,
-                  size: 18,
+                  size: 16,
                   color: context.colors.inkTertiary,
                 ),
               ],
@@ -242,10 +252,16 @@ class ForumCategoryPageView extends ConsumerWidget {
       ],
       child: feed.when(
         loading: () => const SkeletonRows(rows: 4),
-        error: (Object error, StackTrace stackTrace) => ErrorInline(
-          error: error,
-          onRetry: () => ref.invalidate(forumCategoryProvider(args)),
-        ),
+        error: (Object error, StackTrace stackTrace) => isBudgetExhausted(error)
+            ? const EmptyState(
+                icon: Icons.hourglass_disabled_outlined,
+                title: '今日请求已达上限',
+                hint: '这个板块需要联网加载，明天再试。',
+              )
+            : ErrorInline(
+                error: error,
+                onRetry: () => ref.invalidate(forumCategoryProvider(args)),
+              ),
         data: (ForumCategoryPage data) => RefreshIndicator(
           onRefresh: () =>
               ref.read(forumCategoryProvider(args).notifier).refresh(),
@@ -257,9 +273,9 @@ class ForumCategoryPageView extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.page,
-                  AppSpacing.lg,
+                  14,
                   AppSpacing.page,
-                  AppSpacing.md,
+                  AppSpacing.sm,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -269,6 +285,7 @@ class ForumCategoryPageView extends ConsumerWidget {
                       style: context.text.title.copyWith(
                         fontSize: 22,
                         height: 1.35,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     if (data.category.description.isNotEmpty) ...<Widget>[
@@ -324,7 +341,7 @@ class _ThreadRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.page,
-          vertical: AppSpacing.md,
+          vertical: AppSpacing.row,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -340,7 +357,7 @@ class _ThreadRow extends StatelessWidget {
                   child: Text(
                     thread.displayTitle,
                     style: context.text.bodySmall.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -387,6 +404,37 @@ class _ThreadRow extends StatelessWidget {
   }
 }
 
+class _ThreadReplyBar extends StatelessWidget {
+  const _ThreadReplyBar({required this.sourceUrl});
+
+  final String sourceUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        decoration: BoxDecoration(
+          color: context.colors.paper,
+          border: Border(top: BorderSide(color: context.colors.line)),
+        ),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.sm,
+          AppSpacing.page,
+          AppSpacing.sm,
+        ),
+        child: OutlinedButton.icon(
+          onPressed: () =>
+              openOfficialWeb(context, Uri.parse(sourceUrl), title: '回复'),
+          icon: const Icon(Icons.open_in_new, size: 15),
+          label: const Text('在官方网页回复'),
+        ),
+      ),
+    );
+  }
+}
+
 /// 主题正文与全部帖子。
 class ForumThreadPageView extends ConsumerWidget {
   const ForumThreadPageView({super.key, required this.threadId});
@@ -405,6 +453,9 @@ class ForumThreadPageView extends ConsumerWidget {
 
     return AppDetailScaffold(
       title: '主题',
+      bottomBar: thread.value?.sourceUrl == null
+          ? null
+          : _ThreadReplyBar(sourceUrl: thread.value!.sourceUrl),
       actions: <Widget>[
         PopupMenuButton<String>(
           tooltip: '更多',
@@ -425,23 +476,25 @@ class ForumThreadPageView extends ConsumerWidget {
                 break;
             }
           },
-          itemBuilder: (BuildContext context) =>
-              const <PopupMenuEntry<String>>[
-                PopupMenuItem<String>(
-                  value: 'reply',
-                  child: Text('在官方网页回复'),
-                ),
-                PopupMenuItem<String>(value: 'rules', child: Text('站规')),
-                PopupMenuItem<String>(value: 'staff', child: Text('联系站务')),
-              ],
+          itemBuilder: (BuildContext context) => const <PopupMenuEntry<String>>[
+            PopupMenuItem<String>(value: 'reply', child: Text('在官方网页回复')),
+            PopupMenuItem<String>(value: 'rules', child: Text('站规')),
+            PopupMenuItem<String>(value: 'staff', child: Text('联系站务')),
+          ],
         ),
       ],
       child: thread.when(
         loading: () => const SkeletonRows(rows: 4),
-        error: (Object error, StackTrace stackTrace) => ErrorInline(
-          error: error,
-          onRetry: () => ref.invalidate(forumThreadProvider(threadId)),
-        ),
+        error: (Object error, StackTrace stackTrace) => isBudgetExhausted(error)
+            ? const EmptyState(
+                icon: Icons.hourglass_disabled_outlined,
+                title: '今日请求已达上限',
+                hint: '主题内容需要联网加载，明天再试。',
+              )
+            : ErrorInline(
+                error: error,
+                onRetry: () => ref.invalidate(forumThreadProvider(threadId)),
+              ),
         data: (ForumThread data) => RefreshIndicator(
           onRefresh: () =>
               ref.read(forumThreadProvider(threadId).notifier).refresh(),
@@ -459,26 +512,6 @@ class ForumThreadPageView extends ConsumerWidget {
                   fontFamily: fontFamily,
                   media: media,
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  AppSpacing.lg,
-                  AppSpacing.page,
-                  AppSpacing.xxl,
-                ),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    onPressed: () => openOfficialWeb(
-                      context,
-                      Uri.parse(data.sourceUrl),
-                      title: '回复',
-                    ),
-                    icon: const Icon(Icons.open_in_new, size: 16),
-                    label: const Text('在官方网页回复'),
-                  ),
-                ),
-              ),
             ],
           ),
         ),
@@ -513,9 +546,9 @@ class _ThreadHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.page,
-        AppSpacing.lg,
+        14,
         AppSpacing.page,
-        AppSpacing.md,
+        AppSpacing.sm,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,7 +573,11 @@ class _ThreadHeader extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Text(
             thread.title,
-            style: context.text.title.copyWith(fontSize: 22, height: 1.35),
+            style: context.text.title.copyWith(
+              fontSize: 22,
+              height: 1.35,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           if (thread.summary.isNotEmpty) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
@@ -596,77 +633,98 @@ class _PostView extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = post.post;
     final depth = post.depth.clamp(0, 5);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.page + depth * 12,
-        AppSpacing.md,
-        AppSpacing.page,
-        0,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
+    final showTitle =
+        data.title.trim().isNotEmpty &&
+        data.title.trim() != thread.title.trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Divider(height: 1, color: context.colors.line),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.page + depth * 12,
+            AppSpacing.row,
+            AppSpacing.page,
+            0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              if (data.author != null)
-                Expanded(
-                  child: UserMention(
-                    user: data.author!,
-                    avatarSize: 24,
-                    style: context.text.caption,
-                  ),
-                )
-              else
-                const Spacer(),
-              if (data.createdAt != null)
-                Text(
-                  _shortTime(data.createdAt!),
-                  style: context.text.micro.copyWith(
-                    color: context.colors.inkTertiary,
+              Row(
+                children: <Widget>[
+                  if (data.author != null)
+                    Expanded(
+                      child: UserMention(
+                        user: data.author!,
+                        avatarSize: 20,
+                        style: context.text.caption,
+                      ),
+                    )
+                  else
+                    const Spacer(),
+                  if (data.createdAt != null)
+                    Text(
+                      _shortTime(data.createdAt!),
+                      style: context.text.micro.copyWith(
+                        color: context.colors.inkTertiary,
+                      ),
+                    ),
+                ],
+              ),
+              if (post.depth > 5)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                  child: Text(
+                    '层级过深，已按同一层展示。',
+                    style: context.text.micro.copyWith(
+                      color: context.colors.inkTertiary,
+                    ),
                   ),
                 ),
+              if (showTitle) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  data.title.trim(),
+                  style: context.text.bodySmall.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.xs),
+              ArticleBody(
+                blocks: data.blocks,
+                fontFamily: fontFamily,
+                scale: settings.readingScale.factor,
+                lineHeight: settings.readingLineHeight.factor,
+                media: media,
+                topPadding: AppSpacing.xs,
+                onInternalLink: (String target) =>
+                    openSitePath(context, target),
+                onExternalLink: (Uri uri) => openExternalLink(context, uri),
+                onUserTap: (UserInline user) => context.push(
+                  AppRoutes.user(
+                    name: user.name,
+                    profileUrl: user.profileUrl,
+                    avatarUrl: user.avatarUrl,
+                  ),
+                ),
+              ),
+              if (data.editedNote != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Text(
+                    data.editedNote!,
+                    style: context.text.micro.copyWith(
+                      color: context.colors.inkTertiary,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: AppSpacing.md),
             ],
           ),
-          if (post.depth > 5)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.xxs),
-              child: Text(
-                '层级过深，已按同一层展示。',
-                style: context.text.micro.copyWith(
-                  color: context.colors.inkTertiary,
-                ),
-              ),
-            ),
-          const SizedBox(height: AppSpacing.sm),
-          ArticleBody(
-            blocks: data.blocks,
-            fontFamily: fontFamily,
-            scale: settings.readingScale.factor,
-            lineHeight: settings.readingLineHeight.factor,
-            media: media,
-            onInternalLink: (String target) => openSitePath(context, target),
-            onExternalLink: (Uri uri) => openExternalLink(context, uri),
-            onUserTap: (UserInline user) => context.push(
-              AppRoutes.user(
-                name: user.name,
-                profileUrl: user.profileUrl,
-                avatarUrl: user.avatarUrl,
-              ),
-            ),
-          ),
-          if (data.editedNote != null)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.xs),
-              child: Text(
-                data.editedNote!,
-                style: context.text.micro.copyWith(
-                  color: context.colors.inkTertiary,
-                ),
-              ),
-            ),
-          const SizedBox(height: AppSpacing.md),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

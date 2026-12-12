@@ -68,7 +68,7 @@ class ArticleRow extends StatelessWidget {
                 minHeight: AppSpacing.listRowMin,
               ),
               padding: const EdgeInsets.symmetric(
-                vertical: AppSpacing.md,
+                vertical: AppSpacing.row,
                 horizontal: AppSpacing.page,
               ),
               child: Row(
@@ -81,7 +81,7 @@ class ArticleRow extends StatelessWidget {
                         Text(
                           title,
                           style: context.text.bodySmall.copyWith(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: context.colors.ink,
                           ),
                         ),
@@ -96,7 +96,7 @@ class ArticleRow extends StatelessWidget {
                             style: context.text.caption.copyWith(
                               color: context.colors.inkSecondary,
                             ),
-                            maxLines: 3,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],

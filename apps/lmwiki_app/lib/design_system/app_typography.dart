@@ -96,21 +96,21 @@ class AppTypography extends ThemeExtension<AppTypography> {
       );
     }
 
-    final serifBody = style(17, 30, family: AppFontFamilies.serif);
-    final sansBody = style(17, 29, family: AppFontFamilies.ui);
+    final serifBody = style(16, 29, family: AppFontFamilies.serif);
+    final sansBody = style(16, 28, family: AppFontFamilies.ui);
     return AppTypography(
       // 词条标题保留编辑式衬线；仍可随阅读偏好切换为黑体。
       display: style(
-        26,
-        37,
-        weight: FontWeight.w700,
+        25,
+        35,
+        weight: FontWeight.w600,
         family: AppFontFamilies.serif,
         letterSpacing: -0.2,
       ),
-      title: style(24, 33, weight: FontWeight.w700, family: AppFontFamilies.ui),
+      title: style(26, 34, weight: FontWeight.w600, family: AppFontFamilies.ui),
       heading: style(
         19,
-        28,
+        27,
         weight: FontWeight.w600,
         family: AppFontFamilies.ui,
       ),
@@ -122,10 +122,10 @@ class AppTypography extends ThemeExtension<AppTypography> {
       ),
       body: serifBody,
       bodySerif: sansBody,
-      bodySmall: style(15, 24, family: AppFontFamilies.ui),
-      caption: style(13.5, 21, family: AppFontFamilies.ui),
-      micro: style(12, 18, family: AppFontFamilies.ui, letterSpacing: 0.05),
-      mono: style(12.5, 19, family: AppFontFamilies.mono),
+      bodySmall: style(14.5, 22, family: AppFontFamilies.ui),
+      caption: style(12.5, 19, family: AppFontFamilies.ui),
+      micro: style(11.5, 17, family: AppFontFamilies.ui, letterSpacing: 0.05),
+      mono: style(11, 17, family: AppFontFamilies.mono),
     );
   }
 

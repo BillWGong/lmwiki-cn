@@ -63,17 +63,15 @@ abstract final class AppTheme {
       overlayColor: WidgetStatePropertyAll<Color>(
         colors.paper.withValues(alpha: 0.12),
       ),
-      minimumSize: const WidgetStatePropertyAll<Size>(
-        Size(0, AppSpacing.touchTarget),
-      ),
+      minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 40)),
       padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-        EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        EdgeInsets.symmetric(horizontal: 14),
       ),
       shape: const WidgetStatePropertyAll<OutlinedBorder>(
         RoundedRectangleBorder(borderRadius: AppRadius.borderM),
       ),
       textStyle: WidgetStatePropertyAll<TextStyle>(
-        base.bodySmall.copyWith(fontWeight: FontWeight.w600),
+        base.caption.copyWith(fontWeight: FontWeight.w500),
       ),
       elevation: const WidgetStatePropertyAll<double>(0),
       tapTargetSize: MaterialTapTargetSize.padded,
@@ -83,20 +81,16 @@ abstract final class AppTheme {
       backgroundColor: WidgetStatePropertyAll<Color>(Colors.transparent),
       foregroundColor: WidgetStatePropertyAll<Color>(colors.ink),
       overlayColor: WidgetStatePropertyAll<Color>(colors.accentSoft),
-      minimumSize: const WidgetStatePropertyAll<Size>(
-        Size(0, AppSpacing.touchTarget),
-      ),
+      minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 40)),
       padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-        EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        EdgeInsets.symmetric(horizontal: 14),
       ),
-      side: WidgetStatePropertyAll<BorderSide>(
-        BorderSide(color: colors.line),
-      ),
+      side: WidgetStatePropertyAll<BorderSide>(BorderSide(color: colors.line)),
       shape: const WidgetStatePropertyAll<OutlinedBorder>(
         RoundedRectangleBorder(borderRadius: AppRadius.borderM),
       ),
       textStyle: WidgetStatePropertyAll<TextStyle>(
-        base.bodySmall.copyWith(fontWeight: FontWeight.w600),
+        base.caption.copyWith(fontWeight: FontWeight.w500),
       ),
       tapTargetSize: MaterialTapTargetSize.padded,
     );
@@ -137,14 +131,12 @@ abstract final class AppTheme {
         style: ButtonStyle(
           foregroundColor: WidgetStatePropertyAll<Color>(colors.accent),
           overlayColor: WidgetStatePropertyAll<Color>(colors.accentSoft),
-          minimumSize: const WidgetStatePropertyAll<Size>(
-            Size(0, AppSpacing.touchTarget),
-          ),
+          minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 40)),
           padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
             EdgeInsets.symmetric(horizontal: AppSpacing.sm),
           ),
           textStyle: WidgetStatePropertyAll<TextStyle>(
-            base.bodySmall.copyWith(fontWeight: FontWeight.w600),
+            base.caption.copyWith(fontWeight: FontWeight.w500),
           ),
           tapTargetSize: MaterialTapTargetSize.padded,
         ),
@@ -156,7 +148,7 @@ abstract final class AppTheme {
           minimumSize: const WidgetStatePropertyAll<Size>(
             Size(AppSpacing.touchTarget, AppSpacing.touchTarget),
           ),
-          iconSize: const WidgetStatePropertyAll<double>(22),
+          iconSize: const WidgetStatePropertyAll<double>(20),
         ),
       ),
       dividerTheme: DividerThemeData(
@@ -181,9 +173,7 @@ abstract final class AppTheme {
       listTileTheme: ListTileThemeData(
         iconColor: colors.inkSecondary,
         textColor: colors.ink,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.page,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
         minVerticalPadding: AppSpacing.md,
         minLeadingWidth: 0,
       ),

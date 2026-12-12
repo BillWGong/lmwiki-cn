@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
 
+import '../../app/app_errors.dart';
 import '../../bootstrap/app_providers.dart';
 import '../../core/sync_status.dart';
 import '../../design_system/app_colors.dart';
@@ -49,10 +50,15 @@ class HomePage extends ConsumerWidget {
             data: (SyncStatus status) => RefreshIndicator(
               color: context.colors.accent,
               onRefresh: () async {
-                await ref
-                    .read(syncStatusProvider.notifier)
-                    .syncNow(incremental: true);
-                await ref.read(homeFeedProvider.notifier).refresh();
+                final refreshed = await ref
+                    .read(homeFeedProvider.notifier)
+                    .refresh();
+                if (refreshed || !context.mounted) return;
+                if (ref.read(homeFeedOriginProvider) == HomeFeedOrigin.budget) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('今日请求已达上限，已保留当前内容。')),
+                  );
+                }
               },
               child: ListView(
                 key: const PageStorageKey<String>('home'),
@@ -95,7 +101,7 @@ class _HomeHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.page,
-        AppSpacing.sm,
+        6,
         AppSpacing.page,
         0,
       ),
@@ -105,40 +111,44 @@ class _HomeHeader extends StatelessWidget {
           Row(
             children: <Widget>[
               Container(
-                width: 26,
-                height: 26,
+                width: 24,
+                height: 24,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   border: Border.all(color: colors.ink),
                 ),
                 child: Text(
                   'LM',
-                  style: context.text.micro.copyWith(
-                    fontFamily: 'monospace',
-                    fontWeight: FontWeight.w600,
+                  style: context.text.mono.copyWith(
                     fontSize: 9,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                'LMWiki CN',
-                style: context.text.subheading.copyWith(
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.2,
+              const SizedBox(width: 9),
+              Flexible(
+                child: Text(
+                  'LMWiki CN',
+                  style: context.text.bodySmall.copyWith(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xs),
           Padding(
-            padding: const EdgeInsets.only(left: 34),
+            padding: const EdgeInsets.only(left: 33, top: 7),
             child: Text(
               '失传媒体中文维基 · 非官方客户端',
-              style: context.text.micro.copyWith(color: colors.inkTertiary),
+              style: context.text.micro.copyWith(
+                fontSize: 11,
+                color: colors.inkTertiary,
+              ),
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: 14),
           Semantics(
             button: true,
             label: '搜索词条、标签或正文',
@@ -147,10 +157,8 @@ class _HomeHeader extends StatelessWidget {
               onTap: onSearch,
               borderRadius: AppRadius.borderM,
               child: Container(
-                height: 46,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                ),
+                height: 42,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
                   color: colors.surface,
                   border: Border.all(color: colors.line),
@@ -158,25 +166,27 @@ class _HomeHeader extends StatelessWidget {
                 ),
                 child: Row(
                   children: <Widget>[
-                    Icon(
-                      Icons.search,
-                      size: 20,
-                      color: colors.inkTertiary,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
+                    Icon(Icons.search, size: 17, color: colors.inkTertiary),
+                    const SizedBox(width: 9),
                     Expanded(
                       child: Text(
                         '搜索词条、标签或别名',
-                        style: context.text.bodySmall.copyWith(
+                        style: context.text.caption.copyWith(
                           color: colors.inkTertiary,
                         ),
                       ),
                     ),
+                    Container(
+                      height: 16,
+                      width: 1,
+                      color: colors.line,
+                      margin: const EdgeInsets.only(right: 10),
+                    ),
                     Text(
                       '搜索',
-                      style: context.text.caption.copyWith(
+                      style: context.text.mono.copyWith(
+                        fontSize: 10.5,
                         color: colors.accent,
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -240,6 +250,9 @@ class _SyncHint extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (status.error != null) {
+      if (isBudgetExhausted(status.error!)) {
+        return const _BudgetLine();
+      }
       return ErrorInline(
         error: status.error!,
         padding: const EdgeInsets.fromLTRB(
@@ -259,7 +272,9 @@ class _SyncHint extends ConsumerWidget {
           AppSpacing.page,
           0,
         ),
-        child: _FirstRun(onStart: () => ref.read(syncStatusProvider.notifier).syncNow()),
+        child: _FirstRun(
+          onStart: () => ref.read(syncStatusProvider.notifier).syncNow(),
+        ),
       );
     }
     if (status.busy) {
@@ -326,40 +341,143 @@ class _HomeFeedSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final feed = ref.watch(homeFeedProvider);
+    final origin = ref.watch(homeFeedOriginProvider);
     return feed.when(
       loading: () => const Padding(
         padding: EdgeInsets.only(top: AppSpacing.lg),
         child: SkeletonRows(rows: 3),
       ),
-      error: (Object error, StackTrace stackTrace) => ErrorInline(
-        error: error,
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.page,
-          AppSpacing.lg,
-          AppSpacing.page,
-          0,
-        ),
-        onRetry: () => ref.invalidate(homeFeedProvider),
-      ),
+      error: (Object error, StackTrace stackTrace) => isBudgetExhausted(error)
+          ? const _FeedUnavailable(origin: HomeFeedOrigin.budget)
+          : ErrorInline(
+              error: error,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.lg,
+                AppSpacing.page,
+                0,
+              ),
+              onRetry: () => ref.invalidate(homeFeedProvider),
+            ),
       data: (HomeSnapshot? snapshot) => snapshot == null
-          ? const _FeedUnavailable()
-          : _HomeModules(snapshot: snapshot),
+          ? _FeedUnavailable(origin: origin)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (origin == HomeFeedOrigin.budget ||
+                    origin == HomeFeedOrigin.offline ||
+                    origin == HomeFeedOrigin.stale)
+                  _FeedOriginNotice(
+                    origin: origin,
+                    fetchedAt: snapshot.fetchedAt,
+                  ),
+                _HomeModules(snapshot: snapshot),
+              ],
+            ),
+    );
+  }
+}
+
+class _BudgetLine extends StatelessWidget {
+  const _BudgetLine();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.md,
+        AppSpacing.page,
+        0,
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(
+            Icons.hourglass_disabled_outlined,
+            size: 14,
+            color: context.colors.inkTertiary,
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              '今日请求已达上限，同步与站点动态将在明天恢复。',
+              style: context.text.micro.copyWith(
+                color: context.colors.inkSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeedOriginNotice extends StatelessWidget {
+  const _FeedOriginNotice({required this.origin, required this.fetchedAt});
+
+  final HomeFeedOrigin origin;
+  final DateTime fetchedAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = switch (origin) {
+      HomeFeedOrigin.budget => '今日请求已达上限，显示上次保存的站点动态。',
+      HomeFeedOrigin.offline => '当前离线，显示上次保存的站点动态。',
+      HomeFeedOrigin.stale => '站点暂时无法访问，显示上次保存的站点动态。',
+      _ => '',
+    };
+    if (text.isEmpty) return const SizedBox.shrink();
+    final local = fetchedAt.toLocal();
+    final time =
+        '${local.month}月${local.day}日 ${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.md,
+        AppSpacing.page,
+        0,
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(
+            origin == HomeFeedOrigin.budget
+                ? Icons.hourglass_disabled_outlined
+                : Icons.history,
+            size: 14,
+            color: context.colors.inkTertiary,
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              '$text 上次更新 $time',
+              style: context.text.micro.copyWith(
+                color: context.colors.inkSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _FeedUnavailable extends StatelessWidget {
-  const _FeedUnavailable();
+  const _FeedUnavailable({required this.origin});
+
+  final HomeFeedOrigin origin;
 
   @override
   Widget build(BuildContext context) {
+    final budget = origin == HomeFeedOrigin.budget;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         EmptyState(
-          icon: Icons.cloud_off,
-          title: '暂时没有可显示的站点动态',
-          hint: '联网后下拉刷新即可。',
+          icon: budget
+              ? Icons.hourglass_disabled_outlined
+              : Icons.cloud_off_outlined,
+          title: budget ? '今日请求已达上限' : '暂时没有可显示的站点动态',
+          hint: budget ? '词条搜索、收藏与已缓存正文不受影响；站点动态明天恢复。' : '联网后下拉刷新即可。',
           actionLabel: '查看已缓存词条',
           onAction: () => context.go(AppRoutes.bookmarksTab('cached')),
         ),
@@ -398,21 +516,44 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
         if (snapshot.found.isNotEmpty) ...<Widget>[
           const SizedBox(height: AppSpacing.lg),
           _LeadStory(entry: snapshot.found.first),
-          for (final entry in snapshot.found.skip(1).take(2))
+          for (final entry in snapshot.found.skip(1).take(1))
             _FoundLine(entry: entry),
           if (snapshot.found.length > 1)
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.page,
-                AppSpacing.xxs,
+                0,
                 AppSpacing.page,
                 0,
               ),
               child: Align(
-                alignment: Alignment.centerLeft,
+                alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () => _openActivity('found'),
-                  child: Text('更多发现 ${snapshot.found.length - 1}'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: context.colors.accent,
+                    textStyle: context.text.micro.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: AppSpacing.xs,
+                    ),
+                    minimumSize: const Size(0, 30),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text('全部发现 ${snapshot.found.length}'),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.chevron_right,
+                        size: 14,
+                        color: context.colors.accent,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -517,9 +658,9 @@ class _LeadStory extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.page,
-            AppSpacing.md,
+            14,
             AppSpacing.page,
-            AppSpacing.md,
+            16,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -534,30 +675,38 @@ class _LeadStory extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.xs),
+                  const SizedBox(width: 7),
                   Text(
                     '最新发现',
-                    style: context.text.micro.copyWith(
+                    style: context.text.mono.copyWith(
+                      fontSize: 10.5,
                       color: colors.accent,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.4,
+                      letterSpacing: 0.8,
                     ),
                   ),
                   if (entry.dateLabel != null) ...<Widget>[
                     const SizedBox(width: AppSpacing.sm),
                     Text(
                       entry.dateLabel!,
-                      style: context.text.micro.copyWith(
+                      style: context.text.mono.copyWith(
+                        fontSize: 10.5,
                         color: colors.inkTertiary,
                       ),
                     ),
                   ],
                 ],
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(entry.title, style: context.text.title),
+              const SizedBox(height: 9),
+              Text(
+                entry.title,
+                style: context.text.title.copyWith(
+                  fontSize: 22,
+                  height: 31 / 22,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               if (meta.isNotEmpty) ...<Widget>[
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: 6),
                 Text(
                   meta,
                   style: context.text.caption.copyWith(
@@ -565,18 +714,18 @@ class _LeadStory extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: 10),
               Row(
                 children: <Widget>[
                   Text(
                     '阅读词条',
                     style: context.text.caption.copyWith(
                       color: colors.accent,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.xxs),
-                  Icon(Icons.arrow_forward, size: 15, color: colors.accent),
+                  const SizedBox(width: 3),
+                  Icon(Icons.arrow_forward, size: 14, color: colors.accent),
                 ],
               ),
             ],
@@ -645,7 +794,7 @@ class _CreatedRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.page,
-          vertical: AppSpacing.md,
+          vertical: AppSpacing.row,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -662,7 +811,7 @@ class _CreatedRow extends StatelessWidget {
             Text(
               entry.title,
               style: context.text.bodySmall.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
@@ -716,7 +865,7 @@ class _EditRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.page,
-          vertical: AppSpacing.md,
+          vertical: AppSpacing.row,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -729,7 +878,7 @@ class _EditRow extends StatelessWidget {
                 avatarUrl: editor.avatarUrl,
                 source: 'home_recent_edits',
               ),
-              size: 24,
+              size: 22,
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
@@ -739,7 +888,7 @@ class _EditRow extends StatelessWidget {
                   Text(
                     entry.title,
                     style: context.text.bodySmall.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xxs),
@@ -781,7 +930,7 @@ class _NoticeRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.page,
-          vertical: AppSpacing.md,
+          vertical: AppSpacing.row,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -798,12 +947,14 @@ class _NoticeRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ],
-            if (notice.author != null || notice.publishedAt != null) ...<Widget>[
+            if (notice.author != null ||
+                notice.publishedAt != null) ...<Widget>[
               const SizedBox(height: AppSpacing.xxs),
               Text(
                 <String>[
                   if (notice.author != null) '由 ${notice.author} 发布',
-                  if (notice.publishedAt != null) _formatDay(notice.publishedAt!),
+                  if (notice.publishedAt != null)
+                    _formatDay(notice.publishedAt!),
                 ].join(' · '),
                 style: context.text.micro.copyWith(
                   color: context.colors.inkTertiary,

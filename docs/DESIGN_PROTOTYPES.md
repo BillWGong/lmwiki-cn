@@ -4,6 +4,8 @@
 > 入口：`prototypes/index.html`。
 > 评审结论：以 Direction C 为基础深化，**Direction C+ 已于 2026-12-12 批准为正式设计基线**，
 > 并在 P5.1-07 完成正式 Flutter 展示层迁移（ADR 0022）。原型入口保留为设计参考。
+> 2026-12-12 真机退回后按 C+ 完成设计还原修订，同尺寸并排对照见
+> `docs/screenshots/phase5_1_ui/fidelity_01_home.png` … `fidelity_08_me.png`。
 
 ## 1. 预览方式
 

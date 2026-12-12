@@ -303,5 +303,5 @@ P5-06 → P6-07；P5-10 → P6-07
 | P5.1-04 | 本地编辑器（手动源码、草稿、恢复、差异、安全预览） | P1 | — | 本地测试；无发布按钮；服务端能力仍 blocked | code_done |
 | P5.1-05 | 展示层技术路线评估（Flutter / Web-first / Hybrid） | P0 | P5.1-06 | `UI_TECH_EVALUATION.md` + 推荐 | done |
 | P5.1-06 | 三套可运行高保真原型（7 屏、明暗、长标题、状态） | P0 | P5.1-05 | 负责人选定 C+，见 `DESIGN_PROTOTYPES.md` | done |
-| P5.1-07 | Direction C+ 正式展示层迁移（全部页面、明暗、组件库） | P0 | P5.1-06 | `flutter analyze` 0 issue；app/core 全量测试；412×915 正式截图；Phase 4/5 回归 | code_done（真机人工验收待 P5.1-08） |
+| P5.1-07 | Direction C+ 正式展示层迁移（全部页面、明暗、组件库） | P0 | P5.1-06 | `flutter analyze` 0 issue；app/core 全量测试；412×915 正式截图；Phase 4/5 回归；真机退回修复（P0 官方容器生命周期、P1 预算降级与设计还原） | 修复完成，待真机复验（P5.1-08） |
 | P5.1-08 | 真机验证官方容器、账号会话与修复项 | P0 | P5.1-03/04/07 | Android 人工验收 | pending |
