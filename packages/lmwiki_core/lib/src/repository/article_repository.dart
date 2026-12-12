@@ -16,6 +16,7 @@ import '../network/request_budget.dart';
 import '../network/request_scheduler.dart';
 import '../search/search_service.dart';
 import '../sync/sync_coordinator.dart';
+import '../upstream/forum_feed_adapter.dart';
 import '../upstream/home_adapter.dart';
 
 /// 词条视图。
@@ -128,6 +129,12 @@ abstract interface class LmWikiRepository {
 
   /// 从本地索引随机取一个可展示词条；不产生网络请求。
   ArticleIndexEntry? randomArticle();
+
+  /// 已缓存正文的词条（P4-05「已缓存」）。
+  List<ArticleIndexEntry> listCached({int limit = 100});
+
+  /// 论坛动态（`/feed/forum/posts.xml`）；`offline` 时返回 null。
+  Future<ForumFeedSnapshot?> fetchForumFeed({bool offline = false});
 
   /// 按容量上限淘汰最久未抓取的正文缓存；收藏词豁免。返回删除条数。
   int evictCache({int maxDocuments = 200});
@@ -324,6 +331,27 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
 
   @override
   ArticleIndexEntry? randomArticle() => _db.randomNormalIndexEntry();
+
+  @override
+  List<ArticleIndexEntry> listCached({int limit = 100}) =>
+      _db.listCachedIndex(limit: limit);
+
+  @override
+  Future<ForumFeedSnapshot?> fetchForumFeed({bool offline = false}) async {
+    if (offline) return null;
+    final uri = Uri.parse('https://lostmedia.wikidot.com/feed/forum/posts.xml');
+    final response = await _scheduler.fetch(
+      HttpRequestSpec(url: uri, kind: ResourceKind.other),
+    );
+    if (response.statusCode != 200) {
+      throw HttpStatusError(response.statusCode, uri: uri);
+    }
+    return ForumFeedAdapter().parse(
+      _decode(response.bodyBytes),
+      baseUrl: uri,
+      fetchedAt: _clock.now().toUtc(),
+    );
+  }
 
   @override
   int evictCache({int maxDocuments = 200}) =>

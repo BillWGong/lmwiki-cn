@@ -61,7 +61,8 @@ void main() {
     }
 
     await tapNav(tester, '动态');
-    expect(find.text('动态栏目还未上线'), findsOneWidget);
+    expect(find.text('最近创建'), findsOneWidget);
+    expect(find.text('论坛动态'), findsOneWidget);
 
     await tapNav(tester, '探索');
     expect(find.text('搜索全部词条'), findsOneWidget);

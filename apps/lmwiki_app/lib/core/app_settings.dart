@@ -60,12 +60,34 @@ enum ReadingScale {
   }
 }
 
+/// 正文行距档位（P4-10）。
+enum ReadingLineHeight {
+  compact('compact', '紧凑', 1.45),
+  standard('standard', '标准', 1.7),
+  loose('loose', '宽松', 2.0);
+
+  const ReadingLineHeight(this.wire, this.label, this.factor);
+
+  final String wire;
+  final String label;
+  final double factor;
+
+  static ReadingLineHeight fromWire(String? value) {
+    for (final height in values) {
+      if (height.wire == value) return height;
+    }
+    return ReadingLineHeight.standard;
+  }
+}
+
 final class AppSettings {
   const AppSettings({
     this.theme = ThemePreference.system,
     this.readingFont = ReadingFont.serif,
     this.readingScale = ReadingScale.standard,
+    this.readingLineHeight = ReadingLineHeight.standard,
     this.cacheLimit = 200,
+    this.subscribedTags = const <String>[],
   });
 
   static const AppSettings defaults = AppSettings();
@@ -73,21 +95,29 @@ final class AppSettings {
   final ThemePreference theme;
   final ReadingFont readingFont;
   final ReadingScale readingScale;
+  final ReadingLineHeight readingLineHeight;
 
   /// 正文缓存条数上限，收藏词豁免。
   final int cacheLimit;
+
+  /// 标签订阅（P4-13）：仅影响动态页筛选，不做推送。
+  final List<String> subscribedTags;
 
   AppSettings copyWith({
     ThemePreference? theme,
     ReadingFont? readingFont,
     ReadingScale? readingScale,
+    ReadingLineHeight? readingLineHeight,
     int? cacheLimit,
+    List<String>? subscribedTags,
   }) {
     return AppSettings(
       theme: theme ?? this.theme,
       readingFont: readingFont ?? this.readingFont,
       readingScale: readingScale ?? this.readingScale,
+      readingLineHeight: readingLineHeight ?? this.readingLineHeight,
       cacheLimit: cacheLimit ?? this.cacheLimit,
+      subscribedTags: subscribedTags ?? this.subscribedTags,
     );
   }
 
@@ -96,7 +126,9 @@ final class AppSettings {
     'theme': theme.wire,
     'readingFont': readingFont.wire,
     'readingScale': readingScale.wire,
+    'readingLineHeight': readingLineHeight.wire,
     'cacheLimit': cacheLimit,
+    'subscribedTags': subscribedTags,
   };
 
   /// 容错解析：字段缺失或越界时退回默认值，不因一个坏字段丢弃全部设置。
@@ -105,11 +137,24 @@ final class AppSettings {
     final limit = rawLimit is int && rawLimit >= 20 && rawLimit <= 2000
         ? rawLimit
         : defaults.cacheLimit;
+    final rawTags = json['subscribedTags'];
+    final tags = rawTags is List
+        ? rawTags
+              .whereType<String>()
+              .map((String tag) => tag.trim())
+              .where((String tag) => tag.isNotEmpty && tag.length <= 40)
+              .take(50)
+              .toList(growable: false)
+        : const <String>[];
     return AppSettings(
       theme: ThemePreference.fromWire(json['theme'] as String?),
       readingFont: ReadingFont.fromWire(json['readingFont'] as String?),
       readingScale: ReadingScale.fromWire(json['readingScale'] as String?),
+      readingLineHeight: ReadingLineHeight.fromWire(
+        json['readingLineHeight'] as String?,
+      ),
       cacheLimit: limit,
+      subscribedTags: tags,
     );
   }
 }

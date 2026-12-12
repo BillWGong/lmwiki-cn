@@ -11,6 +11,7 @@ import '../features/bookmarks/bookmarks_page.dart';
 import '../features/explore/explore_page.dart';
 import '../features/home/home_page.dart';
 import '../features/settings/about_page.dart';
+import '../features/settings/diagnostics_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/settings/storage_page.dart';
 import 'app_shell.dart';
@@ -103,6 +104,11 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
                     path: 'storage',
                     builder: (BuildContext context, GoRouterState state) =>
                         const StoragePage(),
+                  ),
+                  GoRoute(
+                    path: 'diagnostics',
+                    builder: (BuildContext context, GoRouterState state) =>
+                        const DiagnosticsPage(),
                   ),
                 ],
               ),

@@ -94,8 +94,14 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setReadingScale(ReadingScale scale) =>
       _update((AppSettings s) => s.copyWith(readingScale: scale));
 
+  Future<void> setReadingLineHeight(ReadingLineHeight height) =>
+      _update((AppSettings s) => s.copyWith(readingLineHeight: height));
+
   Future<void> setCacheLimit(int limit) =>
       _update((AppSettings s) => s.copyWith(cacheLimit: limit));
+
+  Future<void> setSubscribedTags(List<String> tags) =>
+      _update((AppSettings s) => s.copyWith(subscribedTags: tags));
 
   Future<void> _update(AppSettings Function(AppSettings) transform) async {
     final current = state.value ?? AppSettings.defaults;

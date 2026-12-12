@@ -156,16 +156,16 @@ void main() {
     );
   });
 
-  test('预算按逻辑请求计费，重试不重复扣减', () async {
+  test('预算按实际网络请求计费，重试同样扣减', () async {
     final transport =
         FakeTransport((HttpRequestSpec spec, int index) async => response(500));
-    final scheduler = schedulerFor(transport, limit: 1, retries: 2);
+    final scheduler = schedulerFor(transport, limit: 2, retries: 2);
     await expectLater(
-        scheduler.fetch(spec('/fail')), throwsA(isA<HttpStatusError>()));
-    expect(transport.requests.length, 3, reason: '首次 + 2 次重试共享 1 次预算');
-    expect(db.budgetUsed(RequestBudget.formatDay(clock.now())), 1);
-    await expectLater(scheduler.fetch(spec('/again')),
-        throwsA(isA<BudgetExhaustedError>()));
+        scheduler.fetch(spec('/fail')), throwsA(isA<BudgetExhaustedError>()));
+    expect(transport.requests.length, 2, reason: '预算 2 只能用 2 次尝试');
+    expect(db.budgetUsed(RequestBudget.formatDay(clock.now())), 2);
+    expect(scheduler.logicalRequests, 1);
+    expect(scheduler.attempts, 2);
   });
 
   test('429 遵守 Retry-After 并重试', () async {
@@ -181,7 +181,7 @@ void main() {
     expect(transport.requests.length, 2);
     final gap = transport.requests[1].at.difference(transport.requests[0].at);
     expect(gap, greaterThanOrEqualTo(const Duration(seconds: 3)));
-    expect(db.budgetUsed(RequestBudget.formatDay(clock.now())), 1);
+    expect(db.budgetUsed(RequestBudget.formatDay(clock.now())), 2);
   });
 
   test('5xx 重试后成功', () async {
@@ -233,7 +233,7 @@ void main() {
     expect(transport.requests.length, 2);
   });
 
-  test('明确断网不重试，且只消耗一次预算', () async {
+  test('明确断网不重试，只发出一次网络请求', () async {
     final transport = FakeTransport((HttpRequestSpec spec, int index) async {
       throw const NetworkUnavailableError(message: 'offline');
     });
@@ -241,6 +241,8 @@ void main() {
     await expectLater(scheduler.fetch(spec('/offline')),
         throwsA(isA<NetworkUnavailableError>()));
     expect(transport.requests.length, 1);
+    expect(scheduler.attempts, 1);
+    expect(scheduler.logicalRequests, 1);
     expect(db.budgetUsed(RequestBudget.formatDay(clock.now())), 1);
   });
 

@@ -25,6 +25,9 @@ class ArticleBody extends StatelessWidget {
     required this.onExternalLink,
     required this.fontFamily,
     required this.scale,
+    this.lineHeight = 1.7,
+    this.headingKeys = const <int, GlobalKey>{},
+    this.onFootnoteTap,
   });
 
   final List<ContentBlock> blocks;
@@ -32,21 +35,33 @@ class ArticleBody extends StatelessWidget {
   final ValueChanged<Uri> onExternalLink;
   final ReadingFontFamily fontFamily;
   final double scale;
+  final double lineHeight;
+
+  /// 顶层标题锚点，供目录跳转使用（P4-03）。
+  final Map<int, GlobalKey> headingKeys;
+
+  /// 脚注引用被点击（P4-04）。
+  final ValueChanged<int>? onFootnoteTap;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        for (final block in blocks)
-          _BlockView(
-            block: block,
-            onInternalLink: onInternalLink,
-            onExternalLink: onExternalLink,
-            fontFamily: fontFamily,
-            scale: scale,
-          ),
-      ],
+    return _FootnoteTapScope(
+      onTap: onFootnoteTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (var index = 0; index < blocks.length; index++)
+            _BlockView(
+              block: blocks[index],
+              onInternalLink: onInternalLink,
+              onExternalLink: onExternalLink,
+              fontFamily: fontFamily,
+              scale: scale,
+              lineHeight: lineHeight,
+              anchorKey: headingKeys[index],
+            ),
+        ],
+      ),
     );
   }
 }
@@ -61,6 +76,8 @@ class _BlockView extends StatelessWidget {
     required this.onExternalLink,
     required this.fontFamily,
     required this.scale,
+    required this.lineHeight,
+    this.anchorKey,
   });
 
   final ContentBlock block;
@@ -68,18 +85,20 @@ class _BlockView extends StatelessWidget {
   final ValueChanged<Uri> onExternalLink;
   final ReadingFontFamily fontFamily;
   final double scale;
+  final double lineHeight;
+  final GlobalKey? anchorKey;
 
   TextStyle _bodyStyle(BuildContext context) {
     final text = context.text;
     final base = fontFamily == ReadingFontFamily.serif
         ? text.body
         : text.bodySerif;
-    return base.copyWith(fontSize: base.fontSize! * scale, height: base.height);
+    return base.copyWith(fontSize: base.fontSize! * scale, height: lineHeight);
   }
 
   TextStyle _sansBodyStyle(BuildContext context) {
     final base = context.text.bodySerif;
-    return base.copyWith(fontSize: base.fontSize! * scale, height: base.height);
+    return base.copyWith(fontSize: base.fontSize! * scale, height: lineHeight);
   }
 
   Widget _nested(ContentBlock child) => _BlockView(
@@ -88,6 +107,7 @@ class _BlockView extends StatelessWidget {
     onExternalLink: onExternalLink,
     fontFamily: fontFamily,
     scale: scale,
+    lineHeight: lineHeight,
   );
 
   @override
@@ -100,16 +120,19 @@ class _BlockView extends StatelessWidget {
           2 => context.text.heading,
           _ => context.text.subheading,
         };
-        return Padding(
-          padding: EdgeInsets.only(
-            top: heading.level <= 2 ? AppSpacing.xxxl : AppSpacing.xxl,
-            bottom: AppSpacing.md,
-          ),
-          child: _InlineText(
-            inlines: heading.inlines,
-            style: style,
-            onInternalLink: onInternalLink,
-            onExternalLink: onExternalLink,
+        return KeyedSubtree(
+          key: anchorKey,
+          child: Padding(
+            padding: EdgeInsets.only(
+              top: heading.level <= 2 ? AppSpacing.xxxl : AppSpacing.xxl,
+              bottom: AppSpacing.md,
+            ),
+            child: _InlineText(
+              inlines: heading.inlines,
+              style: style,
+              onInternalLink: onInternalLink,
+              onExternalLink: onExternalLink,
+            ),
           ),
         );
       case final ParagraphBlock paragraph:
@@ -342,6 +365,7 @@ class _InlineTextState extends State<_InlineText> {
   Widget build(BuildContext context) {
     _disposeRecognizers();
     final colors = context.colors;
+    final onFootnoteTap = _FootnoteTapScope.of(context);
     final spans = <InlineSpan>[];
     for (final inline in widget.inlines) {
       switch (inline) {
@@ -371,11 +395,16 @@ class _InlineTextState extends State<_InlineText> {
           spans.add(
             WidgetSpan(
               alignment: PlaceholderAlignment.top,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 1),
-                child: Text(
-                  '${inline.index}',
-                  style: context.text.micro.copyWith(color: colors.accent),
+              child: GestureDetector(
+                onTap: onFootnoteTap == null
+                    ? null
+                    : () => onFootnoteTap(inline.index),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Text(
+                    '${inline.index}',
+                    style: context.text.micro.copyWith(color: colors.accent),
+                  ),
                 ),
               ),
             ),
@@ -443,6 +472,19 @@ class _InlineTextState extends State<_InlineText> {
     }
     return style;
   }
+}
+
+/// 把脚注引用点击回调传给深层行内文本，避免逐层透传。
+class _FootnoteTapScope extends InheritedWidget {
+  const _FootnoteTapScope({required this.onTap, required super.child});
+
+  final ValueChanged<int>? onTap;
+
+  static ValueChanged<int>? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_FootnoteTapScope>()?.onTap;
+
+  @override
+  bool updateShouldNotify(_FootnoteTapScope oldWidget) => oldWidget.onTap != onTap;
 }
 
 /// 站内链接解析结果。
@@ -545,6 +587,7 @@ class _ListView extends StatelessWidget {
                             onExternalLink: onExternalLink,
                             fontFamily: ReadingFontFamily.serif,
                             scale: 1,
+                            lineHeight: 1.7,
                           ),
                   ),
               ],

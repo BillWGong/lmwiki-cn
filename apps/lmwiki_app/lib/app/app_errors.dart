@@ -48,16 +48,15 @@ String userMessageFor(Object error) {
   };
 }
 
-/// 是否为「离线导致」的错误，用于决定是否展示离线条。
+/// 是否为「设备离线」导致的错误。
 ///
-/// 除了明确的断网，超时与 5xx 对用户同样意味着「现在拿不到上游内容」，
-/// 与离线展示一致（同步失败时尤其需要，否则界面没有任何全局提示）。
+/// 只把明确的断网与超时视为离线；5xx 是**站点故障**，不是设备离线，
+/// 必须走普通错误提示（否则会误导用户检查网络，并掩盖上游异常）。
 bool isOfflineError(Object error) {
   final unwrapped = unwrapError(error);
   return switch (unwrapped) {
     NetworkUnavailableError() => true,
     RequestTimeoutError() => true,
-    HttpStatusError(:final statusCode) => statusCode >= 500,
     _ => false,
   };
 }

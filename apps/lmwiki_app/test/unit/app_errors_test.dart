@@ -52,7 +52,7 @@ void main() {
       isOfflineError(const NetworkUnavailableError(message: 'offline')),
       isTrue,
     );
-    // 超时与 5xx 对用户同样意味着「现在拿不到上游内容」，展示离线条。
+    // 超时视为离线；5xx 是站点故障，不得判定为设备离线。
     expect(
       isOfflineError(const RequestTimeoutError(message: 'timeout')),
       isTrue,
@@ -61,7 +61,7 @@ void main() {
       isOfflineError(
         HttpStatusError(503, uri: Uri.parse('https://lostmedia.wikidot.com/x')),
       ),
-      isTrue,
+      isFalse,
     );
     expect(
       isOfflineError(

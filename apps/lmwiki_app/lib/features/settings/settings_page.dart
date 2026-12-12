@@ -15,6 +15,7 @@ import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/foundation.dart';
 import '../../navigation/routes.dart';
+import '../bookmarks/library_controller.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -127,6 +128,38 @@ class SettingsPage extends ConsumerWidget {
                 value: settings.readingScale.label,
                 onTap: () => _pickScale(context, ref, settings.readingScale),
               ),
+              _SettingRow(
+                label: '行距',
+                value: settings.readingLineHeight.label,
+                onTap: () =>
+                    _pickLineHeight(context, ref, settings.readingLineHeight),
+              ),
+            ],
+          ),
+          _Section(
+            title: '动态',
+            children: <Widget>[
+              _SettingRow(
+                label: '标签订阅',
+                value: settings.subscribedTags.isEmpty
+                    ? '未订阅'
+                    : '${settings.subscribedTags.length} 个',
+                onTap: () => _editSubscriptions(context, ref, settings),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  0,
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                ),
+                child: Text(
+                  '订阅只用于动态页筛选，不发送推送。',
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkTertiary,
+                  ),
+                ),
+              ),
             ],
           ),
           _Section(
@@ -138,9 +171,49 @@ class SettingsPage extends ConsumerWidget {
                 onTap: () => context.push(AppRoutes.settingsStorage),
               ),
               _SettingRow(
+                label: '同步诊断',
+                value: '',
+                onTap: () => context.push(AppRoutes.settingsDiagnostics),
+              ),
+              _SettingRow(
                 label: '关于与授权',
                 value: '',
                 onTap: () => context.push(AppRoutes.settingsAbout),
+              ),
+            ],
+          ),
+          _Section(
+            title: '隐私',
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.md,
+                ),
+                child: Text(
+                  '默认无需账号即可阅读；无遥测、无第三方统计 SDK。'
+                  '本版本不收集账号凭据，也不会上传阅读记录。',
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkSecondary,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  0,
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton(
+                    onPressed: () => _clearLocalData(context, ref),
+                    child: const Text('清除正文缓存与阅读历史'),
+                  ),
+                ),
               ),
             ],
           ),
@@ -229,6 +302,144 @@ class SettingsPage extends ConsumerWidget {
     if (picked != null) {
       await ref.read(settingsProvider.notifier).setReadingScale(picked);
     }
+  }
+
+  Future<void> _pickLineHeight(
+    BuildContext context,
+    WidgetRef ref,
+    ReadingLineHeight current,
+  ) async {
+    final picked = await _showChoices<ReadingLineHeight>(
+      context,
+      title: '行距',
+      options: ReadingLineHeight.values,
+      current: current,
+      labelOf: (ReadingLineHeight value) => value.label,
+    );
+    if (picked != null) {
+      await ref.read(settingsProvider.notifier).setReadingLineHeight(picked);
+    }
+  }
+
+  Future<void> _editSubscriptions(
+    BuildContext context,
+    WidgetRef ref,
+    AppSettings settings,
+  ) async {
+    final controller = TextEditingController();
+    final result = await showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (BuildContext sheetContext) {
+        var tags = <String>[...settings.subscribedTags];
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: AppSpacing.page,
+                  right: AppSpacing.page,
+                  top: AppSpacing.page,
+                  bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.lg,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('标签订阅', style: context.text.heading),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      '输入站内使用的标签（如「丢失」「音频」）。',
+                      style: context.text.caption.copyWith(
+                        color: context.colors.inkSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: <Widget>[
+                        for (final tag in tags)
+                          InputChip(
+                            label: Text(tag),
+                            onDeleted: () =>
+                                setState(() => tags.remove(tag)),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextField(
+                      controller: controller,
+                      decoration: const InputDecoration(
+                        labelText: '添加标签',
+                        hintText: '例如：部分发现',
+                      ),
+                      onSubmitted: (String value) {
+                        final tag = value.trim();
+                        if (tag.isEmpty || tags.contains(tag)) return;
+                        setState(() => tags.add(tag));
+                        controller.clear();
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: <Widget>[
+                        TextButton(
+                          onPressed: () =>
+                              Navigator.of(sheetContext).pop(),
+                          child: const Text('取消'),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        FilledButton(
+                          onPressed: () =>
+                              Navigator.of(sheetContext).pop(tags),
+                          child: const Text('保存'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    controller.dispose();
+    if (result == null) return;
+    await ref.read(settingsProvider.notifier).setSubscribedTags(result);
+  }
+
+  Future<void> _clearLocalData(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('清除本地数据'),
+        content: const Text('将删除已缓存的正文与阅读历史，收藏不受影响。'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('清除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final repository = await ref.read(repositoryProvider.future);
+    repository.evictCache(maxDocuments: 0);
+    repository.clearHistory();
+    ref.invalidate(historyProvider);
+    ref.invalidate(cachedArticlesProvider);
+    await ref.read(syncStatusProvider.notifier).refreshCounters();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('已清除正文缓存与阅读历史。')),
+    );
   }
 
   Future<T?> _showChoices<T>(

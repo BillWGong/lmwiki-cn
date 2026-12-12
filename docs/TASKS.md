@@ -1,6 +1,6 @@
 # 任务拆分
 
-> 状态说明：`pending` 未开始 / `in_progress` 进行中 / `done` 已完成 / `blocked` 阻塞（缺条件）/ `deferred` 暂缓（当前不做，非永久放弃）。
+> 状态说明：`pending` 未开始 / `in_progress` 进行中 / `code_done` 代码与自动化测试完成、**待真机验收** / `done` 已完成（含真机验收）/ `blocked` 阻塞（缺条件）/ `deferred` 暂缓（当前不做，非永久放弃）。
 > **Phase 0–3 已完成；Phase 4.5 研究已完成（实现待授权）；Phase 4 为当前优先；Phase 5 及以后为 `pending`。**
 > 关联：`docs/ARCHITECTURE.md`、`docs/SYNC_SPEC.md`、`docs/SEARCH_SPEC.md`、`docs/RENDERER_SPEC.md`、`docs/COMMUNITY_RESEARCH.md`
 
@@ -74,37 +74,44 @@ Phase 4.5 的研究结论已产出，但其 9 项任务中 4 项需要账号或�
 
 | ID | 任务 | 优先级 | 依赖 | 影响模块 | 范围 | 验收标准 | 测试要求 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P4-01 | 首页（统计、最新发现、最近更新、最近创建、随机、精品/公告）；含首页模块轻量解析器（仅文本/链接） | P0 | P2-07, P3-04 | presentation/home, parser | 按 `PRODUCT_SPEC.md` 第 3 节 | HO-1..HO-5 | widget + 集成测试 | in_progress |
-| P4-02 | 探索与搜索结果页（搜索、筛选、范围提示） | P0 | P2-10, P3-04 | presentation/search | 按第 4 节 | EX-1..EX-5 | 查询用例 + UI 测试 | pending |
-| P4-03 | 词条详情与渲染器（全部块类型、降级、TOC） | P0 | P2-04, P3-04 | presentation/article | 按 `RENDERER_SPEC.md` | RE-1..RE-8 | 黄金样本渲染测试 | pending |
-| P4-04 | 脚注、来源与授权块、原文入口 | P0 | P4-03 | presentation/article | 第 5.1 节 | 双向跳转、署名完整 | — | pending |
-| P4-05 | 收藏、历史、已缓存 | P0 | P2-11, P3-03 | presentation/library | 第 7 节 | BM-1..BM-4 | 生命周期测试 | pending |
-| P4-06 | 动态（创建/编辑/发现/论坛） | P0 | P2-08, P3-04 | presentation/dynamics | 第 6 节 | DY-1..DY-5 | — | pending |
-| P4-07 | 我的与设置（外观、阅读、缓存、同步、隐私、授权、关于） | P0 | P3-05 | presentation/settings | 第 8 节 | ME-1..ME-5 | — | pending |
-| P4-08 | 内容门禁 UI（拦截页、解锁流程、列表遮蔽） | P0 | P2-09, P3-04 | presentation | `CONTENT_POLICY.md` 第 3 节 | CP-1..CP-6 | 请求计数断言 | pending |
-| P4-09 | 已缓存正文全文搜索（含范围提示） | P1 | P4-02 | search, presentation | 仅已缓存词条 | SE-9 通过；UI 明确范围 | — | pending |
-| P4-10 | 阅读偏好（衬线/黑体、字号、行距、段距） | P1 | P4-03 | presentation | 仅正文 | 200% 字号不截断 | golden 测试 | pending |
-| P4-11 | 分享（标题 + 链接，不含正文） | P1 | P4-03 | presentation | 系统分享 | 分享内容不含正文 | — | pending |
-| P4-12 | 同步诊断页（最近结果、失败项、缓存体积） | P2 | P4-07 | presentation | 只读 | 数字真实，非占位 | — | pending |
-| P4-13 | 标签订阅（仅影响动态筛选，不推送） | P2 | P4-06 | presentation | 本地 | 订阅后动态可选「仅看订阅标签」 | — | pending |
+| P4-01 | 首页（统计、最新发现、最近更新、最近创建、随机、精品/公告）；含首页模块轻量解析器（仅文本/链接） | P0 | P2-07, P3-04 | presentation/home, parser | 按 `PRODUCT_SPEC.md` 第 3 节 | HO-1..HO-5 | widget + 集成测试 | code_done |
+| P4-02 | 探索与搜索结果页（搜索、筛选、范围提示） | P0 | P2-10, P3-04 | presentation/search | 按第 4 节 | EX-1..EX-5 | 查询用例 + UI 测试 | code_done |
+| P4-03 | 词条详情与渲染器（全部块类型、降级、TOC） | P0 | P2-04, P3-04 | presentation/article | 按 `RENDERER_SPEC.md` | RE-1..RE-8 | 黄金样本渲染测试 | code_done |
+| P4-04 | 脚注、来源与授权块、原文入口 | P0 | P4-03 | presentation/article | 第 5.1 节 | 双向跳转、署名完整 | — | in_progress |
+| P4-05 | 收藏、历史、已缓存 | P0 | P2-11, P3-03 | presentation/library | 第 7 节 | BM-1..BM-4 | 生命周期测试 | code_done |
+| P4-06 | 动态（创建/编辑/发现/论坛） | P0 | P2-08, P3-04 | presentation/dynamics | 第 6 节 | DY-1..DY-5 | — | code_done |
+| P4-07 | 我的与设置（外观、阅读、缓存、同步、隐私、授权、关于） | P0 | P3-05 | presentation/settings | 第 8 节 | ME-1..ME-5 | — | code_done |
+| P4-08 | 内容门禁 UI（拦截页、解锁流程、列表遮蔽） | P0 | P2-09, P3-04 | presentation | `CONTENT_POLICY.md` 第 3 节 | CP-1..CP-6 | 请求计数断言 | code_done |
+| P4-09 | 已缓存正文全文搜索（含范围提示） | P1 | P4-02 | search, presentation | 仅已缓存词条 | SE-9 通过；UI 明确范围 | — | code_done |
+| P4-10 | 阅读偏好（衬线/黑体、字号、行距、段距） | P1 | P4-03 | presentation | 仅正文 | 200% 字号不截断 | golden 测试 | code_done |
+| P4-11 | 分享（标题 + 链接，不含正文） | P1 | P4-03 | presentation | 系统分享 | 分享内容不含正文 | — | code_done |
+| P4-12 | 同步诊断页（最近结果、失败项、缓存体积） | P2 | P4-07 | presentation | 只读 | 数字真实，非占位 | — | code_done |
+| P4-13 | 标签订阅（仅影响动态筛选，不推送） | P2 | P4-06 | presentation | 本地 | 订阅后动态可选「仅看订阅标签」 | — | code_done |
 
-### 4.1 Phase 4 进度（2026-12-12）
+### 4.1 Phase 4 完成记录（2026-12-12）
 
-- **P4-01 代码与测试完成，状态 `in_progress`（待 Android 真机验收）**：
-  - 数据层：`HomeAdapter` 解析统计 / 最新发现 / 最近创建 / 最近编辑 / 全站通告；
-    `LmWikiRepository.fetchHome()` 单请求 + 按本地分级剔除受限词条（HO-5）；
-    `randomArticle()` 只读本地 `tier=normal` 索引，不产生网络请求（要求 2）。
-  - 展示层：五个模块 + 「更多/收起」（保留模块与筛选）、「随机看看」；空模块整块隐藏（HO-3）；
-    应用内快照缓存 + 离线降级（HO-4）；重复刷新有并发保护，同 URL 由调度器 single-flight 合并。
-  - 用户引用：最近编辑保留 `userId` / 用户名 / `avatar.php` 头像 / `user:info` 主页链接；
-    发现参与者与通告作者仅有纯文本，字段留空，Phase 5 接 UserReference 与用户主页。
-  - 精品推荐：真实首页无该模块，按「缺失即隐藏」处理，不伪造（要求 1）。
-  - 测试：core 首页解析 10 项（含随机词条分级过滤）、app 首页 3 项 widget 测试；
-    离线、内容过滤、更多展开均覆盖。
-  - **未完成**：Android 真机验收（`adb devices` 当前无设备，需设备接入后补做，见 CHECKLIST 第 10 节）。
-- Phase 3 遗留已处理：预算按逻辑请求计费、断网不重试、超时最多 1 次（ADR 0009 修订）；
-  真机回归仍需随 P4-01 一并在设备上复测。
-- 其余 P4 任务未开始。
+代码与自动化测试全部完成；按「真机未验证不得标 done」的规则统一记为 `code_done`。
+
+| 任务 | 交付 | 自动化证据 |
+| --- | --- | --- |
+| P4-01 | 首页五模块、更多/收起、随机看看、缓存与离线降级；`HomeAdapter` + `fetchHome` + `randomArticle` | core 首页 10 项；app 首页 3 项 |
+| P4-02 | 探索页（搜索、快捷筛选、更多筛选、范围提示） | core 搜索 30 项；app 搜索 widget 测试 |
+| P4-03 | 全部块类型渲染 + 目录（TOC）锚点跳转 | 黄金样本 8 项；渲染器测试 |
+| P4-04 | 脚注引用可点开查看、来源与授权、原文入口；**双向回跳未完成** | — |
+| P4-05 | 收藏 / 历史 / 已缓存三段；`listCached` | app 页面测试；core 生命周期测试 |
+| P4-06 | 动态四段（创建/编辑/发现/论坛）；`ForumFeedAdapter` | core RSS 2 项；app 页面测试 |
+| P4-07 | 设置：外观、字号、行距、标签订阅、隐私、诊断、关于 | app 设置测试 |
+| P4-08 | 受限拦截页、列表遮蔽、无解锁通道（按内容政策） | 请求计数与受限断言 |
+| P4-09 | 已缓存正文参与搜索 + 范围提示 | core 搜索 SE-9 |
+| P4-10 | 字体、字号、行距（1.45/1.7/2.0） | 设置读写与渲染参数 |
+| P4-11 | 系统分享（标题 + 原文链接，不含正文） | 代码审查；真机待验 |
+| P4-12 | 同步诊断页（真实计数、额度、体积） | app 页面测试 |
+| P4-13 | 标签订阅 + 动态「仅看订阅标签」 | app 页面测试 |
+
+- Phase 3 遗留：预算按实际请求计费（重试同样计费，ADR 0009 保持）；断网不重试、超时 1 次、
+  5xx/429 最多 2 次；5xx 不再判定为设备离线。
+- **未完成**：Android 真机验收与截图（当前无设备）；P4-04 脚注反向跳转。
+- 新增依赖：`share_plus`（原生插件，最终 APK 构建已验证）。
 
 ## 5. Phase 4.5：社区能力专项研究
 

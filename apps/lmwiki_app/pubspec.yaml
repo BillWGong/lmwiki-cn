@@ -24,6 +24,7 @@ dependencies:
     path: ../../packages/lmwiki_core
   url_launcher: ^6.3.3
   path: ^1.9.1
+  share_plus: ^13.3.1
 
   # SQLite 原生库不再通过 sqlite3_flutter_libs 提供：
   # package:sqlite3 3.x 使用 build hooks（native assets）把带 FTS5 的 libsqlite3

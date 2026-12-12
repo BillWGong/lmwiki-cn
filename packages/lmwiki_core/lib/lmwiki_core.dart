@@ -63,6 +63,8 @@ export 'src/upstream/article_index_adapter.dart'
         ArticleIndexSnapshot,
         IndexParseStats,
         IndexedArticle;
+export 'src/upstream/forum_feed_adapter.dart'
+    show ForumFeedAdapter, ForumFeedItem, ForumFeedSnapshot;
 export 'src/upstream/home_adapter.dart'
     show
         HomeAdapter,

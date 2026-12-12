@@ -13,6 +13,7 @@ abstract final class AppRoutes {
   static const String settings = '/settings';
   static const String settingsAbout = '/settings/about';
   static const String settingsStorage = '/settings/storage';
+  static const String settingsDiagnostics = '/settings/diagnostics';
 
   static const String articlePattern = '/article/:slug';
 
@@ -95,6 +96,7 @@ const Set<String> _knownPaths = <String>{'/', '/search', '/tag', '/dynamics'};
 const Set<String> _settingsSubPaths = <String>{
   AppRoutes.settingsAbout,
   AppRoutes.settingsStorage,
+  AppRoutes.settingsDiagnostics,
 };
 
 final RegExp _slugPattern = RegExp(r'^[A-Za-z0-9._~%-]+$');

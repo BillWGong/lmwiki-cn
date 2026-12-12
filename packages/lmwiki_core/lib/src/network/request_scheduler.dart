@@ -82,10 +82,14 @@ class RequestScheduler {
   DateTime? _lastAttemptFinished;
   int _sequence = 0;
   int _attempts = 0;
+  int _logicalRequests = 0;
   bool _closed = false;
 
   /// 已实际发出的请求次数（含重试）。
   int get attempts => _attempts;
+
+  /// 逻辑请求数（single-flight 合并后）。与 [attempts] 分开统计，便于诊断重试比例。
+  int get logicalRequests => _logicalRequests;
 
   /// 当前排队中的请求数（诊断用）。
   int get queueLength => _queue.length;
@@ -189,10 +193,11 @@ class RequestScheduler {
 
   Future<HttpResponseData> _execute(_Task task) async {
     Object? lastError;
-    // 预算按「一次逻辑请求」计费：重试不重复扣减，失败仍不退还（ADR 0009 修订）。
-    _budget.consume();
+    _logicalRequests += 1;
     for (var attempt = 0; attempt <= maxRetries; attempt++) {
       if (task.waiters.isEmpty) throw const RequestCancelledError();
+      // 每次实际发出的网络请求都计入上游预算（重试同样计费，失败不退还）。
+      _budget.consume();
       await _waitForInterval();
       _attempts += 1;
       final started = _clock.now();

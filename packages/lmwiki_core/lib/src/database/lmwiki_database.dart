@@ -419,6 +419,17 @@ WHERE last_seen_in_index < ?
     return rows.isEmpty ? null : _entryFromRow(rows.first);
   }
 
+  /// 已缓存正文的词条，按抓取时间倒序（P4-05「已缓存」列表）。
+  List<ArticleIndexEntry> listCachedIndex({int limit = 100}) {
+    final rows = _db.select(
+      'SELECT i.* FROM article_index i '
+      'JOIN article_document d ON d.article_id = i.id '
+      'ORDER BY d.fetched_at DESC LIMIT ?',
+      <Object?>[limit],
+    );
+    return rows.map(_entryFromRow).toList(growable: false);
+  }
+
   List<ArticleIndexEntry> listIndex(
       {int limit = 100, int offset = 0, String? state}) {    final rows = state == null
         ? _db.select(

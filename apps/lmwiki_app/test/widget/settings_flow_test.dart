@@ -101,7 +101,11 @@ void main() {
     await _pumpApp(tester, container: container);
 
     await tapNav(tester, '我的');
-    await tester.drag(find.byType(ListView).last, const Offset(0, -200));
+    await tester.dragUntilVisible(
+      find.text('存储与缓存'),
+      find.byType(ListView).last,
+      const Offset(0, -160),
+    );
     await tester.pump();
     await tester.tap(find.text('存储与缓存'));
     await tester.pump();
@@ -119,7 +123,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    await tester.drag(find.byType(ListView).last, const Offset(0, -200));
+    await tester.dragUntilVisible(
+      find.text('关于与授权'),
+      find.byType(ListView).last,
+      const Offset(0, -160),
+    );
     await tester.pump();
     await tester.tap(find.text('关于与授权'));
     await tester.pump();

@@ -329,41 +329,47 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 
 在上述任一项完成前，`docs/TASKS.md` 中对应任务保持 `blocked`，**不得勾选完成**。
 
-## 10. Phase 4 验收（2026-12-12，P4-01）
+## 10. Phase 4 验收（2026-12-12，代码完成，真机待验）
 
 ### 10.1 自动化结果
 
 | 项 | 结果 |
 | --- | --- |
-| `lmwiki_core` | 110 通过 + 1 skipped（真实上游测试默认跳过） |
-| `lmwiki_app` | 56 通过（含首页 3 项 widget 测试） |
+| `lmwiki_core` | 112 通过 + 1 skipped（真实上游测试默认跳过） |
+| `lmwiki_app` | 59 通过（含首页、动态、收藏分段、设置、黄金测试） |
 | `dart analyze` / `flutter analyze` | 0 issue |
-| Android 构建 | `flutter build apk --debug` 成功 |
+| Android 构建 | 最终 APK 构建见 10.4；新增 `share_plus` 原生依赖后必须重建 |
 
-### 10.2 P4-01 验收对照
+### 10.2 任务对照（代码与测试）
 
-| 编号 | 条件 | 结果 | 证据 |
-| --- | --- | --- | --- |
-| HO-1 | 首次进入不发起任何正文请求 | 通过 | 首页只请求 `GET /`；不调用 `openArticle` |
-| HO-2 | 最新发现每条含日期、词条、用户、原始措辞 | 通过 | `home_adapter_test`：日期 `12月1日`、参与者 `Thyj_w`、措辞 `发现了新线索` |
-| HO-3 | 模块缺失时整块隐藏 | 通过 | `missingModules` + 首页条件渲染；空页测试 |
-| HO-4 | 离线展示缓存 + 离线标识 | 部分 | 应用内快照缓存与离线降级已实现并有 widget 测试；**真机未验证** |
-| HO-5 | 受限词条不出现在首页 | 通过 | `_filterRestricted`（索引 tier）+ widget 测试断言受限标题不出现 |
-| 附加 | 头像 / userId / 主页链接 | 通过（模型层） | 最近编辑 `editor.userId/avatarUrl/profileUrl`；UI 先首字占位，Phase 5 接真实头像 |
-| 附加 | 随机探索无额外请求 | 通过 | `randomNormalIndexEntry` 只读本地 `tier=normal`，20 次抽样均不触发请求 |
-| 附加 | 「更多」保留筛选条件 | 通过 | widget 测试：展开后标题仍在，切换为「收起」 |
+| 任务 | 结果 | 证据 |
+| --- | --- | --- |
+| P4-01 首页 | code_done | `home_adapter_test` 10 项；`home_feed_test` 3 项；受限过滤、更多、离线、随机均覆盖 |
+| P4-02 探索 | code_done | 既有搜索 30 项 + 筛选与范围提示 UI |
+| P4-03 渲染与目录 | code_done | 黄金样本；TOC 锚点跳转 |
+| P4-04 脚注/来源/原文 | in_progress | 脚注引用可点开；**反向回跳未实现** |
+| P4-05 收藏/历史/已缓存 | code_done | `phase4_pages_test` 分段；`listCached` |
+| P4-06 动态 | code_done | 四段 + `forum_feed_adapter_test` |
+| P4-07 设置 | code_done | 行距、标签订阅、隐私、诊断入口 |
+| P4-08 门禁 | code_done | 受限拦截与请求计数（Phase 2/3 断言） |
+| P4-09 全文搜索 | code_done | core 搜索 SE-9；范围提示 |
+| P4-10 阅读偏好 | code_done | 字体/字号/行距持久化与渲染 |
+| P4-11 分享 | code_done | 标题 + 链接，不含正文 |
+| P4-12 诊断 | code_done | 真实计数，无占位 |
+| P4-13 订阅 | code_done | 动态「仅看订阅标签」 |
 
 ### 10.3 Phase 3 遗留处理
 
 | 项 | 处理 | 证据 |
 | --- | --- | --- |
-| 网络错误分类 | `isOfflineError` 覆盖断网 / 超时 / 5xx（Phase 3 已修） | `app_errors_test`、`offline_detection_test` |
-| 失败退避消耗预算 | 改为**按逻辑请求计费**；断网不重试、超时 1 次、5xx/429 最多 2 次 | `scheduler_test` 12 项（含新增 2 项）；ADR 0009 修订 |
-| 修复后的真机回归 | **未完成**：`adb devices` 无设备 | 需设备接入后复测离线修复与首页 |
+| 5xx 误判离线 | 已修正：5xx 是站点故障，不再显示离线 | `app_errors_test` |
+| 重试与预算 | 保持「每次实际请求计费，重试同样计费」；新增逻辑请求计数仅用于诊断 | `scheduler_test` 12 项；ADR 0009 |
+| 断网/超时退避 | 断网不重试；超时最多 1 次；5xx/429 最多 2 次 | 同上 |
+| 真机回归 | **未完成**：无设备 | 待 10.4 |
 
 ### 10.4 未验证与阻塞
 
-- **Android 真机验收未完成**：当前无设备连接，首页与 Phase 3 离线修复均需真机复测；
-  在此之前 P4-01 保持 `in_progress`，不勾选 `done`。
-- 精品推荐：真实首页不存在该模块，按缺失隐藏，不伪造。
-- 首页持久化缓存（跨重启）未实现，当前为应用内缓存。
+- **Android 真机验收与截图未完成**：`adb devices` 无设备。首页、动态、分享、TOC、离线降级、
+  Phase 3 离线修复回归均需设备接入后集中验收；在此之前所有 Phase 4 任务不标 `done`。
+- P4-04 脚注反向跳转未实现（引用→脚注单向）。
+- 首页缓存为应用内缓存，未做跨重启持久化。

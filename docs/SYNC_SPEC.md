@@ -125,9 +125,10 @@ S5  写入 sitemap_lastmod_cursor
 | 存储 | SQLite `request_budget(day TEXT PRIMARY KEY, used INTEGER NOT NULL)`，与业务库同库同事务 |
 | 日期边界 | 以 **UTC 日期** 计日；`day = yyyy-MM-dd` |
 | 时钟回拨 | 账本同时记录 `budget_last_day`；若设备时间早于已见最大日期，继续使用该日期，不重置额度 |
-| 计费单位 | **每个逻辑请求**（同一 URL 的 single-flight 任务）计 1 次；重试与 429 后的再次尝试不重复计费 |
+| 计费单位 | **每次实际发出的 HTTP 请求**计 1 次；重试与 429 后的再次尝试同样计费 |
 | 不计费 | 命中 single-flight 合并的等待者、被取消且未发出的排队请求、本地缓存读取 |
-| 扣减时机 | 逻辑请求**首次**发出前原子扣减（`UPDATE ... SET used = used + 1`），失败不退还，避免重试绕过预算 |
+| 扣减时机 | 请求**发出前**原子扣减（`UPDATE ... SET used = used + 1`），失败不退还 |
+| 诊断计数 | 额外记录「逻辑请求数」与「网络尝试数」两个计数器，仅用于观测重试比例，不改变扣减规则 |
 | 预留 | 后台任务启动前检查剩余额度；`userInteractive` 可透支至硬上限（120），后台任务不得透支 |
 | 多实例 | 同一数据库文件只允许一个进程写入；进程内只允许一个 `RequestScheduler` 实例（构造时断言） |
 | 预算耗尽 | 后台任务立即停止并入队等待下一 UTC 日；用户主动操作返回 `BudgetExhausted` 结构化错误 |

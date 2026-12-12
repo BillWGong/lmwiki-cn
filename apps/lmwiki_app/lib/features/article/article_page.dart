@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../app/app_errors.dart';
 import '../../app/app_info.dart';
@@ -52,6 +53,12 @@ class ArticlePage extends ConsumerWidget {
           },
         ),
         actions: <Widget>[
+          if (article.value is FullArticleView)
+            IconButton(
+              tooltip: '分享',
+              icon: const Icon(Icons.ios_share),
+              onPressed: () => _shareArticle(context, article.value!),
+            ),
           if (article.value is FullArticleView)
             IconButton(
               tooltip: isBookmarked ? '取消收藏' : '收藏',
@@ -162,10 +169,10 @@ class _ArticleContentView extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.page,
                     ),
-                    child: ArticleBody(
-                      blocks: view.blocks,
+                    child: _ArticleBodySection(
+                      view: view,
+                      settings: settings,
                       fontFamily: fontFamily,
-                      scale: settings.readingScale.factor,
                       onInternalLink: (String target) {
                         context.push('/article/${_encodeSlug(target)}');
                       },
@@ -344,4 +351,196 @@ class _ArticleSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return const SkeletonRows(rows: 4);
   }
+}
+
+/// 正文区：目录锚点与脚注查看（P4-03、P4-04）。
+class _ArticleBodySection extends StatefulWidget {
+  const _ArticleBodySection({
+    required this.view,
+    required this.settings,
+    required this.fontFamily,
+    required this.onInternalLink,
+    required this.onExternalLink,
+  });
+
+  final FullArticleView view;
+  final AppSettings settings;
+  final ReadingFontFamily fontFamily;
+  final ValueChanged<String> onInternalLink;
+  final ValueChanged<Uri> onExternalLink;
+
+  @override
+  State<_ArticleBodySection> createState() => _ArticleBodySectionState();
+}
+
+class _ArticleBodySectionState extends State<_ArticleBodySection> {
+  final Map<int, GlobalKey> _headingKeys = <int, GlobalKey>{};
+  final List<(int, int, String)> _headings = <(int, int, String)>[];
+
+  @override
+  void initState() {
+    super.initState();
+    _rebuildAnchors();
+  }
+
+  @override
+  void didUpdateWidget(_ArticleBodySection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.view.slug != widget.view.slug ||
+        oldWidget.view.blocks.length != widget.view.blocks.length) {
+      _rebuildAnchors();
+    }
+  }
+
+  void _rebuildAnchors() {
+    _headingKeys.clear();
+    _headings.clear();
+    for (var index = 0; index < widget.view.blocks.length; index++) {
+      final block = widget.view.blocks[index];
+      if (block is HeadingBlock) {
+        final text = _plainText(block.inlines);
+        if (text.isEmpty) continue;
+        _headingKeys[index] = GlobalKey();
+        _headings.add((index, block.level, text));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (_headings.length > 1)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: TextButton.icon(
+                onPressed: _openToc,
+                icon: const Icon(Icons.toc_outlined, size: 18),
+                label: const Text('目录'),
+              ),
+            ),
+          ),
+        ArticleBody(
+          blocks: widget.view.blocks,
+          fontFamily: widget.fontFamily,
+          scale: widget.settings.readingScale.factor,
+          lineHeight: widget.settings.readingLineHeight.factor,
+          headingKeys: _headingKeys,
+          onFootnoteTap: _showFootnote,
+          onInternalLink: widget.onInternalLink,
+          onExternalLink: widget.onExternalLink,
+        ),
+      ],
+    );
+  }
+
+  Future<void> _openToc() async {
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      builder: (BuildContext sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Text('目录', style: sheetContext.text.heading),
+            ),
+            for (final entry in _headings)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.only(
+                  left: AppSpacing.page + (entry.$2 - 1) * AppSpacing.lg,
+                  right: AppSpacing.page,
+                ),
+                title: Text(
+                  entry.$3,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => Navigator.of(sheetContext).pop(entry.$1),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final anchor = _headingKeys[picked]?.currentContext;
+    if (anchor != null && anchor.mounted) {
+      await Scrollable.ensureVisible(
+        anchor,
+        duration: const Duration(milliseconds: 240),
+        alignment: 0.05,
+      );
+    }
+  }
+
+  Future<void> _showFootnote(int index) async {
+    FootnotesBlock? block;
+    for (final item in widget.view.blocks) {
+      if (item is FootnotesBlock) {
+        block = item;
+        break;
+      }
+    }
+    if (block == null) return;
+    FootnoteItem? target;
+    for (final item in block.items) {
+      if (item.index == index) {
+        target = item;
+        break;
+      }
+    }
+    if (target == null || !mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (BuildContext sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.page),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text('脚注 $index', style: sheetContext.text.heading),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                _plainText(target!.inlines),
+                style: sheetContext.text.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _plainText(List<InlineContent> inlines) {
+    final buffer = StringBuffer();
+    for (final inline in inlines) {
+      switch (inline) {
+        case TextInline():
+          buffer.write(inline.text);
+        case LinkInline():
+          buffer.write(inline.text);
+        case UserInline():
+          buffer.write(inline.name);
+        case ImageInline():
+          buffer.write(inline.alt);
+        case FootnoteRefInline():
+          break;
+      }
+    }
+    return buffer.toString().trim();
+  }
+}
+
+/// 分享只包含标题与原文链接，不含正文（CONTENT_POLICY CP-5）。
+Future<void> _shareArticle(BuildContext context, ArticleView view) async {
+  final url = 'https://lostmedia.wikidot.com${view.slug}';
+  await SharePlus.instance.share(
+    ShareParams(text: '${view.title}\n$url', subject: view.title),
+  );
 }
