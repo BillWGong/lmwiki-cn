@@ -494,7 +494,7 @@ void main() {
       final repository = await repoFor(upstream());
       final stats = repository.stats();
       expect(stats['articles'], 2);
-      expect(stats['schemaVersion'], 1);
+      expect(stats['schemaVersion'], 2);
       expect(stats['budgetLimit'], 120);
     });
 

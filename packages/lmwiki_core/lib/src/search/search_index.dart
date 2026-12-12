@@ -79,7 +79,7 @@ class SearchIndex {
     final segmentedTags = tags.map(segmentForFts).join(' ');
     final segmentedAliases = aliases.map(segmentForFts).join(' ');
     _db.execute(
-      'INSERT INTO search_title_content(id, title, tags, aliases) VALUES (?, ?, ?, ?)',
+      'INSERT INTO search_title_source(id, title, tags, aliases) VALUES (?, ?, ?, ?)',
       <Object?>[id, segmentedTitle, segmentedTags, segmentedAliases],
     );
     _db.execute(
@@ -94,7 +94,7 @@ class SearchIndex {
 
   void deleteTitle(int id) {
     final rows = _db.select(
-      'SELECT title, tags, aliases FROM search_title_content WHERE id = ?',
+      'SELECT title, tags, aliases FROM search_title_source WHERE id = ?',
       <Object?>[id],
     );
     if (rows.isEmpty) return;
@@ -107,14 +107,14 @@ class SearchIndex {
       "INSERT INTO search_title_trigram(search_title_trigram, rowid, title) VALUES ('delete', ?, ?)",
       <Object?>[id, row['title']],
     );
-    _db.execute('DELETE FROM search_title_content WHERE id = ?', <Object?>[id]);
+    _db.execute('DELETE FROM search_title_source WHERE id = ?', <Object?>[id]);
   }
 
   void upsertBody(int id, String body) {
     deleteBody(id);
     final segmented = segmentForFts(body);
     _db.execute(
-      'INSERT INTO search_body_content(id, body) VALUES (?, ?)',
+      'INSERT INTO search_body_source(id, body) VALUES (?, ?)',
       <Object?>[id, segmented],
     );
     _db.execute(
@@ -125,12 +125,12 @@ class SearchIndex {
 
   void deleteBody(int id) {
     final rows = _db.select(
-        'SELECT body FROM search_body_content WHERE id = ?', <Object?>[id]);
+        'SELECT body FROM search_body_source WHERE id = ?', <Object?>[id]);
     if (rows.isEmpty) return;
     _db.execute(
       "INSERT INTO search_body(search_body, rowid, body) VALUES ('delete', ?, ?)",
       <Object?>[id, rows.first['body']],
     );
-    _db.execute('DELETE FROM search_body_content WHERE id = ?', <Object?>[id]);
+    _db.execute('DELETE FROM search_body_source WHERE id = ?', <Object?>[id]);
   }
 }

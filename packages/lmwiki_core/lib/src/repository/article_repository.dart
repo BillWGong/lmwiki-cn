@@ -99,6 +99,11 @@ abstract interface class LmWikiRepository {
 
   Future<ArticleView> openArticle(String slug, {bool offline = false});
 
+  /// 深链接校正：`pageId` 优先于 `slug`（词条被重命名时以 pageId 为准）。
+  ///
+  /// 返回索引中的规范 slug（含前导 `/`）；都不存在时返回 null。
+  String? canonicalSlug({required String slug, int? pageId});
+
   List<BookmarkView> listBookmarks();
 
   /// 返回切换后的状态（true = 已收藏）。
@@ -192,6 +197,16 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
   }
 
   @override
+  String? canonicalSlug({required String slug, int? pageId}) {
+    if (pageId != null) {
+      final byPage = _db.findIndexByPageId(pageId);
+      if (byPage != null) return byPage.slug;
+    }
+    final normalized = slug.startsWith('/') ? slug : '/$slug';
+    return _db.findIndexBySlug(normalized)?.slug;
+  }
+
+  @override
   List<BookmarkView> listBookmarks() {
     return _db.listBookmarks().map((Bookmark bookmark) {
       final entry = _db.findIndexBySlug(bookmark.slugAtSave);
@@ -252,6 +267,10 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
   @override
   Map<String, Object?> stats() => <String, Object?>{
         ..._db.diagnostics(),
+        'indexIndexedAt': _db.syncIndexedAt?.toUtc().toIso8601String(),
+        'sitemapFetchedAt': _db.getSyncState('sitemap_fetched_at'),
+        'lastIncrementalAt': _db.getSyncState('last_incremental_at'),
+        'cacheBytes': _db.fileSizeBytes,
         'budgetDay': _budget.currentDay,
         'budgetUsed': _budget.used,
         'budgetLimit': _budget.dailyLimit,

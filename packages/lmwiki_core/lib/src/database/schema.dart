@@ -6,7 +6,10 @@ library;
 import 'package:sqlite3/sqlite3.dart';
 
 /// 当前 schema 版本。
-const int schemaVersion = 1;
+///
+/// v2：搜索内容表改名，避开 FTS5 影子表命名（`*_content`），
+/// 否则在系统 SQLite 上写入会被拒绝。
+const int schemaVersion = 2;
 
 /// 建立全部表与索引。
 void createSchema(Database db) {
@@ -173,8 +176,16 @@ CREATE TABLE IF NOT EXISTS merge_log (
 ''');
 
   // ---- 搜索：内容表 + FTS5 external content（单字切分后写入） ----
+  createSearchTables(db);
+}
+
+/// 建立搜索索引表。
+///
+/// 内容表名**不得**使用 `<fts>_content`：SQLite 会把该名字识别为 FTS5
+/// 影子表并拒绝写入（实测 3.54 报 `table ... may not be modified`）。
+void createSearchTables(Database db) {
   db.execute('''
-CREATE TABLE IF NOT EXISTS search_title_content (
+CREATE TABLE IF NOT EXISTS search_title_source (
   id INTEGER PRIMARY KEY,
   title TEXT NOT NULL,
   tags TEXT NOT NULL,
@@ -184,17 +195,17 @@ CREATE TABLE IF NOT EXISTS search_title_content (
   db.execute('''
 CREATE VIRTUAL TABLE IF NOT EXISTS search_title USING fts5(
   title, tags, aliases,
-  content='search_title_content', content_rowid='id', tokenize='unicode61'
+  content='search_title_source', content_rowid='id', tokenize='unicode61'
 )
 ''');
   db.execute('''
 CREATE VIRTUAL TABLE IF NOT EXISTS search_title_trigram USING fts5(
   title,
-  content='search_title_content', content_rowid='id', tokenize='trigram'
+  content='search_title_source', content_rowid='id', tokenize='trigram'
 )
 ''');
   db.execute('''
-CREATE TABLE IF NOT EXISTS search_body_content (
+CREATE TABLE IF NOT EXISTS search_body_source (
   id INTEGER PRIMARY KEY,
   body TEXT NOT NULL
 )
@@ -202,9 +213,26 @@ CREATE TABLE IF NOT EXISTS search_body_content (
   db.execute('''
 CREATE VIRTUAL TABLE IF NOT EXISTS search_body USING fts5(
   body,
-  content='search_body_content', content_rowid='id', tokenize='unicode61'
+  content='search_body_source', content_rowid='id', tokenize='unicode61'
 )
 ''');
+}
+
+/// 删除并重建搜索索引表（用于迁移后重建，索引是可再生的派生数据）。
+void recreateSearchTables(Database db) {
+  for (final name in <String>[
+    'search_title',
+    'search_title_trigram',
+    'search_body',
+    'search_title_source',
+    'search_body_source',
+    // v1 使用的旧内容表名，可能以影子表形式残留。
+    'search_title_content',
+    'search_body_content',
+  ]) {
+    db.execute('DROP TABLE IF EXISTS $name');
+  }
+  createSearchTables(db);
 }
 
 /// 迁移入口：`user_version` 单调递增。
@@ -226,5 +254,21 @@ void migrate(Database db) {
     }
     return;
   }
+  if (current == 1) {
+    db.execute('PRAGMA foreign_keys = ON');
+    db.execute('BEGIN IMMEDIATE');
+    try {
+      recreateSearchTables(db);
+      db.userVersion = schemaVersion;
+      db.execute('COMMIT');
+    } catch (_) {
+      db.execute('ROLLBACK');
+      rethrow;
+    }
+    return;
+  }
   // 未来版本在此按 current 逐级迁移。
 }
+
+/// 该版本升级后需要重建搜索索引（调用方负责随后执行重建）。
+bool needsSearchRebuild(int fromVersion) => fromVersion < 2;

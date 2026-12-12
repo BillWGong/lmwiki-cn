@@ -53,12 +53,18 @@ class LmWikiDatabase {
     try {
       raw.execute('PRAGMA journal_mode = WAL');
       raw.execute('PRAGMA foreign_keys = ON');
+      final previousVersion = raw.userVersion;
       migrate(raw);
+      final database = LmWikiDatabase._(raw);
+      if (previousVersion > 0 && needsSearchRebuild(previousVersion)) {
+        // 搜索索引是可再生的派生数据：迁移后重建，避免旧表结构残留。
+        database.rebuildSearchIndex();
+      }
+      return database;
     } catch (_) {
       raw.close();
       rethrow;
     }
-    return LmWikiDatabase._(raw);
   }
 
   /// 打开内存数据库（测试用）。
@@ -1046,6 +1052,18 @@ ON CONFLICT(article_id) DO UPDATE SET
       _db.execute('DELETE FROM article_metadata WHERE article_id = ?',
           <Object?>[dropId]);
     }
+  }
+
+  /// 重建全部搜索索引（schema 迁移或索引损坏时调用）。
+  ///
+  /// 索引是派生数据，重建不会影响收藏、历史与正文缓存。
+  void rebuildSearchIndex() {
+    _transaction(() {
+      for (final row
+          in _db.select('SELECT id, slug, title FROM article_index')) {
+        _rebuildSearchForRow(row);
+      }
+    });
   }
 
   void _rebuildSearchForRow(Row row) {
