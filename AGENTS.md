@@ -8,7 +8,12 @@ LMWiki CN 是失传媒体中文维基（Lost Media CN Wiki）的第三方开源�
 **平台策略为 Android First**：Android 是 V1.0 唯一正式开发、测试与发布目标；
 macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代码，不作为验收条件），见 `docs/adr/0010`。
 
+产品范围分两层：**阅读层**（V1.0，当前重点）与**社区层**（V1.x，规格已冻结、实现待授权）。
+社区层包含 Wikidot 账号身份、公开用户资料、源码编辑、标签与论坛只读；
+可行性结论见 `docs/COMMUNITY_RESEARCH.md`，认证与写入边界见 ADR 0012–0015。
+
 - 现有 Wiki 是唯一权威数据源，本项目不重建 Wiki、不迁移社区。
+- **不建立独立于 Wikidot 的账号或社区数据体系**；账号身份只能来自 Wikidot（ADR 0012）。
 - 本项目为独立社区项目，**尚未获得官方客户端身份或品牌授权**。任何界面文案、发布说明都不得暗示官方身份。
 - 站点正文授权为 CC BY-SA 4.0（例外见 `docs/CONTENT_POLICY.md`），客户端必须保留署名、协议与原文入口。
 
@@ -26,10 +31,14 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 - **Phase 1 已完成**：产品规格、架构、设计、数据模型、同步/搜索/渲染规格、任务拆分。
 - **Phase 2 已完成**：Dart 数据引擎（`packages/lmwiki_core`），验收见 `docs/CHECKLIST.md` 第 5 节。
 - **Phase 3 已完成**：Flutter 客户端基础框架（`apps/lmwiki_app`），Android 真机通过 P3-01…P3-06 验收。
-- **Phase 4 未开始**：动态、探索运营栏目与完整阅读增强仍在 `docs/TASKS.md` 中保持 `pending`。
+- **Phase 4 进行中（当前优先）**：核心页面与阅读增强（P4-01…P4-13）保持 `pending`，不得因社区能力中断。
+- **Phase 4.5 研究已完成**：社区能力研究，产物见 `docs/COMMUNITY_RESEARCH.md` 与四份社区规格；账号与写入实验待授权。
+- **Phase 5 未开始**：社区能力（P5-01…P5-15）。不依赖认证的 P5-01..03 为 `pending`；
+  依赖凭据/授权的任务 `blocked`；原生论坛写入 P5-13 为 `deferred`（暂缓，非永久放弃）。
 
 未在 Android 真机验证的能力必须标注「未验证」；iOS 按 ADR 0010 延期，不作为 V1.0 条件。
 **尚未实现的任何任务都不得在 `docs/TASKS.md` 中勾选。**
+涉及账号、凭据与实际写入的实验必须单独列出并等待授权，实际写入只能在许可的测试 Wiki 中进行。
 
 ## 3. 开发原则
 
@@ -40,6 +49,15 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 5. **本地优先**：只有实验证明必要时才引入服务端。
 6. **最小实现**：不做未被需求驱动的抽象层。
 7. **不执行页面脚本**：`<script>`、内联事件、非白名单 iframe 一律不执行。
+8. **凭据最小化**：只用 Wikidot API Key，且只存 Android Keystore；不收集密码、
+   不落 SQLite、不进日志/性能报告/Git；Key 泄露等同账号失守（ADR 0012、0014）。
+9. **写入可退**：写操作必须用当前用户真实身份、必须用户确认、冲突不覆盖、
+   超时不自动重试；无授权时保持不可见，不伪造成功（ADR 0013）。
+10. **原生读取优先，写入分层**：论坛与讨论区原生只读；发帖/回复/编辑帖子暂缓（`deferred`），
+    V1 经官方网页入口（Chrome Custom Tabs）完成；未公开接口不当 API（ADR 0015、0016）。
+11. **个人信息最小化**：公开用户资料只做内存展示，不落库、不聚合、不建画像；
+    头像用官方 `avatar.php`，不采集真实姓名、联系方式、位置、生日（ADR 0014）。
+12. **网页入口不接管会话**：浏览器中的登录态不等于 App 登录；不读取 Cookie/令牌、不注入脚本、不代提交。
 
 ## 4. 工程约束
 
@@ -50,8 +68,22 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 - **中文搜索**：FTS5 `unicode61` + 应用层单字切分；标题另建 trigram。不得只用 trigram（2 字查询会 0 结果）。
 - **搜索范围**：全站只覆盖标题/标签/已确认别名；正文仅覆盖已缓存词条，UI 必须标注。
 - **内容分级在数据层强制**：repository 对受限词条返回无 blocks 的 `RestrictedArticle`，不得靠 UI 隐藏（ADR 0007）。
-- 禁止硬编码 API Key、账号、密码；凭据只能来自环境变量。
+- 禁止硬编码 API Key、账号、密码。研究脚本的凭据只能来自环境变量；
+  客户端凭据只能来自用户输入并存入 Keystore，不经环境变量或配置文件。
 - `packages/lmwiki_core` 禁止 `import 'package:flutter/*'`。
+- **凭据边界**：API Key 只经 `core/data/auth` 读取并只写入 Keystore；SQLite 只存
+  `accountRef`/`userName`/`userId`/`keyScope`/`verifiedAt`；禁止任何模块自行持有 Key。
+- **写路径**：写请求不进入 `SyncCoordinator` 的重试/预算队列；每次提交前重读基线、
+  提交后复核，超时进入 `unknownOutcome`（ADR 0013）。
+- **论坛只读**：不实现原生发帖/回复/编辑；需要写入时打开官方网页（Custom Tabs），
+  不得调用 `ajax-module-connector.php` 一类未公开入口。
+- **用户资料不落库**：`UserProfile` 仅内存 TTL 1 小时；头像用官方地址，缺失才占位；
+  不采集真实姓名、联系方式、位置、生日。
+- **网页入口**：不读取浏览器 Cookie/LocalStorage，不注入 JS，不把浏览器登录态显示为 App 登录态。
+- **域名白名单**：Phase 5 才允许新增 `www.wikidot.com/user:info/*`、`/avatar.php`、`/userkarma.php`
+  与站内 `/forum/*`；新增前必须更新 `ARCHITECTURE.md` 第 8 节与安全测试。
+- **写入闸门**：生产站点原生写入默认关闭；只有测试 Wiki 验证 + 站务授权后才可开启（`EDITOR_SPEC` 6.6）。
+- **内容分级优先于账号**：受限词条即使已登录且持有读写 Key，也无源码查看与编辑入口。
 
 ## 5. 文档入口
 
@@ -66,10 +98,15 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 | `docs/SYNC_SPEC.md` | Bootstrap / On-demand / 增量 / 预算 |
 | `docs/SEARCH_SPEC.md` | 索引、查询、排序、边界 |
 | `docs/RENDERER_SPEC.md` | 块映射、质量指标、黄金测试 |
-| `docs/CONTENT_POLICY.md` | 授权、分级、安全边界 |
-| `docs/TASKS.md` | Phase 2–6 任务与依赖 |
-| `docs/CHECKLIST.md` | 阶段验收与交叉审查记录 |
-| `docs/adr/` | 架构决策记录 0001–0011 |
+| `docs/CONTENT_POLICY.md` | 授权、分级、安全边界、写入与凭据边界 |
+| `docs/TASKS.md` | Phase 2–6 任务与依赖、范围冻结 |
+| `docs/CHECKLIST.md` | 阶段验收、交叉审查、待授权验证清单 |
+| `docs/COMMUNITY_RESEARCH.md` | Phase 4.5：Wikidot 社区能力研究与五态矩阵 |
+| `docs/AUTH_SPEC.md` | 账号认证、凭据、会话与私有分区 |
+| `docs/EDITOR_SPEC.md` | 源码编辑、预览、差异、冲突、标签、草稿 |
+| `docs/FORUM_SPEC.md` | 论坛与讨论区只读、举报与提醒适配 |
+| `docs/USER_PROFILE_SPEC.md` | 用户引用、公开资料、隐私边界 |
+| `docs/adr/` | 架构决策记录 0001–0016 |
 
 ## 6. 研究脚本
 
@@ -100,3 +137,9 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
   （与影子表冲突，系统 SQLite 会拒绝写入），见 `docs/adr/0011`。
 - 修改 schema 版本必须提供迁移与「旧库升级」回归测试，索引等派生数据在迁移后重建。
 - 客户端不得在页面内自行创建数据库、调度器或仓库；一律经 `AppBootstrap` 与 Riverpod。
+- **新增社区能力前**：先核对 `docs/COMMUNITY_RESEARCH.md` 第 3 节状态；`NONE` 的能力不得实现，
+  `ACCT`/`AUTH` 的能力必须有对应验证记录或书面授权，并在 `docs/TASKS.md` 中同步状态。
+- **写入相关改动**：必须同时更新 `docs/CHECKLIST.md` 第 9 节待授权清单与请求计数断言；
+  不得为「让测试通过」而放宽冲突检测、跳过用户确认或加入自动重试。
+- **凭据相关改动**：任何触及 Key 的代码都必须附「不落库、不打日志」的测试断言。
+- **用户资料与论坛**：不得新增用户资料落库、论坛内容索引或帖子写入路径，除非新增 ADR 并更新规格。

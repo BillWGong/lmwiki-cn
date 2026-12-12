@@ -1,8 +1,8 @@
 # 技术架构
 
-> 上游：`docs/RESEARCH.md`（Phase 0 实验结论）
-> 关联：`docs/DATA_MODEL.md`、`docs/SYNC_SPEC.md`、`docs/SEARCH_SPEC.md`、`docs/RENDERER_SPEC.md`
-> 决策：`docs/adr/0001` `0002` `0003` `0004` `0005` `0006` `0007`
+> 上游：`docs/RESEARCH.md`（Phase 0 实验结论）、`docs/COMMUNITY_RESEARCH.md`（Phase 4.5）
+> 关联：`docs/DATA_MODEL.md`、`docs/SYNC_SPEC.md`、`docs/SEARCH_SPEC.md`、`docs/RENDERER_SPEC.md`、`docs/AUTH_SPEC.md`、`docs/EDITOR_SPEC.md`、`docs/FORUM_SPEC.md`
+> 决策：`docs/adr/0001` `0002` `0003` `0004` `0005` `0006` `0007` `0012` `0013` `0014` `0015` `0016`
 
 ## 1. 总体形态
 
@@ -33,6 +33,34 @@ V1.0 是**纯客户端、本地优先**的 Flutter 应用，无自建后端。
 `packages/lmwiki_core` 必须能在没有 Flutter 的环境下用 `dart test` 跑通，
 这是"数据引擎独立于 UI"的硬约束（见 ADR 0004）。
 
+### 1.1 社区层扩展（Phase 5，未实现）
+
+社区能力仍放在同一套分层里，**不引入服务端、不引入第二套账号体系**：
+
+```
+core/data/
+  ├─ remote/xmlrpc_client.dart     XML-RPC + Basic 认证 + 240 req/min 自限
+  ├─ auth/credential_store.dart     Keystore 适配（平台能力经接口注入）
+  ├─ auth/auth_repository.dart      身份校验、会话状态机、账号切换
+  ├─ profile/user_repository.dart   公开用户资料与头像（内存缓存，不落库）
+  ├─ editor/source_repository.dart  源码基线、提交、提交后复核
+  ├─ editor/tag_repository.dart     标签读改写与站务标签保护
+  └─ forum/forum_repository.dart    板块/主题/回复只读解析
+platform/
+  └─ browser_handoff.dart           Chrome Custom Tabs / 系统浏览器入口（B 层，ADR 0016）
+core/editor/
+  ├─ wikitext_preview.dart          本地预览（仅站点常用子集）
+  ├─ source_diff.dart               行级 diff
+  └─ conflict_detector.dart         基线比对（ADR 0013）
+```
+
+约束：
+
+- `auth` 层是**唯一**接触凭据的模块；其他模块只接受「已认证的 API 客户端」接口。
+- 写路径不复用 `SyncCoordinator`：新增 `WriteCoordinator`（串行、单次、不自动重试）。
+- 论坛与用户资料不进 `article_index` / 搜索索引，只做内存快照。
+- 所有社区能力必须可被关闭：关闭后代码路径与匿名阅读完全一致。
+
 ## 2. 分层职责
 
 | 层 | 允许依赖 | 职责 | 禁止 |
@@ -43,10 +71,15 @@ V1.0 是**纯客户端、本地优先**的 Flutter 应用，无自建后端。
 | `core/domain` | 无 | 模型、枚举、纯函数 | IO |
 | `core/parser` | domain | HTML → 模型 | 网络、数据库 |
 | `core/data` | domain | 远程抓取、本地持久化、映射 | UI 状态 |
+| `core/data/auth` | domain, remote | 凭据存储抽象、身份校验、会话状态 | 日志、导出、UI |
+| `core/data/editor` | domain, remote | 源码基线、提交、标签读改写 | 自动重试、批量写入 |
+| `core/data/forum` | domain, parser | 论坛/讨论区只读解析 | 写入、索引 |
+| `core/data/profile` | domain | 公开用户资料读取与内存缓存 | 落库、聚合 |
 | `core/sync` | data, parser | 同步调度、预算、冲突处理 | 渲染 |
 | `core/search` | data | 查询解析、排序 | 网络 |
 
 依赖方向单向：`presentation → application → core`。core 内部 `sync → data → domain`，`parser → domain`。
+凭据只能经 `core/data/auth` 读取；其他模块不得直接持有 API Key。
 
 ## 3. 关键模块
 
@@ -82,6 +115,32 @@ V1.0 是**纯客户端、本地优先**的 Flutter 应用，无自建后端。
 - `SearchQueryParser`：把用户输入拆成 `terms + filters`。
 - `SearchIndex`：维护 FTS5 表与标题 trigram 表。
 - `SearchRanker`：分层排序，见 `docs/SEARCH_SPEC.md` 第 4 节。
+
+### 3.6 `core/data/auth`（Phase 5，未实现）
+
+- `CredentialStore`：只定义接口（`read/write/delete`），Android 实现走 Keystore；
+  `lmwiki_core` 不依赖 Flutter 插件，实现由 app 层注入。
+- `AuthRepository`：`verify(key)` → `users.get_me` → 写元数据；状态机见 `docs/AUTH_SPEC.md` 第 4 节。
+- **唯一**允许读取 Key 的模块；对外只暴露 `AuthedApiClient`。
+- 禁止：把 Key 传给日志、异常、统计或 UI 层。
+
+### 3.7 `core/data/editor` + `core/editor`（Phase 5，未实现）
+
+- `SourceRepository`：`get_one` 取源码与基线；`save` 走 precheck → save → verify（ADR 0013）。
+- `TagRepository`：`tags` 全量读改写、站务标签只读、新标签拦截。
+- `WriteCoordinator`：串行、单次提交、**不自动重试**；超时进入 `unknownOutcome`。
+- `core/editor/wikitext_preview`：本地预览子集，与站点渲染无等价承诺。
+
+### 3.8 `core/data/forum` + `core/data/profile`（Phase 5，未实现）
+
+- `ForumRepository`：板块 → 主题 → 帖子只读，分页解析；内容不进索引与正文缓存。
+- `UserRepository`：公开用户主页只读，内存 TTL 1 小时，不落库；头像用官方 `avatar.php`。
+
+### 3.9 `platform/browser_handoff`（Phase 5，未实现）
+
+- 唯一负责把用户送到 Wikidot 官方页面的模块：Chrome Custom Tabs，缺失时回退系统浏览器。
+- 只接收白名单 URL 与提示文案；不接触 Cookie、不注入 JS、不代填表单（ADR 0016）。
+- 与 `data/auth` 完全解耦：浏览器登录不产生 `AccountSession`。
 
 ## 4. 数据流
 
@@ -161,10 +220,25 @@ GoRouter，路径即 slug，但**以 pageId 为真实参数**：
 /settings/*
 ```
 
-- 深链只接受白名单域名与站内路径。
+Phase 5 规划（未实现，先占位不改现有路由）：
+
+```
+/user/:name            用户资料页（外部只读）
+/article/:slug/source  源码查看
+/article/:slug/edit    编辑（需读写 Key，路由守卫）
+/forum                 论坛板块
+/forum/c/:categoryId   板块主题列表
+/thread/:threadId      主题与回复（只读）
+```
+
+- 深链只接受白名单域名与站内路径；Phase 5 需新增 `www.wikidot.com/user:info/*`、
+  `www.wikidot.com/avatar.php`、`www.wikidot.com/userkarma.php` 与
+  `lostmedia.wikidot.com/forum/*`。
 - 若 slug 与 pageId 冲突（页面被重命名），以 pageId 为准并跳转新 slug；
   当前由 `LmWikiRepository.canonicalSlug(slug:pageId:)` 提供校正能力，
   Phase 3 的 `/article/:slug?pid=` 只做参数校验，自动跳转在 P4-03 接入。
+- `/article/:slug/edit` 的守卫顺序：登录态 → 读写 Key → API 可用 → `编辑保护` → 受限内容，
+  任一失败即重定向到说明页，不进入编辑器。
 
 ## 9. 性能预算（V1.0 目标，Android 真机验证）
 
@@ -223,7 +297,10 @@ docs/                       规格与决策
 | 不引入 | 原因 |
 | --- | --- |
 | 后端服务 | 1315 篇不需要；合规成本高（ADR 0001） |
-| 账号体系 | V1.0 不做写入，无需登录 |
+| **自建**账号体系 | 身份必须来自 Wikidot；登录只用 API Key（ADR 0012、0014） |
+| 网页登录 / cookie 复用 | 未公开机制，需明文密码或等效凭据（ADR 0012） |
+| 论坛写入适配层 | 无受支持接口；原生写入 `deferred`，只做只读与官网页入口（ADR 0015） |
+| 用户画像与成员数据库 | 个人信息最小化（ADR 0014） |
 | 远程配置 | 增加攻击面；分级规则随包发布 |
 | WebView 渲染正文 | 安全与搜索需求冲突（ADR 0002） |
 | 自研分词模型 | 实验证明单字切分已足够（ADR 0003） |

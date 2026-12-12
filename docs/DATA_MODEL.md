@@ -134,6 +134,8 @@ V1.0 只拥有「当前版本」，不具备历史版本能力。
 | `historyAvailable` | bool | 否 | 固定 `false`（匿名不可得） |
 
 > 明确限制：无法展示历史版本、diff、逐条贡献者。UI 不得暗示具备该能力。
+> Phase 4.5 复核后依然成立：官方 API 只有 `revisions` 计数，没有历史列表或旧版源码接口。
+> Phase 5 的 `ArticleRevision`（3.17）只是**本地观测**，不是上游历史。
 
 ### 3.5 Tag
 
@@ -217,6 +219,146 @@ V1.0 的订阅只影响「动态」页的本地筛选，不做推送。
 | `decidedBy` | text | 否 | `tag_rule` / `manual` / `default_unknown` |
 
 分级结果独立成表，便于统计与审计，也便于规则升级后批量重算。
+
+### 3.12 UserReference（Phase 5 规划）
+
+论坛、词条署名、用户资料共用的轻量身份引用。**不落库**，随展示对象一起序列化。
+
+| 字段 | 类型 | 可空 | 说明 |
+| --- | --- | --- | --- |
+| `userId` | int | 是 | 头像 URL 的 `userid` 或成员链接取得；**不从用户名推测** |
+| `name` | text | 否 | Wikidot 用户名原始大小写（`H_W`） |
+| `profileUrl` | text | 是 | 从 DOM `href` 直接取得，**不由客户端拼接** |
+| `avatarUrl` | text | 是 | 官方头像地址（`avatar.php?userid=…`），可公开展示 |
+| `avatarKind` | text | 是 | `user` / `default` / `unknown` |
+| `karmaUrl` | text | 是 | 官方 Karma 图形地址（`userkarma.php?u=…`），仅展示 |
+| `source` | text | 否 | `article_top_info` / `article_printuser` / `post_author` / `api_get_me` / `members_module` |
+
+头像 URL 属公开图片地址，但仍按图片策略加载；`v=<hash>` 为版本参数，缓存上限 7 天。
+
+### 3.13 UserProfile（Phase 5 规划，不落库）
+
+| 字段 | 类型 | 可空 | 说明 |
+| --- | --- | --- | --- |
+| `ref` | UserReference | 否 | 身份与头像 |
+| `wikidotUserId` | text | 是 | `get_me.id` 或头像 URL 的 `userid` |
+| `registeredAt` | datetime(UTC) | 是 | Wikidot 注册时间（用户主页） |
+| `joinedSiteAt` | datetime(UTC) | 是 | 加入本站时间（成员列表第一页） |
+| `introduction` | text | 是 | 公开介绍文本；**不含**真实姓名、网站、联系方式 |
+| `isSiteMember` | bool | 是 | 未知为 `null`，不默认 `false` |
+| `siteRoles` | json | 是 | 仅在来源明确标注时填 |
+| `recentContributions` | json | 是 | 最多 10 条摘要，口径「创建的词条」 |
+
+只在内存缓存 1 小时；唯一持久化的用户数据是当前账号自己的 `get_me` 结果。
+真实姓名、联系方式、地理位置、出生日期**不采集、不存储、不展示**。
+
+### 3.14 AccountSession（Phase 5 规划）
+
+| 字段 | 类型 | 可空 | 说明 |
+| --- | --- | --- | --- |
+| `accountRef` | text | 否 | `sha256(apiKey)[0..8]`，分区标识 |
+| `userName` / `displayName` / `userId` | text | 否 | `users.get_me` 结果 |
+| `keyScope` | text | 否 | `readOnly` / `readWrite` / `unknown` |
+| `state` | text | 否 | 见 `AUTH_SPEC` 第 4 节 |
+| `verifiedAt` | datetime(UTC) | 否 | 最近一次校验成功 |
+| `lastErrorKind` | text | 是 | `unauthorized` / `noApiAccess` / `network` |
+
+**Key 本身不入库**，只存 Keystore（ADR 0014）。
+
+### 3.15 SiteMembership / UserPermission（Phase 5 规划）
+
+| 字段 | 类型 | 可空 | 说明 |
+| --- | --- | --- | --- |
+| `accountRef` | text | 否 | 关联账号 |
+| `isMember` | bool | 是 | 来自成员列表匹配 |
+| `roles` | json | 是 | 仅在来源明确时填（`admin` / `moderator`） |
+| `observedAt` | datetime(UTC) | 否 | 观测时间 |
+| `evidence` | text | 否 | `members_module` / `page_role_label` / `api_result` |
+
+权限不做「权限位表」：没有接口支持，**禁止**用推测值填充。
+
+### 3.16 ArticleSource（Phase 5 规划）
+
+| 字段 | 类型 | 可空 | 说明 |
+| --- | --- | --- | --- |
+| `slug` | text | 否 | 提交目标 |
+| `pageId` | int | 是 | 本地索引回填，不参与提交 |
+| `title` | text | 是 | 与 slug 分开保存 |
+| `source` | text | 否 | wikitext 源码 |
+| `sourceHash` | text | 否 | `sha256(normalize(source))` |
+| `revisions` | int | 是 | 基线修订号 |
+| `updatedAt` / `updatedBy` | — | 是 | 基线元信息 |
+| `fetchedAt` | datetime(UTC) | 否 | 抓取时间 |
+| `accountRef` | text | 否 | 私有分区 |
+
+### 3.17 ArticleRevision（Phase 5 规划，本地观测）
+
+**不是**上游修订历史（无接口）。只记录本客户端观测到的基线变化：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | int | 自增主键 |
+| `slug` | text | 页面 |
+| `revisions` | int | 观测到的修订号 |
+| `sourceHash` | text | 对应源码哈希（若已取过源码） |
+| `observedAt` | datetime(UTC) | 观测时间 |
+| `accountRef` | text | 观测账号 |
+
+UI 不得把它描述为「版本历史」或「编辑记录」。
+
+### 3.18 EditDraft（Phase 5 规划）
+
+| 字段 | 类型 | 可空 | 说明 |
+| --- | --- | --- | --- |
+| `id` | text | 否 | 主键 |
+| `accountRef` | text | 否 | 分区 |
+| `slug` | text | 否 | 目标页面 |
+| `baseHash` / `baseRevisions` | — | 否 | 基线 |
+| `content` | text | 否 | 编辑中的源码 |
+| `summary` | text | 是 | 编辑摘要 |
+| `tagChanges` | json | 是 | 计划中的标签并集/差集 |
+| `updatedAt` | datetime(UTC) | 否 | — |
+
+上限 50 份/账号，超出按最旧清理；**端到端加密不做**，依赖应用沙盒与 Keystore 边界。
+
+### 3.19 EditConflict（Phase 5 规划）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | text | 主键 |
+| `slug` | text | 页面 |
+| `baseHash` / `localHash` / `remoteHash` | text | 三方 |
+| `baseRevisions` / `remoteRevisions` | int | 冲突信号 |
+| `detectedAt` | datetime(UTC) | — |
+| `resolution` | text | `manualMerged` / `draftSaved` / `abandoned` |
+
+### 3.20 TagMutation（Phase 5 规划）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | text | 主键 |
+| `slug` | text | 页面 |
+| `added` / `removed` | json | 计算出的差集 |
+| `baseTags` / `resultTags` | json | 读改写前后 |
+| `submittedAt` | datetime(UTC) | — |
+| `result` | text | `saved` / `conflict` / `rejected` |
+
+用于审计与冲突排查，不含正文。
+
+### 3.21 ForumCategory / ForumThread / ForumPost（Phase 5 规划，只读）
+
+| 实体 | 关键字段 |
+| --- | --- |
+| `ForumCategory` | `id`（`c-` 数字）、`slug`、`title`、`description`、`threadCount`、`postCount`、`lastPostAt`、`lastPostBy`、`group` |
+| `ForumThread` | `id`（`t-` 数字）、`slug`、`categoryId`、`title`、`pinned`、`startedAt`、`startedBy`、`postCount`、`pageIndex` |
+| `ForumPost` | `id`（`post-` 数字）、`threadId`、`parentId`、`depth`、`author`（UserReference）、`createdAt`、`title`、`blocks`、`permalink` |
+
+只做内存快照（TTL 10 分钟），不写入 `article_index` / 搜索索引 / 正文缓存。
+
+### 3.22 PostDraft（Phase 5 规划，默认不启用）
+
+论坛写入未实现（ADR 0015），因此 `post_draft` 仅作为「本地写好的回复草稿」保留，
+不提供提交按钮，只提供「复制到网页」；若未来平台提供写入 API 再启用提交。
 
 ## 4. ContentBlock 与 InlineContent
 
@@ -381,6 +523,94 @@ FTS 与 trigram 表定义见 `docs/SEARCH_SPEC.md`。
   `search_body_source`，避开 FTS5 影子表命名（`<fts>_content` 在系统 SQLite 上
   禁止写入，见 ADR 0011）。迁移会重建搜索表，并从 `article_index` /
   `article_document` 重建派生索引；收藏、历史、正文缓存不受影响。
+- **v3（规划，未实施）**：社区能力表。只新增表，不改既有表结构：
+
+```sql
+CREATE TABLE account_meta(
+  account_ref TEXT PRIMARY KEY,
+  user_name TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  key_scope TEXT NOT NULL,
+  state TEXT NOT NULL,
+  verified_at TEXT NOT NULL,
+  last_error_kind TEXT
+);
+
+CREATE TABLE account_membership(
+  account_ref TEXT PRIMARY KEY,
+  is_member INTEGER,
+  roles TEXT,
+  observed_at TEXT NOT NULL,
+  evidence TEXT NOT NULL
+);
+
+CREATE TABLE article_source(
+  account_ref TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  page_id INTEGER,
+  title TEXT,
+  source TEXT NOT NULL,
+  source_hash TEXT NOT NULL,
+  revisions INTEGER,
+  updated_at TEXT,
+  updated_by TEXT,
+  fetched_at TEXT NOT NULL,
+  PRIMARY KEY(account_ref, slug)
+);
+
+CREATE TABLE article_revision_observation(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  account_ref TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  revisions INTEGER,
+  source_hash TEXT,
+  observed_at TEXT NOT NULL
+);
+
+CREATE TABLE edit_draft(
+  id TEXT PRIMARY KEY,
+  account_ref TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  base_hash TEXT NOT NULL,
+  base_revisions INTEGER,
+  content TEXT NOT NULL,
+  summary TEXT,
+  tag_changes TEXT,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE edit_conflict(
+  id TEXT PRIMARY KEY,
+  account_ref TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  base_hash TEXT NOT NULL,
+  local_hash TEXT NOT NULL,
+  remote_hash TEXT NOT NULL,
+  base_revisions INTEGER,
+  remote_revisions INTEGER,
+  detected_at TEXT NOT NULL,
+  resolution TEXT NOT NULL
+);
+
+CREATE TABLE tag_mutation(
+  id TEXT PRIMARY KEY,
+  account_ref TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  added TEXT NOT NULL,
+  removed TEXT NOT NULL,
+  base_tags TEXT NOT NULL,
+  result_tags TEXT NOT NULL,
+  submitted_at TEXT NOT NULL,
+  result TEXT NOT NULL
+);
+```
+
+- v3 不含 `forum_*` 表：论坛只做内存快照（`FORUM_SPEC` 第 5 节），不落库。
+- v3 不含任何凭据列：API Key 只在 Keystore（ADR 0014）。
+- 迁移测试要求：v2 库升级到 v3 后，匿名数据（索引/正文/搜索/收藏/历史）逐表校验不变；
+  删除全部 `account_ref` 行后，匿名功能仍可正常工作。
+- **社区表在功能未实现前不得随版本发布**：schema 变更与功能开关必须同一提交，避免空表误导。
 
 ### 5.3 序列化
 
@@ -423,3 +653,11 @@ FTS 与 trigram 表定义见 `docs/SEARCH_SPEC.md`。
 | 历史版本 / 逐条贡献者 | 无 | 匿名不可得，不做 |
 | 附件授权 | 低 | 仅站点声明「未必 CC BY-SA」 |
 | 标签语义 | 高 | 来自 `/guide:tags` 官方说明 |
+| 账号身份（`get_me`） | 高 | 官方 API，需有效 Key |
+| 本站成员身份 | 中高 | 成员列表可读；分页与时效未全验证 |
+| 用户注册时间 / 简介 | 中 | 用户自填或主页文案，可能过时 |
+| 用户贡献 | 低 | 仅「创建的词条」与主页近期列表，不是完整编辑历史 |
+| 论坛帖子与作者 | 高 | 公开页面实测 |
+| 论坛「已编辑」状态 | 低 | 文案形式，未逐项验证 |
+| 上游修订历史 | 无 | 无 API，不得伪造 |
+| 权限位（是否可编辑） | 低 | 只能由操作结果反推 |

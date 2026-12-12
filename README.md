@@ -15,9 +15,14 @@ macOS 仅作辅助开发调试；iOS 延期支持（见 [ADR 0010](docs/adr/0010
 | Phase 1 | 产品规格与技术架构 | 已完成（评审通过） |
 | Phase 2 | Dart 数据引擎 | 已完成（98 项测试通过，1 项真实上游测试默认跳过） |
 | Phase 3 | Flutter 客户端基础框架 | 已完成（Android 真机验收，见 `docs/CHECKLIST.md` 第 7 节） |
+| Phase 4 | 核心页面与阅读增强 | 进行中（当前优先） |
+| Phase 4.5 | 社区能力专项研究 | 研究已完成（账号与写入待授权，见第 8 节） |
 
 当前可交付物：研究脚本、真实样本、实验报告、规格文档、纯 Dart 数据引擎
 `packages/lmwiki_core`，以及 Flutter 客户端 `apps/lmwiki_app`。
+
+社区能力（账号、源码编辑、标签、论坛只读）**只有规格与研究，没有实现**：
+官方 API 需要用户持 API Key 且站点开启 API access，两项均未确认。
 
 ### 运行客户端（Android）
 
@@ -54,10 +59,15 @@ adb shell am start -n community.lmwiki.lmwiki_app/.MainActivity
 | [同步规格](docs/SYNC_SPEC.md) | Bootstrap、按需获取、增量、请求预算 |
 | [搜索规格](docs/SEARCH_SPEC.md) | 索引结构、查询解析、排序分层、边界 |
 | [渲染规格](docs/RENDERER_SPEC.md) | 块映射、质量指标、降级策略、黄金测试 |
-| [内容策略](docs/CONTENT_POLICY.md) | 授权边界、分级强制、安全边界 |
-| [任务拆分](docs/TASKS.md) | Phase 2–6 的 37 项任务与依赖图 |
-| [检查清单](docs/CHECKLIST.md) | 阶段验收与交叉审查记录 |
-| [架构决策](docs/adr/) | ADR 0001–0011 |
+| [内容策略](docs/CONTENT_POLICY.md) | 授权边界、分级强制、安全边界、写入与凭据边界 |
+| [社区能力研究](docs/COMMUNITY_RESEARCH.md) | Wikidot API 能力、五态矩阵、待授权清单 |
+| [认证规格](docs/AUTH_SPEC.md) | API Key、会话状态、Keystore、私有分区 |
+| [编辑规格](docs/EDITOR_SPEC.md) | 源码、预览、差异、冲突、标签、草稿 |
+| [论坛规格](docs/FORUM_SPEC.md) | 板块/主题/回复只读、举报与提醒 |
+| [用户资料规格](docs/USER_PROFILE_SPEC.md) | 用户名引用、公开资料、隐私边界 |
+| [任务拆分](docs/TASKS.md) | Phase 2–6 的任务、依赖与范围冻结 |
+| [检查清单](docs/CHECKLIST.md) | 阶段验收、交叉审查、待授权验证清单 |
+| [架构决策](docs/adr/) | ADR 0001–0015 |
 
 ## 关键结论
 
@@ -70,6 +80,7 @@ adb shell am start -n community.lmwiki.lmwiki_app/.MainActivity
 | 解析质量 | 3-gram 召回 98.8%、精确 96.3%、结构保真 100%、未支持块 0 |
 | 中文搜索 | FTS5 `unicode61` + 单字切分，500 万字索引 25.2MB，召回 14/15 |
 | 架构 | 纯客户端 + 本地优先，首启只同步索引，正文按需获取 |
+| 社区能力 | 官方 XML-RPC 需用户 API Key + 站点开启 API access；论坛写入无受支持接口（暂缓）；头像有官方体系（`avatar.php`） |
 
 ## 目录结构
 
@@ -86,9 +97,14 @@ docs/
   SEARCH_SPEC.md           搜索规格
   RENDERER_SPEC.md         渲染规格
   CONTENT_POLICY.md        授权与内容策略
+  COMMUNITY_RESEARCH.md    Phase 4.5 社区能力研究
+  AUTH_SPEC.md             认证与凭据规格
+  EDITOR_SPEC.md           编辑与标签规格
+  FORUM_SPEC.md            论坛与讨论区规格
+  USER_PROFILE_SPEC.md     用户资料规格
   TASKS.md                 任务拆分
   CHECKLIST.md             阶段检查清单
-  adr/                     0001–0009
+  adr/                     0001–0015
 research/
   probes/                  可重复运行的研究脚本
   fixtures/                可追溯的正文样本 + manifest
@@ -155,5 +171,6 @@ python3 -m venv .venv
 
 ## 参与
 
-Phase 2 已完成并通过验收（见 [检查清单](docs/CHECKLIST.md) 第 5 节）。
-客户端 UI 尚未开始；如发现新的内容结构或数据源，请附可重复运行的脚本与样本。
+Phase 2、Phase 3 已完成并通过验收（见 [检查清单](docs/CHECKLIST.md) 第 5、7 节）。
+Phase 4（核心页面）正在进行；社区能力仅有规格，实现需先完成第 8 节的授权项。
+如发现新的内容结构或数据源，请附可重复运行的脚本与样本。
