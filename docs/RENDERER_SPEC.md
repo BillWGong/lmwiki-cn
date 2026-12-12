@@ -85,9 +85,20 @@ Phase 0 的「100.38% 字符覆盖率」只能说明字符没丢，不能说明�
 | `text` + `color`/`size` | 仅保留颜色与相对字号，限制在可读范围（不继承上游的极端字号） |
 | `link` 站内 | 可点击，跳转 `pageId`/slug；不存在则显示为红链样式并提示 |
 | `link` 外链 | 直接交给系统浏览器；仅 HTTPS 且非 `javascript:` 等可执行协议 |
-| `user` | 纯文本，不可点击（V1.0 不做用户主页） |
+| `user` | 用户名；有官方主页地址时可点击进入资料页，否则纯文本（Phase 5） |
 | `footnoteRef` | 上标数字，点击打开脚注弹层；可再定位到文末 |
 | `image` 行内 | 小图内联，最大高度 1.5 行 |
+
+### 3.2 页面级社区信息（Phase 5）
+
+| 来源 | 处理 |
+| --- | --- |
+| `.top-info .printuser` | 提取 `createdByRef` / `lastEditedByRef`：用户名、头像、官方主页；用于来源区署名 |
+| 正文 `span.printuser` | `UserInline` 附带 `profileUrl` / `avatarUrl` / `userId`；无主页地址时不可点击 |
+| `#discuss-button`（`#page-content` 之外） | 提取讨论串地址与讨论数，存入 `ArticleMetadata.discussionUrl/discussionCount`；客户端不自行拼接主题地址 |
+| `Real name` / `Website` 等字段 | **不读取、不展示**（`USER_PROFILE_SPEC` 第 5 节） |
+
+讨论入口只在词条页出现一次；点击后在应用内打开论坛主题（只读），回复走官方网页入口。
 
 ## 4. 目录（TOC）
 

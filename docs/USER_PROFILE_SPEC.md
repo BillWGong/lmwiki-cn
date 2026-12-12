@@ -2,7 +2,7 @@
 
 > 依据：`docs/COMMUNITY_RESEARCH.md` 3.2、3.8；`docs/adr/0014`
 > 关联：`docs/DATA_MODEL.md` 3.12–3.13、3.15、`docs/AUTH_SPEC.md`、`docs/FORUM_SPEC.md`、`docs/CONTENT_POLICY.md`
-> 状态：**设计冻结，未实现**。修订：2026-12-12（头像结论纠正，见第 9 节）。
+> 状态：**Phase 5 只读已实现**；贡献记录与 Karma 待 C 层授权。修订：2026-12-12（头像结论纠正，见第 9 节）。
 
 ## 1. 范围
 
@@ -201,7 +201,26 @@ DOM 依据（实测）：`class="printuser avatarhover"`，内部
 U1–U5 完成前，只实现「用户名可点击 + 头像 + 资料页最小字段（用户名、注册时间、Wikidot 主页外链）」，
 简介、贡献与成员身份可后置。
 
-## 9. 修订记录
+## 9. 实现记录（2026-12-12，Phase 5）
+
+| 项 | 结果 |
+| --- | --- |
+| 数据集 | `research/fixtures/community/user_info.html`、`members.html`、`forum_thread.html` |
+| 解析 | `CommunityHtmlParser.parseUserProfile`：用户名、头像、`Wikidot user since`；只读白名单字段 |
+| 成员身份 | `/system:members` 第一页（实测 108 人）；命中才显示「本站成员 · 自 …」，未命中保持未知 |
+| 头像 | 官方 `avatar.php`（`MediaPolicy` 允许）；失败或缺失用首字母占位，不请求第三方 |
+| 用户引用 | `UserMention` 统一组件：词条署名、正文 `printuser`、论坛帖子作者、动态编辑者 |
+| 主页入口 | 词条页 → 用户资料 → 返回原页；论坛作者 → 资料页；动态编辑者 → 资料页 |
+| 不落库 | `CommunityService` 无数据库依赖；测试断言 `countByTier()` 前后不变 |
+| 贡献 | 用户主页的「Recent contributions」为站点内部 AJAX，未公开接口**不调用**；本地缓存也不能拼凑。当前区块隐藏，待 C 层 `pages.select(created_by=…)` |
+| 简介 | 仅解析 `About` / `Biography` / `Introduction` 等白名单字段；夹具无简介时隐藏区块 |
+| 未读取 | Real name、Website 等字段即使出现在 HTML 中也不解析（测试断言） |
+
+UP-1..UP-4、UP-6、UP-7 已由 `community_parser_test` 与 `community_pages_test` 覆盖；
+UP-5（贡献表述）与 UP-10（Karma 开关）在贡献/Karma 未实现前不展示，不构成「伪造」。
+UP-8、UP-9 分别由内存缓存与白名单字段保证，真机回归时复核。
+
+## 10. 修订记录
 
 | 日期 | 变更 | 原因 |
 | --- | --- | --- |

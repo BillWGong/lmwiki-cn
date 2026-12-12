@@ -2,7 +2,19 @@
 
 > 依据：`docs/COMMUNITY_RESEARCH.md` 2.2–2.4、3.3、3.4；`docs/adr/0013`
 > 关联：`docs/AUTH_SPEC.md`（凭据）、`docs/DATA_MODEL.md`（ArticleSource / EditDraft / TagMutation）、`docs/RENDERER_SPEC.md`（渲染）、`docs/CONTENT_POLICY.md`
-> 状态：**设计冻结，未实现**。前置授权见第 12 节。
+> 状态：**设计冻结；原生编辑器未实现（待账号与站点授权）**。前置授权见第 12 节。
+
+## 0. Phase 5 实现状态（2026-12-12）
+
+| 能力 | 状态 | 说明 |
+| --- | --- | --- |
+| 源码读取（`get_one.content`） | `blocked` | 需要 API Key + 站点开启 API access；未授权 |
+| 原生编辑 / 预览 / 差异 / 草稿 / 标签 | `blocked` | P5-08、P5-09、P5-10..P5-12 依赖源码基线，未实现 |
+| 官方网页编辑入口 | 已实现 | 词条页「编辑这个词条」，打开前确认，进入官方 `…/edit/true` |
+| 创建词条 | `blocked` | 不显示客户端创建入口；官方网页可自行创建 |
+
+未授权期间**不显示**源码、保存、发布、标签写入按钮，避免「看起来可用」的假功能。
+本地草稿与预览不以「用户可能想用」为由提前实现：没有源码基线时它们无法验证正确性。
 
 ## 1. 范围
 

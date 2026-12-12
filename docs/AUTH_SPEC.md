@@ -2,7 +2,7 @@
 
 > 依据：`docs/COMMUNITY_RESEARCH.md` 第 2、3 节；`docs/adr/0012`、`docs/adr/0014`、`docs/adr/0016`
 > 关联：`docs/EDITOR_SPEC.md`、`docs/FORUM_SPEC.md`、`docs/USER_PROFILE_SPEC.md`、`docs/CONTENT_POLICY.md`
-> 状态：**设计冻结，未实现**。实现前置条件见第 10 节。
+> 状态：**B 层已实现；C 层未实现（待账号与站点授权）**。实现前置条件见第 10 节。
 
 ## 1. 原则
 
@@ -27,6 +27,19 @@
 | D | 未来经平台许可的第三方认证 | 免粘贴 Key 的原生登录 | 平台明确许可 | 不实现，保持观察 |
 
 本文件第 2–8 节描述的是 **C 层**；B 层规则见 1.2。
+
+### 1.3 Phase 5 实现状态（2026-12-12）
+
+| 层 | 状态 | 落地内容 |
+| --- | --- | --- |
+| A 匿名原生 | 已实现 | 阅读、搜索、收藏、论坛与用户资料只读 |
+| B 官方网页入口 | 已实现（真机待验） | 设置页「在 Wikidot 官方网页登录或管理账号」；词条页「编辑这个词条」；论坛主题「在浏览器中回复」；板块「发新主题」；站规 / 联系站务 |
+| C API Key 集成 | `blocked` | 无账号与站点授权，未实现 Keystore、`get_me`、源码读取与写入 |
+| D 平台认证 | 不实现 | 保持观察；无 OAuth/SSO |
+
+B 层实现只调用系统浏览器（`LaunchMode.externalApplication`），打开前显示域名与「将离开应用」；
+不读取 Cookie/令牌、不注入脚本、不代填表单、不把浏览器登录态显示为 App 登录态。
+Chrome Custom Tabs 的专项行为仍为 V12 待验证项。
 
 ### 1.2 官方网页入口（B 层）与 Chrome Custom Tabs
 

@@ -220,7 +220,7 @@ V1.0 的订阅只影响「动态」页的本地筛选，不做推送。
 
 分级结果独立成表，便于统计与审计，也便于规则升级后批量重算。
 
-### 3.12 UserReference（Phase 5 规划）
+### 3.12 UserReference（Phase 5 只读已实现，不落库）
 
 论坛、词条署名、用户资料共用的轻量身份引用。**不落库**，随展示对象一起序列化。
 
@@ -236,7 +236,7 @@ V1.0 的订阅只影响「动态」页的本地筛选，不做推送。
 
 头像 URL 属公开图片地址，但仍按图片策略加载；`v=<hash>` 为版本参数，缓存上限 7 天。
 
-### 3.13 UserProfile（Phase 5 规划，不落库）
+### 3.13 UserProfile（Phase 5 只读已实现，不落库）
 
 | 字段 | 类型 | 可空 | 说明 |
 | --- | --- | --- | --- |
@@ -345,7 +345,7 @@ UI 不得把它描述为「版本历史」或「编辑记录」。
 
 用于审计与冲突排查，不含正文。
 
-### 3.21 ForumCategory / ForumThread / ForumPost（Phase 5 规划，只读）
+### 3.21 ForumCategory / ForumThread / ForumPost（Phase 5 只读已实现，仅内存）
 
 | 实体 | 关键字段 |
 | --- | --- |
@@ -354,6 +354,8 @@ UI 不得把它描述为「版本历史」或「编辑记录」。
 | `ForumPost` | `id`（`post-` 数字）、`threadId`、`parentId`、`depth`、`author`（UserReference）、`createdAt`、`title`、`blocks`、`permalink` |
 
 只做内存快照（TTL 10 分钟），不写入 `article_index` / 搜索索引 / 正文缓存。
+2026-12-12 实测：主题页无分页，全部帖子在静态 HTML 中；帖子为平铺兄弟节点，
+`parentId`/`depth` 仅在上游 DOM 确实嵌套时填充。成员列表只读第一页（108 人）。
 
 ### 3.22 PostDraft（Phase 5 规划，默认不启用）
 

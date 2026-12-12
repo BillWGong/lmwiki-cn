@@ -139,16 +139,23 @@ core/editor/
 - `WriteCoordinator`：串行、单次提交、**不自动重试**；超时进入 `unknownOutcome`。
 - `core/editor/wikitext_preview`：本地预览子集，与站点渲染无等价承诺。
 
-### 3.8 `core/data/forum` + `core/data/profile`（Phase 5，未实现）
+### 3.8 `core/community`（Phase 5，只读已实现）
 
-- `ForumRepository`：板块 → 主题 → 帖子只读，分页解析；内容不进索引与正文缓存。
-- `UserRepository`：公开用户主页只读，内存 TTL 1 小时，不落库；头像用官方 `avatar.php`。
+- `CommunityService`：论坛首页 / 板块 / 主题、成员列表第一页、公开用户主页，全部只读。
+- 解析器：`CommunityHtmlParser`（论坛、成员、用户主页）、`userReferenceFromElement`（`.printuser`）。
+- 缓存：论坛 10 分钟、用户资料 1 小时、成员列表 1 小时，**只在内存**；
+  不写入 SQLite、不进入搜索索引与正文缓存（ADR 0019）。
+- 请求：走统一调度器（并发 1、间隔 ≥1.2s、计入日预算）；打开主题 1 次请求，
+  不预取下一页；词条讨论区只在用户点击时请求。
+- 地址边界：`CommunityUrls` 做路径级校验；`www.wikidot.com` 只允许 `/user:info/*`，
+  主站只允许 `/forum/*` 与 `/system:members`。
 
-### 3.9 `platform/browser_handoff`（Phase 5，未实现）
+### 3.9 `platform/browser_handoff`（Phase 5，B 层已实现）
 
-- 唯一负责把用户送到 Wikidot 官方页面的模块：Chrome Custom Tabs，缺失时回退系统浏览器。
-- 只接收白名单 URL 与提示文案；不接触 Cookie、不注入 JS、不代填表单（ADR 0016）。
+- `official_web_entry.dart`：打开前说明「将离开应用」并展示真实域名，确认后交给系统浏览器。
+- 只接收 `lostmedia.wikidot.com` / `www.wikidot.com` 的 HTTPS 地址；不接触 Cookie、不注入 JS、不代填表单。
 - 与 `data/auth` 完全解耦：浏览器登录不产生 `AccountSession`。
+- Chrome Custom Tabs 的专项行为（返回、无浏览器回退）仍需 Android 真机验证（V12）。
 
 ## 4. 数据流
 
@@ -228,20 +235,23 @@ GoRouter，路径即 slug，但**以 pageId 为真实参数**：
 /settings/*
 ```
 
-Phase 5 规划（未实现，先占位不改现有路由）：
+Phase 5 已实现（只读社区）：
 
 ```
-/user/:name            用户资料页（外部只读）
-/article/:slug/source  源码查看
-/article/:slug/edit    编辑（需读写 Key，路由守卫）
-/forum                 论坛板块
-/forum/c/:categoryId   板块主题列表
-/thread/:threadId      主题与回复（只读）
+/user/:name?url=<官方主页>&avatar=<官方头像>   用户资料页
+/forum                                        论坛板块列表
+/forum/c/:id?page=N                           板块主题列表（20 主题/页）
+/forum/t/:id                                  主题正文（全部帖子，无分页）
 ```
 
-- 深链只接受白名单域名与站内路径；Phase 5 需新增 `www.wikidot.com/user:info/*`、
-  `www.wikidot.com/avatar.php`、`www.wikidot.com/userkarma.php` 与
-  `lostmedia.wikidot.com/forum/*`。
+未实现、无路由（授权或平台接口缺失）：`/article/:slug/source`、`/article/:slug/edit`。
+编辑与发布只能经官方网页入口完成，不在客户端注册路由。
+
+- 深链只接受白名单域名与站内路径。Phase 5 新增并**只允许**以下路径：
+  - `www.wikidot.com/user:info/*`（公开用户主页）；
+  - `www.wikidot.com/avatar.php`（头像，仅 `MediaLoader`）；
+  - `lostmedia.wikidot.com/forum/*`、`/system:members`（论坛与成员列表）。
+  `userkarma.php` 不请求（客户端不展示 Karma 图形）。
 - **正文图片**是唯一的例外通道（ADR 0017）：`MediaLoader` 只允许
   `https://lostmedia.wdfiles.com/local--files/*`、`/local--resized-images/*`
   与 `https://www.wikidot.com/avatar.php`；不进入页面请求调度器，单独限流

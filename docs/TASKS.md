@@ -12,7 +12,7 @@
 | Phase 3 | Flutter 基础框架 | 6 | 主题、路由、通用组件、状态层可用 |
 | Phase 4 | 核心页面与阅读增强 | 13 | 五个 Tab + 详情 + 阅读增强可用，门禁生效 |
 | Phase 4.5 | 社区能力专项研究 | 9 | 能力矩阵与五份规格定稿，授权项清单明确 |
-| Phase 5 | 社区能力（账号/编辑/论坛只读） | 14 | 只读能力可用；写入仅在授权后启用 |
+| Phase 5 | 社区能力（账号/编辑/论坛只读） | 15 | 只读能力可用；写入仅在授权后启用 |
 | Phase 6 | 测试与发布审查 | 9 | 验收清单全绿，合规审查通过 |
 
 **阶段顺序说明**：Phase 4 是当前优先项，社区能力不得中断核心阅读器开发。
@@ -150,25 +150,40 @@ Phase 4.5 的研究结论已产出，但其 9 项任务中 4 项需要账号或�
 
 | ID | 任务 | 优先级 | 依赖 | 影响模块 | 范围 | 验收标准 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P5-01 | 词条讨论区只读（入口、嵌套回复、分页） | P1 | P4-03 | data/forum, presentation | `FORUM_SPEC` 第 4.3 节 | FR-1、FR-4、FR-7 | pending |
-| P5-02 | 站点论坛只读（板块、主题列表、排序、置顶） | P1 | P5-01 | data/forum, presentation | `FORUM_SPEC` 第 2、4 节 | FR-1..FR-3、FR-9 | pending |
-| P5-03 | 用户资料只读 + 用户名可点击 + 头像占位 | P1 | P4-03 | data/profile, presentation | `USER_PROFILE_SPEC` 第 4 节 | UP-1..UP-4、UP-6..UP-7 | pending |
-| P5-04 | 举报入口与提醒机制适配（外链、文案） | P2 | P5-02 | presentation | `FORUM_SPEC` 第 7 节 | 无伪造按钮；文案与站规一致 | pending |
+| P5-01 | 词条讨论区只读（入口、嵌套回复、分页） | P1 | P4-03 | data/forum, presentation | `FORUM_SPEC` 第 4.3 节 | FR-1、FR-4、FR-7 | code_done |
+| P5-02 | 站点论坛只读（板块、主题列表、分页、置顶；排序切换未验证，暂不提供） | P1 | P5-01 | data/forum, presentation | `FORUM_SPEC` 第 2、4 节 | FR-1..FR-3、FR-9 | code_done |
+| P5-03 | 用户资料只读 + 用户名可点击 + 头像占位 | P1 | P4-03 | data/profile, presentation | `USER_PROFILE_SPEC` 第 4 节 | UP-1..UP-4、UP-6..UP-7 | code_done |
+| P5-04 | 举报入口与提醒机制适配（外链、文案） | P2 | P5-02 | presentation | `FORUM_SPEC` 第 7 节 | 无伪造按钮；文案与站规一致 | code_done |
 | P5-05 | XML-RPC 客户端与凭据存储（Keystore） | P0 | P4R-07 | data/auth, remote | `AUTH_SPEC` 第 2、3 节 | AU-2、AU-9、AU-10 | blocked |
 | P5-06 | 账号会话：登录/登出/切换/失效/私有分区 | P0 | P5-05 | data/auth | `AUTH_SPEC` 第 4、5 节 | AU-3..AU-7 | blocked |
 | P5-07 | 源码只读查看（`get_one.content`） | P1 | P5-06, P4-03 | data/editor, presentation | `EDITOR_SPEC` 第 3 节 | ED-1、ED-2 | blocked |
 | P5-08 | 源码编辑器与本地草稿 | P1 | P5-07 | data/editor, presentation | `EDITOR_SPEC` 第 4、9 节 | ED-11 | blocked |
-| P5-09 | 本地预览与行级差异 | P1 | P5-08 | core/editor | `EDITOR_SPEC` 4.2、4.3 | ED-10 | pending |
+| P5-09 | 本地预览与行级差异 | P1 | P5-08 | core/editor | `EDITOR_SPEC` 4.2、4.3 | ED-10 | blocked（依赖 P5-08） |
 | P5-10 | 冲突检测、提交协议与超时不确定态 | P0 | P5-08, P4R-09 | data/editor | `EDITOR_SPEC` 第 6 节 | ED-3..ED-5 | blocked |
 | P5-11 | 创建词条（`save_mode=create`） | P1 | P5-10 | data/editor, presentation | `EDITOR_SPEC` 第 8 节 | ED-9 | blocked |
 | P5-12 | 标签工具（读改写、站务标签只读、新标签拦截） | P1 | P5-07 | data/editor | `EDITOR_SPEC` 第 7 节 | ED-6..ED-8 | blocked |
 | P5-13 | 原生论坛写入（发帖/回复/编辑帖子） | — | — | — | ADR 0015 | **暂缓**：等平台受支持接口或明确授权；解冻时新增 ADR | deferred |
 | P5-14 | 写入审计与本地诊断（不含正文与凭据） | P2 | P5-10 | data/editor | `AUTH_SPEC` 第 7 节 | 审计记录可导出且无敏感字段 | blocked |
-| P5-15 | 官方网页操作入口（Chrome Custom Tabs：登录/编辑/标签/发帖/举报） | P1 | P4-03 | presentation, platform | `AUTH_SPEC` 1.2、`FORUM_SPEC` 6.1、ADR 0016 | AU-11..AU-13、FR-6、FR-11..FR-13 | pending |
+| P5-15 | 官方网页操作入口（Chrome Custom Tabs：登录/编辑/标签/发帖/举报） | P1 | P4-03 | presentation, platform | `AUTH_SPEC` 1.2、`FORUM_SPEC` 6.1、ADR 0016 | AU-11..AU-13、FR-6、FR-11..FR-13 | code_done |
 
-### 6.1 Phase 5 完成记录
+### 6.1 Phase 5 完成记录（2026-12-12，只读与 B 层）
 
-（未开始）
+| 任务 | 交付 | 自动化证据 | 状态 |
+| --- | --- | --- | --- |
+| P5-01 | 词条页讨论入口（`#discuss-button`）+ 原生主题只读；点击才请求 | `community_parser_test` 讨论入口；`community_pages_test` 词条→主题 | code_done |
+| P5-02 | 论坛首页 / 板块（20 主题/页、分页、置顶标识）/ 主题全部帖子；刷新与 10 分钟缓存 | `community_parser_test` 16 项；`community_service_test` 7 项；`community_pages_test` 4 项 | code_done |
+| P5-03 | `UserReference`/`UserProfile`、真实头像与首字母占位、公开资料页、可复用 `UserMention`；词条署名 / 正文提及 / 帖子作者 / 动态编辑者均可点击 | 同上；`user_profile` UI 断言不泄露真实姓名/网站 | code_done |
+| P5-04 | 主题菜单「站规」「联系站务」；无伪造举报按钮；入口文案与站规一致 | `community_pages_test` 菜单断言 | code_done |
+| P5-15 | 设置页官方登录入口；词条「编辑这个词条」；主题「在浏览器中回复」；板块「发新主题」；打开前域名确认 | `community_pages_test` 对话框与路由断言 | code_done（Custom Tabs 真机待验） |
+
+- 实测修订：主题页无分页、帖子平铺；`/sort/start` 与分页的组合未验证，排序切换不提供半可用开关；成员列表第一页 108 人；用户主页贡献为站点内部 AJAX，
+  不调用未公开接口，贡献区块在 C 层可用前隐藏（`FORUM_SPEC` 第 11 节、`USER_PROFILE_SPEC` 第 9 节）。
+- 新增文件：`packages/lmwiki_core/lib/src/community/*`、`models/community.dart`、
+  `parser/community_html_parser.dart`、`parser/user_reference_dom.dart`；
+  `apps/lmwiki_app/lib/features/community/*`。
+- 域名：`www.wikidot.com` 仅 `/user:info/*` 与 `/avatar.php`；主站仅 `/forum/*` 与 `/system:members`（ADR 0019）。
+- 未验证：Android 真机上的论坛滚动与长主题、Custom Tabs 返回、头像加载与离线快照。
+- 阻塞：P5-05..P5-08、P5-10..P5-12、P5-14 需账号/站点授权；P5-09 依赖 P5-08；P5-13 保持 `deferred`。
 
 ## 7. Phase 6：测试与发布审查
 
