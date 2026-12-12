@@ -349,6 +349,24 @@ void _reconcileBlocks(
         deviations.add('python_dropped_collapsible_label');
       }
     }
+    if (left['type'] == 'embed') {
+      // Dart 解析器为官方播放器补充的字段（ADR 0018），Python 参考输出没有。
+      const added = <String>[
+        'mediaType',
+        'embedUrl',
+        'canonicalUrl',
+        'videoId',
+        'caption',
+        'aspectRatio',
+        'availability',
+      ];
+      for (final key in added) {
+        if (!left.containsKey(key) && right.containsKey(key)) {
+          right.remove(key);
+          deviations.add('dart_embed_$key');
+        }
+      }
+    }
     if (left['type'] == 'image') {
       final expectedGate = left['gate'];
       final actualGate = right['gate'];

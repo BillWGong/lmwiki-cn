@@ -8,6 +8,7 @@ import 'package:lmwiki_core/lmwiki_core.dart';
 
 import '../../core/sync_status.dart';
 import '../../design_system/app_colors.dart';
+import '../../design_system/app_motion.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/article_row.dart';
@@ -128,6 +129,10 @@ class _QuickFilters extends ConsumerWidget {
                 final picked = await showModalBottomSheet<List<String>>(
                   context: context,
                   isScrollControlled: true,
+                  sheetAnimationStyle: AnimationStyle(
+                    duration: AppMotion.resolve(context, AppMotion.drawer),
+                    reverseDuration: AppMotion.resolve(context, AppMotion.fast),
+                  ),
                   builder: (_) => _MoreFiltersSheet(selected: selected),
                 );
                 if (picked != null) {

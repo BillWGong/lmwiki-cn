@@ -13,12 +13,14 @@ import 'package:lmwiki_core/lmwiki_core.dart';
 
 import '../../app/app_info.dart';
 import '../../design_system/app_colors.dart';
+import '../../design_system/app_motion.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/foundation.dart';
 import 'media/article_image.dart';
 import 'media/image_viewer.dart';
 import 'media/media_loader.dart';
+import 'media/video_embed.dart';
 
 class ArticleBody extends StatelessWidget {
   const ArticleBody({
@@ -36,6 +38,7 @@ class ArticleBody extends StatelessWidget {
     this.onFootnoteTap,
     this.onFootnoteReturn,
     this.media,
+    this.embedPlayerBuilder,
   });
 
   final List<ContentBlock> blocks;
@@ -47,6 +50,9 @@ class ArticleBody extends StatelessWidget {
 
   /// 图片加载器；为空时使用进程内共享实例。
   final MediaLoader? media;
+
+  /// 测试可替换的媒体播放器构造函数；为空时使用官方播放器 WebView。
+  final EmbedPlayerBuilder? embedPlayerBuilder;
 
   /// 顶层标题锚点，供目录跳转使用（P4-03）。
   final Map<int, GlobalKey> headingKeys;
@@ -87,6 +93,7 @@ class ArticleBody extends StatelessWidget {
               activeFootnote: activeFootnote,
               onFootnoteReturn: onFootnoteReturn,
               media: media,
+              embedPlayerBuilder: embedPlayerBuilder,
             ),
         ],
       ),
@@ -111,6 +118,7 @@ class _BlockView extends StatelessWidget {
     this.activeFootnote,
     this.onFootnoteReturn,
     this.media,
+    this.embedPlayerBuilder,
   });
 
   final ContentBlock block;
@@ -125,6 +133,7 @@ class _BlockView extends StatelessWidget {
   final int? activeFootnote;
   final ValueChanged<int>? onFootnoteReturn;
   final MediaLoader? media;
+  final EmbedPlayerBuilder? embedPlayerBuilder;
 
   TextStyle _bodyStyle(BuildContext context) {
     final text = context.text;
@@ -146,6 +155,7 @@ class _BlockView extends StatelessWidget {
     activeFootnote: activeFootnote,
     onFootnoteReturn: onFootnoteReturn,
     media: media,
+    embedPlayerBuilder: embedPlayerBuilder,
   );
 
   @override
@@ -384,7 +394,11 @@ class _BlockView extends StatelessWidget {
           ),
         );
       case final EmbedBlock embed:
-        return _EmbedCard(block: embed, onExternalLink: onExternalLink);
+        return MediaEmbed(
+          block: embed,
+          onOpenExternal: onExternalLink,
+          playerBuilder: embedPlayerBuilder,
+        );
       case final UnsupportedBlock unsupported:
         return _DegradedBlock(label: '这部分内容暂时无法显示', text: unsupported.text);
     }
@@ -814,7 +828,7 @@ class _FoundRecordView extends StatelessWidget {
 }
 
 /// 图库：两列等宽缩略图，点击进入可切换的全屏查看器。
-class _GalleryGrid extends StatelessWidget {
+class _GalleryGrid extends StatefulWidget {
   const _GalleryGrid({required this.images, this.collapseLabel, this.media});
 
   final List<GalleryImage> images;
@@ -822,14 +836,35 @@ class _GalleryGrid extends StatelessWidget {
   final MediaLoader? media;
 
   @override
+  State<_GalleryGrid> createState() => _GalleryGridState();
+}
+
+class _GalleryGridState extends State<_GalleryGrid> {
+  /// 每张缩略图一个独立 Hero 标识，避免同页重复。
+  late List<Object> _tags = _makeTags(widget.images.length);
+
+  static List<Object> _makeTags(int count) =>
+      List<Object>.generate(count, (_) => Object(), growable: false);
+
+  @override
+  void didUpdateWidget(_GalleryGrid oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.images.length != widget.images.length) {
+      _tags = _makeTags(widget.images.length);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final images = widget.images;
     final data = <ArticleImageData>[
-      for (final image in images)
+      for (var index = 0; index < images.length; index++)
         ArticleImageData(
-          src: image.src,
-          fullSrc: image.fullSrc,
-          alt: image.alt,
-          caption: image.alt,
+          src: images[index].src,
+          fullSrc: images[index].fullSrc,
+          alt: images[index].alt,
+          caption: images[index].alt,
+          heroTag: _tags[index],
         ),
     ];
     return Padding(
@@ -851,12 +886,13 @@ class _GalleryGrid extends StatelessWidget {
                       child: _GalleryTile(
                         key: ValueKey<String>('gallery-tile-$index'),
                         image: images[index],
-                        media: media,
+                        media: widget.media,
+                        heroTag: _tags[index],
                         onTap: () => showImageViewer(
                           context,
                           images: data,
                           initialIndex: index,
-                          media: media,
+                          media: widget.media,
                         ),
                       ),
                     ),
@@ -864,10 +900,11 @@ class _GalleryGrid extends StatelessWidget {
               );
             },
           ),
-          if (collapseLabel != null && collapseLabel!.trim().isNotEmpty) ...[
+          if (widget.collapseLabel != null &&
+              widget.collapseLabel!.trim().isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
-              collapseLabel!,
+              widget.collapseLabel!,
               style: context.text.micro.copyWith(
                 color: context.colors.inkTertiary,
               ),
@@ -885,11 +922,13 @@ class _GalleryTile extends StatelessWidget {
     required this.image,
     required this.onTap,
     this.media,
+    this.heroTag,
   });
 
   final GalleryImage image;
   final VoidCallback onTap;
   final MediaLoader? media;
+  final Object? heroTag;
 
   @override
   Widget build(BuildContext context) {
@@ -920,6 +959,7 @@ class _GalleryTile extends StatelessWidget {
           fullSrc: image.fullSrc,
           alt: image.alt,
           media: media,
+          heroTag: heroTag,
           fit: BoxFit.cover,
           alignment: Alignment.center,
           tappable: false,
@@ -950,6 +990,9 @@ class _ImageBlockView extends StatefulWidget {
 class _ImageBlockViewState extends State<_ImageBlockView> {
   bool _revealed = false;
 
+  /// 与全屏查看器共享的 Hero 标识，每张图独立。
+  final Object _heroTag = Object();
+
   @override
   void didUpdateWidget(_ImageBlockView oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -958,6 +1001,15 @@ class _ImageBlockViewState extends State<_ImageBlockView> {
 
   @override
   Widget build(BuildContext context) {
+    return AnimatedSize(
+      duration: AppMotion.resolve(context, AppMotion.normal),
+      curve: AppMotion.expandCurve,
+      alignment: Alignment.topCenter,
+      child: _buildContent(context),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     final block = widget.block;
     final gate = block.gate;
     final kind = gate == null ? null : ImageGateKind.fromWire(gate.kind);
@@ -999,6 +1051,7 @@ class _ImageBlockViewState extends State<_ImageBlockView> {
       alt: block.alt,
       caption: captionText,
       media: widget.media,
+      heroTag: _heroTag,
     );
 
     final content = Column(
@@ -1187,72 +1240,6 @@ class ArticleInlineText extends StatelessWidget {
   }
 }
 
-class _EmbedCard extends StatelessWidget {
-  const _EmbedCard({required this.block, required this.onExternalLink});
-
-  final EmbedBlock block;
-  final ValueChanged<Uri> onExternalLink;
-
-  @override
-  Widget build(BuildContext context) {
-    final uri = Uri.tryParse(block.url ?? block.src);
-    final label = switch (block.provider) {
-      'bilibili' => '哔哩哔哩视频',
-      'audio' => '音频',
-      _ => '嵌入内容',
-    };
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.paragraph),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: context.colors.surfaceAlt,
-        borderRadius: AppRadius.borderS,
-      ),
-      child: Row(
-        children: <Widget>[
-          Icon(
-            Icons.ondemand_video_outlined,
-            size: 20,
-            color: context.colors.inkSecondary,
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  block.title.isEmpty ? label : block.title,
-                  style: context.text.bodySmall,
-                  maxLines: 2,
-                ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  '在浏览器中打开',
-                  style: context.text.micro.copyWith(
-                    color: context.colors.inkTertiary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (uri != null && uri.scheme == 'https' && uri.hasAuthority)
-            TextButton(
-              onPressed: () => onExternalLink(uri),
-              child: const Text('打开'),
-            )
-          else
-            Text(
-              '链接不可用',
-              style: context.text.micro.copyWith(
-                color: context.colors.inkTertiary,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class _Disclosure extends StatefulWidget {
   const _Disclosure({required this.label, required this.child});
 
@@ -1286,18 +1273,23 @@ class _DisclosureState extends State<_Disclosure> {
                       style: context.text.bodySmall,
                     ),
                   ),
-                  Icon(
-                    _open ? Icons.expand_less : Icons.expand_more,
-                    size: 18,
-                    color: context.colors.inkSecondary,
+                  AnimatedRotation(
+                    turns: _open ? 0.5 : 0,
+                    duration: AppMotion.resolve(context, AppMotion.normal),
+                    curve: AppMotion.expandCurve,
+                    child: Icon(
+                      Icons.expand_more,
+                      size: 18,
+                      color: context.colors.inkSecondary,
+                    ),
                   ),
                 ],
               ),
             ),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeInOut,
+            duration: AppMotion.resolve(context, AppMotion.normal),
+            curve: AppMotion.expandCurve,
             alignment: Alignment.topCenter,
             child: _open
                 ? Padding(

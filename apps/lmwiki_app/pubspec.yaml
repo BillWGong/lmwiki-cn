@@ -23,6 +23,9 @@ dependencies:
   lmwiki_core:
     path: ../../packages/lmwiki_core
   url_launcher: ^6.3.3
+  # 仅用于官方站外播放器的受控 WebView（ADR 0018），不承载正文。
+  webview_flutter: ^4.14.1
+  webview_flutter_android: ^4.14.1
   path: ^1.9.1
   share_plus: ^13.3.1
 

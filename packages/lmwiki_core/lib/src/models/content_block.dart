@@ -93,6 +93,13 @@ sealed class ContentBlock {
           page: readString(json, 'page'),
           start: readInt(json, 'start'),
           url: readString(json, 'url'),
+          mediaType: readString(json, 'mediaType'),
+          embedUrl: readString(json, 'embedUrl'),
+          canonicalUrl: readString(json, 'canonicalUrl'),
+          videoId: readString(json, 'videoId'),
+          caption: readString(json, 'caption'),
+          aspectRatio: readDouble(json, 'aspectRatio'),
+          availability: readString(json, 'availability') ?? 'unsupported',
         );
       case 'foundRecord':
       case 'found_record':
@@ -557,6 +564,13 @@ final class EmbedBlock extends ContentBlock {
     this.page,
     this.start,
     this.url,
+    this.mediaType,
+    this.embedUrl,
+    this.canonicalUrl,
+    this.videoId,
+    this.caption,
+    this.aspectRatio,
+    this.availability = 'unsupported',
   });
 
   final String provider;
@@ -566,6 +580,27 @@ final class EmbedBlock extends ContentBlock {
   final String? page;
   final int? start;
   final String? url;
+
+  /// `video` / `audio` / `other`。
+  final String? mediaType;
+
+  /// 官方播放器地址（HTTPS），仅受支持平台才有。
+  final String? embedUrl;
+
+  /// 原视频页面（HTTPS）。
+  final String? canonicalUrl;
+
+  /// 平台视频 ID（B 站为 BV 号或 `av123`）。
+  final String? videoId;
+
+  /// 播放器下方的说明文字。
+  final String? caption;
+
+  /// 建议宽高比；视频为 16:9。
+  final double? aspectRatio;
+
+  /// `available` / `linkOnly` / `unsupported`（解析期结论，不做网络探测）。
+  final String availability;
 
   @override
   String get type => 'embed';
@@ -580,6 +615,13 @@ final class EmbedBlock extends ContentBlock {
         if (page != null) 'page': page,
         if (start != null) 'start': start,
         if (url != null) 'url': url,
+        if (mediaType != null) 'mediaType': mediaType,
+        if (embedUrl != null) 'embedUrl': embedUrl,
+        if (canonicalUrl != null) 'canonicalUrl': canonicalUrl,
+        if (videoId != null) 'videoId': videoId,
+        if (caption != null) 'caption': caption,
+        if (aspectRatio != null) 'aspectRatio': aspectRatio,
+        'availability': availability,
       };
 }
 

@@ -6,6 +6,7 @@ library;
 
 export 'src/database/lmwiki_database.dart'
     show IndexSnapshotResult, LmWikiDatabase;
+export 'src/media/embed_policy.dart' show EmbedPolicy, ResolvedEmbed;
 export 'src/media/media_policy.dart' show ImageGateKind, MediaPolicy;
 export 'src/models/article_document.dart'
     show

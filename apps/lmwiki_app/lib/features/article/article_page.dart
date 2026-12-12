@@ -13,6 +13,7 @@ import '../../bootstrap/app_providers.dart';
 import '../../core/app_settings.dart';
 import '../../core/link_launcher.dart';
 import '../../design_system/app_colors.dart';
+import '../../design_system/app_motion.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/badges.dart';
@@ -59,7 +60,25 @@ class ArticlePage extends ConsumerWidget {
               article.value is RestrictedArticleView)
             IconButton(
               tooltip: isBookmarked ? '取消收藏' : '收藏',
-              icon: Icon(isBookmarked ? Icons.star : Icons.star_border),
+              icon: AnimatedSwitcher(
+                duration: AppMotion.resolve(context, AppMotion.fast),
+                transitionBuilder: (Widget child, Animation<double> animation) {
+                  return FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(
+                      scale: Tween<double>(
+                        begin: 0.7,
+                        end: 1,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  );
+                },
+                child: Icon(
+                  isBookmarked ? Icons.star : Icons.star_border,
+                  key: ValueKey<bool>(isBookmarked),
+                ),
+              ),
               onPressed: () async {
                 try {
                   final result = await ref
@@ -86,28 +105,46 @@ class ArticlePage extends ConsumerWidget {
           const SizedBox(width: AppSpacing.xs),
         ],
       ),
-      body: article.when(
-        loading: () => const _ArticleSkeleton(),
-        error: (Object error, StackTrace stackTrace) => ErrorInline(
-          error: error,
-          onRetry: () => ref.read(articleProvider(slug).notifier).retry(),
+      body: AnimatedSwitcher(
+        duration: AppMotion.resolve(context, AppMotion.normal),
+        child: KeyedSubtree(
+          key: ValueKey<String>(_stateKey(article)),
+          child: article.when(
+            loading: () => const _ArticleSkeleton(),
+            error: (Object error, StackTrace stackTrace) => ErrorInline(
+              error: error,
+              onRetry: () => ref.read(articleProvider(slug).notifier).retry(),
+            ),
+            data: (ArticleView view) => switch (view) {
+              FullArticleView() => _ArticleContentView(
+                view: view,
+                settings: settings,
+                slug: normalized,
+                media: media,
+              ),
+              RestrictedArticleView() => _RestrictedView(view: view),
+              MissingArticleView() => _MissingView(
+                view: view,
+                slug: normalized,
+                onRetry: () => ref.read(articleProvider(slug).notifier).retry(),
+              ),
+            },
+          ),
         ),
-        data: (ArticleView view) => switch (view) {
-          FullArticleView() => _ArticleContentView(
-            view: view,
-            settings: settings,
-            slug: normalized,
-            media: media,
-          ),
-          RestrictedArticleView() => _RestrictedView(view: view),
-          MissingArticleView() => _MissingView(
-            view: view,
-            slug: normalized,
-            onRetry: () => ref.read(articleProvider(slug).notifier).retry(),
-          ),
-        },
       ),
     );
+  }
+
+  /// 只在状态真正变化时切换，避免每次重建都触发淡入。
+  static String _stateKey(AsyncValue<ArticleView> article) {
+    if (article.isLoading) return 'loading';
+    if (article.hasError) return 'error';
+    return switch (article.value) {
+      FullArticleView() => 'full',
+      RestrictedArticleView() => 'restricted',
+      MissingArticleView() => 'missing',
+      _ => 'empty',
+    };
   }
 }
 
@@ -669,6 +706,10 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
     final picked = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
+      sheetAnimationStyle: AnimationStyle(
+        duration: AppMotion.resolve(context, AppMotion.drawer),
+        reverseDuration: AppMotion.resolve(context, AppMotion.fast),
+      ),
       builder: (BuildContext sheetContext) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -717,6 +758,10 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
     final locate = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
+      sheetAnimationStyle: AnimationStyle(
+        duration: AppMotion.resolve(context, AppMotion.drawer),
+        reverseDuration: AppMotion.resolve(context, AppMotion.fast),
+      ),
       builder: (BuildContext sheetContext) {
         return SafeArea(
           child: Padding(

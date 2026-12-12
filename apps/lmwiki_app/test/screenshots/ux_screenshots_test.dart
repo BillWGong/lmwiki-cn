@@ -152,6 +152,17 @@ ArticleDocument _longDocument() {
         revealLabel: '点击展开长图',
       ),
     ),
+    const EmbedBlock(
+      provider: 'bilibili',
+      src: '//player.bilibili.com/player.html?bvid=BV1m3oZBJEu6',
+      title: '现场录像（1998）',
+      embedUrl: 'https://player.bilibili.com/player.html?bvid=BV1m3oZBJEu6&autoplay=0',
+      canonicalUrl: 'https://www.bilibili.com/video/BV1m3oZBJEu6',
+      videoId: 'BV1m3oZBJEu6',
+      mediaType: 'video',
+      aspectRatio: 16 / 9,
+      availability: 'available',
+    ),
     HeadingBlock(
       level: 2,
       inlines: <InlineContent>[const TextInline(text: '相关图片')],
@@ -589,6 +600,19 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('../../../../docs/screenshots/ux/17_image_viewer.png'),
+    );
+  }, skip: !enabled);
+
+  testWidgets('视频海报', (WidgetTester tester) async {
+    final bytes = await _sampleImage(tester);
+    await _pumpArticle(tester, 'long', media: FakeMediaLoader(bytes: bytes));
+    await _primeImages(tester, bytes);
+    await tester.ensureVisible(find.text('现场录像（1998）'));
+    await tester.pumpAndSettle();
+    await _settleImages(tester);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('../../../../docs/screenshots/ux/18_video_poster.png'),
     );
   }, skip: !enabled);
 }

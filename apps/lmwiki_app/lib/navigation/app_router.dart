@@ -16,6 +16,7 @@ import '../features/settings/settings_page.dart';
 import '../features/settings/storage_page.dart';
 import 'app_shell.dart';
 import 'routes.dart';
+import 'transitions.dart';
 
 final routerProvider = Provider<GoRouter>((Ref ref) {
   final router = buildAppRouter();
@@ -126,9 +127,12 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
       ),
       GoRoute(
         path: AppRoutes.articlePattern,
-        builder: (BuildContext context, GoRouterState state) {
+        pageBuilder: (BuildContext context, GoRouterState state) {
           final slug = state.pathParameters['slug'] ?? '';
-          return ArticlePage(slug: '/$slug');
+          return AppTransitions.article(
+            key: state.pageKey,
+            child: ArticlePage(slug: '/$slug'),
+          );
         },
       ),
     ],

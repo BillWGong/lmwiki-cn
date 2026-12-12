@@ -96,7 +96,7 @@ Phase 4.5 的研究结论已产出，但其 9 项任务中 4 项需要账号或�
 | --- | --- | --- |
 | P4-01 | 首页五模块、更多→对应动态分类、随机看看、刷新节流与预算下限、离线降级 | core 首页 10 项；app 首页 3 项；`phase4_policy_test` |
 | P4-02 | 探索页（搜索、快捷筛选、更多筛选、范围提示）；同维度 OR / 跨维度 AND | core 搜索 34 项；app 搜索 widget 测试 |
-| P4-03 | 全部块类型与行内类型渲染 + 目录（TOC）锚点跳转 + 真实图片/长图/图库（ADR 0017） | 黄金样本 8 项；`article_renderer_test`；`article_media_test`；`article_navigation_test` |
+| P4-03 | 全部块类型与行内类型渲染 + 目录（TOC）锚点跳转 + 真实图片/长图/图库（ADR 0017）+ 官方视频嵌入（ADR 0018） | 黄金样本 8 项；`article_renderer_test`；`article_media_test`；`video_embed_test`；`article_navigation_test` |
 | P4-04 | 脚注弹层预览 + 文末定位/返回引用、来源与授权、创建/编辑署名、原文入口 | `article_navigation_test` 4 项 |
 | P4-05 | 收藏 / 历史 / 已缓存三段；受限收藏只显示标题与「受限内容」标记 | app 页面测试；core 生命周期测试 |
 | P4-06 | 动态四段（创建/编辑/发现/论坛）；论坛分段按需请求；状态变化历史不可用说明 | core RSS 2 项；app 页面测试 |

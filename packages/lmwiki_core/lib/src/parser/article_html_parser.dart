@@ -11,6 +11,7 @@ import 'package:crypto/crypto.dart';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 
+import '../media/embed_policy.dart';
 import '../media/media_policy.dart';
 import '../models/article_document.dart';
 import '../models/content_block.dart';
@@ -756,28 +757,54 @@ final class _DocumentBuilder {
       }
     }
 
-    final uri = Uri.tryParse(src.startsWith('//') ? 'https:$src' : src);
-    if (src.contains('player.bilibili.com')) {
-      final query = uri?.queryParameters ?? const <String, String>{};
+    final resolved = EmbedPolicy.resolveEmbed(src, base: baseUrl);
+    if (resolved.provider == 'bilibili') {
+      final embedUri = resolved.embedUrl;
+      final query = embedUri?.queryParameters ?? const <String, String>{};
       return EmbedBlock(
         provider: 'bilibili',
-        bvid: query['bvid'] ?? query['aid'] ?? '',
-        page: query['p'] ?? '1',
-        start: int.tryParse(query['t'] ?? '0') ?? 0,
-        title: title,
         src: src,
+        title: title,
+        bvid: resolved.videoId?.startsWith('BV') == true
+            ? resolved.videoId
+            : null,
+        page: resolved.page?.toString(),
+        start: int.tryParse(query['t'] ?? '0') ?? 0,
+        mediaType: 'video',
+        embedUrl: embedUri?.toString(),
+        canonicalUrl: resolved.canonicalUrl?.toString(),
+        videoId: resolved.videoId,
+        aspectRatio: 16 / 9,
+        availability: resolved.availability,
       );
     }
     if (src.contains('lostmedia.cn/component/audio')) {
-      final query = uri?.queryParameters ?? const <String, String>{};
+      final component = Uri.tryParse(
+        src.startsWith('//') ? 'https:$src' : src,
+      );
+      final query = component?.queryParameters ?? const <String, String>{};
+      // 音频组件的 url 相对其自身域名，而不是词条所在站点。
+      final origin = component == null
+          ? null
+          : Uri(scheme: component.scheme, host: component.host);
+      final audioUrl = EmbedPolicy.resolve(query['url'] ?? '', base: origin);
       return EmbedBlock(
         provider: 'audio',
-        url: query['url'] ?? '',
+        url: audioUrl?.toString() ?? '',
         title: title,
         src: src,
+        mediaType: 'audio',
+        canonicalUrl: audioUrl?.toString(),
+        availability: audioUrl == null ? 'unsupported' : 'linkOnly',
       );
     }
-    return EmbedBlock(provider: 'unknown', src: src, title: title);
+    return EmbedBlock(
+      provider: 'unknown',
+      src: src,
+      title: title,
+      canonicalUrl: resolved.canonicalUrl?.toString(),
+      availability: 'unsupported',
+    );
   }
 
   FoundRecordBlock parseFoundRecord(Element element) {

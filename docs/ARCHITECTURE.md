@@ -103,6 +103,14 @@ core/editor/
 - 与 `research/probes/04_parse_poc.py` 保持**同一套规则**；Python 版是参考实现与回归基线。
 - 解析器不关心内容分级，分级在 repository 层执行（见 ADR 0007）。
 
+### 3.3.1 媒体
+
+- `MediaPolicy`：图片地址补全与域名白名单（ADR 0017）。
+- `MediaLoader`（app）：按可见区域加载图片，并发 2、间隔 80ms、会话 400、仅内存缓存。
+- `EmbedPolicy`（core）：iframe 地址补全、B 站 BV/av 与分 P 提取、原视频页生成（ADR 0018）。
+- `MediaEmbed`（app）：海报 → 点击后才创建官方播放器 WebView；失败可重试或外链。
+- 媒体请求不进入词条预算，但都有独立的并发与数量上限；受限词条不产生任何媒体请求。
+
 ### 3.4 `core/sync`
 
 - `SyncCoordinator`：唯一入口，App 生命周期内单实例。
@@ -308,3 +316,7 @@ docs/                       规格与决策
 | 远程配置 | 增加攻击面；分级规则随包发布 |
 | WebView 渲染正文 | 安全与搜索需求冲突（ADR 0002） |
 | 自研分词模型 | 实验证明单字切分已足够（ADR 0003） |
+
+**唯一例外**：官方站外播放器（`player.bilibili.com/player.html`）在一个隔离、受控的
+WebView 中加载，仅用于媒体播放，不承载正文、不注入 Bridge、不共享账号（ADR 0018）。
+

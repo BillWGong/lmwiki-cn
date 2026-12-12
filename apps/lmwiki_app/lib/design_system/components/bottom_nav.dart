@@ -6,6 +6,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../app_colors.dart';
+import '../app_motion.dart';
 import '../app_spacing.dart';
 import '../app_typography.dart';
 
@@ -83,6 +84,7 @@ class _NavItem extends StatelessWidget {
     final color = selected
         ? context.colors.accent
         : context.colors.inkSecondary;
+    final duration = AppMotion.resolve(context, AppMotion.fast);
     return Semantics(
       button: true,
       selected: selected,
@@ -93,15 +95,34 @@ class _NavItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(
-              selected ? destination.activeIcon : destination.icon,
-              size: 22,
-              color: color,
+            AnimatedSwitcher(
+              duration: duration,
+              switchInCurve: AppMotion.statusCurve,
+              switchOutCurve: AppMotion.statusCurve,
+              transitionBuilder: (Widget child, Animation<double> animation) {
+                return FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(
+                    scale: Tween<double>(
+                      begin: 0.88,
+                      end: 1,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                );
+              },
+              child: Icon(
+                selected ? destination.activeIcon : destination.icon,
+                key: ValueKey<bool>(selected),
+                size: 22,
+                color: color,
+              ),
             ),
             const SizedBox(height: AppSpacing.xxs),
-            Text(
-              destination.label,
+            AnimatedDefaultTextStyle(
+              duration: duration,
               style: context.text.micro.copyWith(color: color),
+              child: Text(destination.label),
             ),
           ],
         ),

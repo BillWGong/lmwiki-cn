@@ -264,6 +264,12 @@ class _ViewerPageState extends State<_ViewerPage>
     _animation.forward(from: 0);
   }
 
+  Widget _hero(Widget child) {
+    final tag = widget.image.heroTag;
+    if (tag == null) return child;
+    return Hero(tag: tag, child: child);
+  }
+
   @override
   Widget build(BuildContext context) {
     final uri = widget.image.displayUri;
@@ -313,19 +319,24 @@ class _ViewerPageState extends State<_ViewerPage>
             onDoubleTap: _toggleZoom,
             child: SizedBox.expand(
               child: Center(
-                child: Image.memory(
-                  bytes,
-                  key: ValueKey<String>('viewer-image-$_attempt'),
-                  fit: BoxFit.contain,
-                  gaplessPlayback: true,
-                  errorBuilder:
-                      (BuildContext context, Object error, StackTrace? stack) =>
-                          const Center(
-                            child: Text(
-                              '这张图片暂时无法显示',
-                              style: TextStyle(color: Colors.white70),
-                            ),
+                child: _hero(
+                  Image.memory(
+                    bytes,
+                    key: ValueKey<String>('viewer-image-$_attempt'),
+                    fit: BoxFit.contain,
+                    gaplessPlayback: true,
+                    errorBuilder:
+                        (
+                          BuildContext context,
+                          Object error,
+                          StackTrace? stack,
+                        ) => const Center(
+                          child: Text(
+                            '这张图片暂时无法显示',
+                            style: TextStyle(color: Colors.white70),
                           ),
+                        ),
+                  ),
                 ),
               ),
             ),

@@ -108,6 +108,7 @@ void main() {
     expect(find.byType(Image), findsOneWidget);
     expect(find.text('收起长图'), findsOneWidget);
 
+    await tester.pumpAndSettle();
     await tester.tap(find.text('收起长图'));
     await tester.pump();
 
@@ -220,9 +221,7 @@ void main() {
     final media = FakeMediaLoader();
     await _pump(tester, <ContentBlock>[
       for (var i = 0; i < 30; i++)
-        _image(
-          src: 'https://lostmedia.wdfiles.com/local--files/demo/p-$i.png',
-        ),
+        _image(src: 'https://lostmedia.wdfiles.com/local--files/demo/p-$i.png'),
     ], media);
     await tester.pump(const Duration(milliseconds: 50));
 
@@ -234,15 +233,16 @@ void main() {
     final media = FakeMediaLoader();
     await _pump(tester, <ContentBlock>[
       for (var i = 0; i < 30; i++)
-        _image(
-          src: 'https://lostmedia.wdfiles.com/local--files/demo/p-$i.png',
-        ),
+        _image(src: 'https://lostmedia.wdfiles.com/local--files/demo/p-$i.png'),
     ], media);
     await tester.pump(const Duration(milliseconds: 50));
     final initial = media.requests.length;
     expect(initial, lessThan(30));
 
-    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -1800));
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -1800),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 

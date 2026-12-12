@@ -22,12 +22,16 @@ class ArticleImageData {
     this.fullSrc,
     this.alt = '',
     this.caption = '',
+    this.heroTag,
   });
 
   final String? src;
   final String? fullSrc;
   final String alt;
   final String caption;
+
+  /// 全屏过渡用的 Hero 标识；同页重复时不复用。
+  final Object? heroTag;
 
   Uri? get displayUri =>
       MediaPolicy.resolve(src ?? '') ?? MediaPolicy.resolve(fullSrc ?? '');
@@ -49,6 +53,7 @@ class ArticleImage extends StatefulWidget {
     this.maxHeight,
     this.tappable = true,
     this.borderRadius = AppRadius.borderS,
+    this.heroTag,
   });
 
   final String? src;
@@ -64,6 +69,9 @@ class ArticleImage extends StatefulWidget {
   final double? maxHeight;
   final bool tappable;
   final BorderRadius borderRadius;
+
+  /// 与全屏查看器共享的 Hero 标识。
+  final Object? heroTag;
 
   @override
   State<ArticleImage> createState() => _ArticleImageState();
@@ -141,6 +149,7 @@ class _ArticleImageState extends State<ArticleImage> {
           fullSrc: widget.fullSrc,
           alt: widget.alt,
           caption: widget.caption,
+          heroTag: widget.heroTag,
         ),
       ],
       media: widget.media,
@@ -192,45 +201,48 @@ class _ArticleImageState extends State<ArticleImage> {
                       child: Icon(Icons.image_outlined, size: 20),
                     );
                   }
+                  final image = Image.memory(
+                    bytes,
+                    key: ValueKey<String>('article-image-$_attempt'),
+                    width: double.infinity,
+                    fit: widget.fit,
+                    alignment: widget.alignment,
+                    cacheWidth: cacheWidth,
+                    gaplessPlayback: true,
+                    // 解码完成前先占位，避免图片加载时正文跳动。
+                    frameBuilder:
+                        (
+                          BuildContext context,
+                          Widget child,
+                          int? frame,
+                          bool sync,
+                        ) {
+                          if (frame == null && !sync) {
+                            return const _ImageFrame(
+                              height: 132,
+                              child: Icon(Icons.image_outlined, size: 20),
+                            );
+                          }
+                          return child;
+                        },
+                    errorBuilder:
+                        (BuildContext context, Object error, StackTrace? st) {
+                          return _ImageFrame(
+                            height: 132,
+                            child: _ImageFailure(
+                              message: '这张图片暂时无法显示',
+                              onRetry: _retry,
+                            ),
+                          );
+                        },
+                  );
                   return ConstrainedBox(
                     constraints: BoxConstraints(
                       maxHeight: widget.maxHeight ?? double.infinity,
                     ),
-                    child: Image.memory(
-                      bytes,
-                      key: ValueKey<String>('article-image-$_attempt'),
-                      width: double.infinity,
-                      fit: widget.fit,
-                      alignment: widget.alignment,
-                      cacheWidth: cacheWidth,
-                      gaplessPlayback: true,
-                      // 解码完成前先占位，避免图片加载时正文跳动。
-                      frameBuilder:
-                          (
-                            BuildContext context,
-                            Widget child,
-                            int? frame,
-                            bool sync,
-                          ) {
-                            if (frame == null && !sync) {
-                              return const _ImageFrame(
-                                height: 132,
-                                child: Icon(Icons.image_outlined, size: 20),
-                              );
-                            }
-                            return child;
-                          },
-                      errorBuilder:
-                          (BuildContext context, Object error, StackTrace? st) {
-                            return _ImageFrame(
-                              height: 132,
-                              child: _ImageFailure(
-                                message: '这张图片暂时无法显示',
-                                onRetry: _retry,
-                              ),
-                            );
-                          },
-                    ),
+                    child: widget.heroTag == null
+                        ? image
+                        : Hero(tag: widget.heroTag!, child: image),
                   );
                 },
               ),

@@ -24,6 +24,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.info,
     required this.unknown,
     required this.shadow,
+    required this.mediaBackdrop,
+    required this.onMedia,
   });
 
   /// 页面底色（暖白，像纸）。
@@ -74,6 +76,12 @@ class AppColors extends ThemeExtension<AppColors> {
   /// 浮层阴影色。
   final Color shadow;
 
+  /// 视频/音频等媒体区域的深色底。
+  final Color mediaBackdrop;
+
+  /// 媒体底上的文字与图标。
+  final Color onMedia;
+
   static const AppColors light = AppColors(
     paper: Color(0xFFFAF8F4),
     surface: Color(0xFFFFFFFF),
@@ -91,6 +99,8 @@ class AppColors extends ThemeExtension<AppColors> {
     info: Color(0xFF3A5A78),
     unknown: Color(0xFF6B6862),
     shadow: Color(0x1F000000),
+    mediaBackdrop: Color(0xFF1F1D1A),
+    onMedia: Color(0xFFF3EFE7),
   );
 
   static const AppColors dark = AppColors(
@@ -110,6 +120,8 @@ class AppColors extends ThemeExtension<AppColors> {
     info: Color(0xFF8FAEC7),
     unknown: Color(0xFF9A948A),
     shadow: Color(0x80000000),
+    mediaBackdrop: Color(0xFF0F0E0D),
+    onMedia: Color(0xFFEDE9E2),
   );
 
   @override
@@ -130,6 +142,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? info,
     Color? unknown,
     Color? shadow,
+    Color? mediaBackdrop,
+    Color? onMedia,
   }) {
     return AppColors(
       paper: paper ?? this.paper,
@@ -148,6 +162,8 @@ class AppColors extends ThemeExtension<AppColors> {
       info: info ?? this.info,
       unknown: unknown ?? this.unknown,
       shadow: shadow ?? this.shadow,
+      mediaBackdrop: mediaBackdrop ?? this.mediaBackdrop,
+      onMedia: onMedia ?? this.onMedia,
     );
   }
 
@@ -172,6 +188,8 @@ class AppColors extends ThemeExtension<AppColors> {
       info: mix(info, other.info),
       unknown: mix(unknown, other.unknown),
       shadow: mix(shadow, other.shadow),
+      mediaBackdrop: mix(mediaBackdrop, other.mediaBackdrop),
+      onMedia: mix(onMedia, other.onMedia),
     );
   }
 }

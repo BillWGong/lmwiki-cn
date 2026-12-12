@@ -128,12 +128,19 @@ class AppTypography extends ThemeExtension<AppTypography> {
   }
 
   /// 换用另一种正文族（阅读偏好）。
+  ///
+  /// 词条标题跟随选择的正文族：宋体时呈现档案馆式的编辑排版，
+  /// 黑体时保持界面一致；设备缺少衬线字体时由系统回退，不影响可读性。
   AppTypography withBodyFamily({required bool serif, required Color ink}) {
     final base = serif
         ? _restyle(bodySerif, ink, AppFontFamilies.serif)
         : _restyle(body, ink, AppFontFamilies.ui);
     return AppTypography(
-      display: _restyle(display, ink, AppFontFamilies.ui),
+      display: _restyle(
+        display,
+        ink,
+        serif ? AppFontFamilies.serif : AppFontFamilies.ui,
+      ),
       title: _restyle(title, ink, AppFontFamilies.ui),
       heading: _restyle(heading, ink, AppFontFamilies.ui),
       subheading: _restyle(subheading, ink, AppFontFamilies.ui),

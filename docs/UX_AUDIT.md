@@ -252,3 +252,46 @@ UX_SCREENSHOTS=1 flutter test test/screenshots/ux_screenshots_test.dart --update
 | `flutter build apk --debug` | 成功 |
 
 > 以上为本地结果；真机安装后再由负责人复验，未复验项不得视为通过。
+
+## 12. 第三轮：媒体组件与交互动效
+
+第二轮人工验收 31/35；图片/媒体 14/14、正文与脚注 12/12、交互与产品体验 5/9。
+详细问题编号与根因见 `docs/UAT_PHASE4.md` UX-014 – UX-017，本节记录设计与动效判断。
+
+### 12.1 动效清单
+
+| 场景 | 实现 | 时长 |
+| --- | --- | --- |
+| 词条详情进入/返回 | 淡入 + 4.5% 右移（`AppTransitions.article`） | 290 / 220ms |
+| 图片全屏 | Hero（正文图与图库缩略图各自独立 tag） | 290ms |
+| 长图展开/收起 | `AnimatedSize` + 内容淡入 | 220ms |
+| 折叠块 | `AnimatedSize` + 箭头旋转 | 220ms |
+| 收藏 | 图标淡入 + 0.7→1 缩放 | 130ms |
+| 底部导航 | 图标切换淡入 + 缩放，文字颜色过渡 | 130ms |
+| 筛选/脚注弹层 | 统一面板进入/退出时长 | 240 / 130ms |
+| 加载 → 内容 → 错误 | `AnimatedSwitcher` 淡入 | 220ms |
+| 减少动态效果 | 所有 `AppMotion.resolve` 返回零时长，不位移 | — |
+
+不做启动动画、闪烁、弹跳；动画不触发请求，也不重置滚动位置。
+
+### 12.2 视觉判断
+
+- 词条标题随阅读字体使用宋体，与正文形成统一的编辑排版；H2 保持黑体，保留层级对比。
+- 视频海报用深色媒体底 + 单一强调色播放按钮，与正文图片区分，不引入渐变或装饰卡片。
+- 外链与媒体失败态只保留一个主要动作，不再出现「链接不可用」这类死文案。
+
+### 12.3 截图
+
+`docs/screenshots/ux/` 共 18 张，新增 `18_video_poster.png`（B 站视频海报）。
+
+### 12.4 回归
+
+| 项 | 结果 |
+| --- | --- |
+| `dart analyze`（core） | 0 issue |
+| `dart test`（core） | 142 通过 + 1 skipped |
+| `flutter analyze`（app） | 0 issue |
+| `flutter test`（app） | 102 通过 + 15 截图用例默认跳过 |
+| `flutter build apk --debug` | 成功 |
+
+> 动效与播放器均需 Android 真机确认；未复验前不视为通过。

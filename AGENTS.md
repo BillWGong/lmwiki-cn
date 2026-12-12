@@ -58,6 +58,8 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 11. **个人信息最小化**：公开用户资料只做内存展示，不落库、不聚合、不建画像；
     头像用官方 `avatar.php`，不采集真实姓名、联系方式、位置、生日（ADR 0014）。
 12. **网页入口不接管会话**：浏览器中的登录态不等于 App 登录；不读取 Cookie/令牌、不注入脚本、不代提交。
+13. **媒体播放**：只有官方站外播放器（`player.bilibili.com/player.html`）可在受控 WebView 中加载；
+    WebView 不承载正文、不注入 Bridge、不共享凭据，导航逐跳校验（ADR 0018）。
 
 ## 4. 工程约束
 
@@ -103,6 +105,7 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 | `docs/CHECKLIST.md` | 阶段验收、交叉审查、待授权验证清单 |
 | `docs/UAT_PHASE4.md` | Phase 4 人工验收结果（83/97）、问题编号与修复、待复验清单 |
 | `docs/UX_AUDIT.md` | UI/UX 审查与两轮修复记录（含截图索引与待真机项） |
+| `docs/MEDIA_COMPATIBILITY.md` | 图片/视频/音频/嵌入组件的真实支持矩阵与边界 |
 | `docs/COMMUNITY_RESEARCH.md` | Phase 4.5：Wikidot 社区能力研究与五态矩阵 |
 | `docs/AUTH_SPEC.md` | 账号认证、凭据、会话与私有分区 |
 | `docs/EDITOR_SPEC.md` | 源码编辑、预览、差异、冲突、标签、草稿 |

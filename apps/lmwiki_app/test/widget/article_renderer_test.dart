@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lmwiki_app/design_system/app_theme.dart';
 import 'package:lmwiki_app/features/article/article_renderer.dart';
 import 'package:lmwiki_app/features/article/media/media_loader.dart';
+import 'package:lmwiki_app/features/article/media/video_embed.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
 
 import '../support/fake_media_loader.dart';
@@ -18,6 +19,7 @@ Future<void> _pump(
   ValueChanged<Uri>? onExternalLink,
   ValueChanged<int>? onFootnoteTap,
   MediaLoader? media,
+  EmbedPlayerBuilder? embedPlayerBuilder,
 }) async {
   tester.view.physicalSize = const Size(420, 3000);
   tester.view.devicePixelRatio = 1;
@@ -33,6 +35,7 @@ Future<void> _pump(
             fontFamily: ReadingFontFamily.serif,
             scale: 1,
             media: media ?? FakeMediaLoader(),
+            embedPlayerBuilder: embedPlayerBuilder,
             onInternalLink: onInternalLink ?? (_) {},
             onExternalLink: onExternalLink ?? (_) {},
             onFootnoteTap: onFootnoteTap,
@@ -147,9 +150,13 @@ void main() {
       ),
       const EmbedBlock(
         provider: 'bilibili',
-        src: 'https://www.bilibili.com/video/BV1xx',
+        src: '//player.bilibili.com/player.html?bvid=BV1m3oZBJEu6',
         title: '视频标题',
-        url: 'https://www.bilibili.com/video/BV1xx',
+        embedUrl: 'https://player.bilibili.com/player.html?bvid=BV1m3oZBJEu6&autoplay=0',
+        canonicalUrl: 'https://www.bilibili.com/video/BV1m3oZBJEu6',
+        videoId: 'BV1m3oZBJEu6',
+        mediaType: 'video',
+        availability: 'available',
       ),
       UnsupportedBlock(
         element: 'div',
@@ -160,7 +167,13 @@ void main() {
     ];
 
     Uri? opened;
-    await _pump(tester, blocks, onExternalLink: (Uri uri) => opened = uri);
+    await _pump(
+      tester,
+      blocks,
+      onExternalLink: (Uri uri) => opened = uri,
+      embedPlayerBuilder: (BuildContext context, EmbedPlayback playback) =>
+          const Text('STUB_PLAYER'),
+    );
 
     expect(find.text('章节标题'), findsOneWidget);
     expect(find.text('段落正文'), findsOneWidget);
@@ -181,6 +194,7 @@ void main() {
     expect(find.text('页一内容'), findsOneWidget);
     expect(find.text('页二内容'), findsNothing);
     expect(find.text('视频标题'), findsOneWidget);
+    expect(find.text('在哔哩哔哩观看'), findsOneWidget);
     expect(find.text('未支持文本'), findsOneWidget);
 
     await tester.tap(find.text('折叠标题'));
@@ -191,8 +205,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('页二内容'), findsOneWidget);
 
-    await tester.tap(find.text('打开'));
+    await tester.tap(find.text('在哔哩哔哩观看'));
     expect(opened?.host, 'www.bilibili.com');
+
+    // 点击海报才开始加载播放器。
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.pump();
+    expect(find.text('STUB_PLAYER'), findsOneWidget);
   });
 
   testWidgets('全部行内类型都有真实渲染', (WidgetTester tester) async {

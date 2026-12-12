@@ -335,8 +335,8 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 
 | 项 | 结果 |
 | --- | --- |
-| `lmwiki_core` | 132 通过 + 1 skipped（真实上游测试默认跳过） |
-| `lmwiki_app` | 92 通过 + 14 截图用例默认跳过（含渲染器、图片/长图/图库、懒加载、脚注弹层、排版、阅读位置、缓存淘汰、分享、网络分类） |
+| `lmwiki_core` | 142 通过 + 1 skipped（真实上游测试默认跳过；含嵌入策略 10 项） |
+| `lmwiki_app` | 102 通过 + 15 截图用例默认跳过（含渲染器、图片/长图/图库、懒加载、媒体播放、动效、脚注弹层、排版、阅读位置、缓存淘汰、分享、网络分类） |
 | `dart analyze` / `flutter analyze` | 0 issue |
 | Android 构建 | 最终 APK 构建见 10.4；新增 `share_plus` 原生依赖后必须重建 |
 
@@ -382,8 +382,9 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
   图片只在阅读时按需加载、不落盘，没有可接线的开关（避免放置无效开关）。
 - 图片离线保存受附件授权阻塞（ADR 0017）；当前只做在线展示与内存缓存。
 - 关于页未提供反馈入口与第三方组件清单（缺少公开仓库地址与应用协议文本）。
-- UI/UX 审查与修复见 `docs/UX_AUDIT.md`；审查截图在 `docs/screenshots/ux/`（17 张），
+- UI/UX 审查与修复见 `docs/UX_AUDIT.md`；审查截图在 `docs/screenshots/ux/`（18 张），
   由 Flutter 测试渲染器生成，**不是 Android 真机截图**。
+- 官方播放器 WebView（ADR 0018）仍需真机确认：实际播放、全屏旋转、后台暂停、TalkBack。
 - Android 端尚未配置外部 `intent-filter`：站内链接暂时不会直接唤起应用。
   `sanitizeDeepLink` 的白名单校验已有单元测试，但「从浏览器唤起 App」未验证，
   真机清单 F-04 只能记为未验证。
