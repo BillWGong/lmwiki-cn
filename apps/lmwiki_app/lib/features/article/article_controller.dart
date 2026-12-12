@@ -35,12 +35,19 @@ class ArticleController extends AsyncNotifier<ArticleView> {
     final offline = ref.read(networkStatusProvider);
     try {
       final view = await repository.openArticle(slug, offline: offline);
+      // 用户可能在加载中退出页面，此时 provider 已销毁，不能再读其他 provider。
+      if (!ref.mounted) return view;
+      final network = ref.read(networkStatusProvider.notifier);
       if (view is FullArticleView) {
-        ref.read(networkStatusProvider.notifier).markOnline();
+        network.markOnline();
+      } else if (view is MissingArticleView && view.degraded && !offline) {
+        // 请求失败后仓库降级为「暂时无法取得」：此时应展示离线条，
+        // 否则用户只能看到单条提示，不知道全局处于离线状态。
+        network.markOffline();
       }
       return view;
     } catch (error) {
-      if (isOfflineError(error)) {
+      if (ref.mounted && isOfflineError(error)) {
         ref.read(networkStatusProvider.notifier).markOffline();
       }
       rethrow;

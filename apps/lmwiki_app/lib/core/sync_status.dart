@@ -139,8 +139,12 @@ class SyncStatusController extends AsyncNotifier<SyncStatus> {
       final trace = ref.read(perfTraceProvider);
       trace.record('sync', watch.elapsed);
       trace.flush(fsync: false);
-      if (report.requests > 0) {
-        ref.read(networkStatusProvider.notifier).markOnline();
+      final network = ref.read(networkStatusProvider.notifier);
+      if (report.succeeded > 0) {
+        network.markOnline();
+      } else if (report.failed > 0) {
+        // 同步器把请求失败收敛进报告（不抛异常），这里据此判定离线。
+        network.markOffline();
       }
       if (ref.mounted) {
         state = AsyncData<SyncStatus>(

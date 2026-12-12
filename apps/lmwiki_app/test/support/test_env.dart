@@ -28,11 +28,13 @@ AppEnvironment createTestEnvironment({
   List<ArticleIndexEntry> index = const <ArticleIndexEntry>[],
   List<ArticleDocument> documents = const <ArticleDocument>[],
   bool offline = true,
+  HttpTransport Function()? transportFactory,
 }) {
   final directory = Directory.systemTemp.createTempSync('lmwiki_app_test');
   final environment = AppEnvironment(
     dataDirectory: directory,
-    transportFactory: offline ? FailingTransport.new : null,
+    transportFactory:
+        transportFactory ?? (offline ? FailingTransport.new : null),
   );
   if (index.isNotEmpty || documents.isNotEmpty) {
     final database = LmWikiDatabase.open(environment.databasePath);

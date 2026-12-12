@@ -19,6 +19,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../test/support/test_env.dart';
+import '../test/support/ui.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -59,8 +60,7 @@ void main() {
     expect(find.text('本地资料库'), findsOneWidget);
     expect(find.text('2'), findsWidgets);
 
-    await tester.tap(find.text('探索'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tapNav(tester, '探索');
     await tester.enterText(find.byType(TextField), '爱眼');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 300));
@@ -91,8 +91,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
 
-    await tester.tap(find.text('收藏'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tapNav(tester, '收藏');
     expect(find.text('多维爱眼体操'), findsOneWidget);
   });
 }
