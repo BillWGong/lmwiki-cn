@@ -25,9 +25,10 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 - **Phase 0 已完成**：调研与可行性验证，产物在 `research/` 与 `docs/RESEARCH.md`。
 - **Phase 1 已完成**：产品规格、架构、设计、数据模型、同步/搜索/渲染规格、任务拆分。
 - **Phase 2 已完成**：Dart 数据引擎（`packages/lmwiki_core`），验收见 `docs/CHECKLIST.md` 第 5 节。
-- **Phase 3 进行中**：Flutter 客户端基础框架（`apps/lmwiki_app`），按 `docs/TASKS.md` P3-01…P3-06 执行。
+- **Phase 3 已完成**：Flutter 客户端基础框架（`apps/lmwiki_app`），Android 真机通过 P3-01…P3-06 验收。
+- **Phase 4 未开始**：动态、探索运营栏目与完整阅读增强仍在 `docs/TASKS.md` 中保持 `pending`。
 
-Phase 3 尚未完成的项不得在 `docs/TASKS.md` 中勾选；未在 Android 真机验证的能力必须标注「未验证」。
+未在 Android 真机验证的能力必须标注「未验证」；iOS 按 ADR 0010 延期，不作为 V1.0 条件。
 **尚未实现的任何任务都不得在 `docs/TASKS.md` 中勾选。**
 
 ## 3. 开发原则

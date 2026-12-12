@@ -159,13 +159,13 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 - [ ] 隐私说明：无账号、无遥测、无第三方统计 SDK
 - [ ] 第三方许可证清单完整
 
-## 7. Phase 3 验收（2026-12-12，进行中）
+## 7. Phase 3 验收（2026-12-12，完成）
 
-环境：Flutter 3.47.7 / Dart 3.13.5、Android SDK 36、JDK 21、macOS。
-APK 可构建，但**验收时 Android 真机尚未连接**：所有移动端运行能力均记为「未验证」，
-不以 macOS 构建或桌面测试结果代替（ADR 0010）。
+设备：Redmi `25053RT47C`，Android 17（API 37），arm64-v8a，1280×2772。
+工具链：Flutter 3.47.7 / Dart 3.13.5、Android SDK 36、JDK 21。
+真实截图（12 张，全部来自该设备）：`docs/screenshots/android/`。
 
-### 7.1 代码与自动化验证（桌面）
+### 7.1 代码与自动化验证
 
 | 任务 | 结果 | 证据 |
 | --- | --- | --- |
@@ -174,24 +174,43 @@ APK 可构建，但**验收时 Android 真机尚未连接**：所有移动端运
 | P3-03 应用层状态 | 通过 | `test/unit/bootstrap_test.dart`（单实例、失败重试、重启保持）；`test/widget/search_debounce_test.dart` |
 | P3-04 通用组件 | 通过 | 黄金测试两张；`test/widget/app_shell_test.dart`（五入口、Tab 保持、深色、200% 字号） |
 | P3-05 本地设置 | 通过 | `test/widget/settings_flow_test.dart`（深色跨重启、存储页、关于页文案合规） |
-| P3-06 性能采样 | 采样已实现，基线待真机 | `lib/core/perf_trace.dart` 写 `perf.json`；`test/unit/perf_trace_test.dart` 3 项 |
+| P3-06 性能采样 | 通过 | `lib/core/perf_trace.dart` 写 `perf.json`；真机数据见 7.3；`test/unit/perf_trace_test.dart` |
 
-测试汇总：`lmwiki_core` 98 通过 + 1 skipped；`lmwiki_app` 52 通过；两端 `analyze` 0 issue。
+测试汇总：`lmwiki_core` 98 通过 + 1 skipped；`lmwiki_app` 53 通过；两端 `analyze` 0 issue。
 
-### 7.2 Android 真机验证矩阵
+### 7.2 Android 真机验证
 
-| 能力 | 状态 | 说明 |
+| 能力 | 结果 | 证据 |
 | --- | --- | --- |
-| 首次启动 / 轻量索引同步 | 未验证 | 等待 ADB 设备 |
-| SQLite / FTS5 / unicode61 / trigram | 未验证 | `integration_test/sqlite_compat_test.dart` 待真机执行 |
-| 真实词条搜索与原生阅读 | 未验证 | `integration_test/app_flow_test.dart` 用预置索引与正文，不联网 |
-| 收藏 / 离线重读 / 重启持久化 | 未验证 | 同上 |
-| 明暗主题 / 系统返回 | 未验证 | 桌面 widget 测试已覆盖逻辑 |
-| 内容政策与缓存安全 | 未验证 | 受限词条无正文由 core 保证，真机复核待做 |
-| iOS | 未验证（按 ADR 0010 延期，不作为 Phase 3 条件） | 保留工程与跨平台代码 |
+| 首次启动 / 轻量索引同步 | 通过 | 真机首启 1,318 条，`上次同步 13:09`，预算 3/120 |
+| SQLite / FTS5 / unicode61 / trigram | 通过 | `sqlite_compat_test`：SQLite 3.54.1，FTS5 命中、trigram ≥3 字、事务回滚、重开 schema v2、沙盒可写 |
+| 真实搜索 | 通过 | KANG → 1 条；中文「虚拟机」→1 条；「多维」→1 条；正文命中徽标与缓存范围提示正常 |
+| 原生阅读 | 通过 | 标题、段落、章节、列表、图片占位、来源与授权、查看原文；无 WebView |
+| 收藏 / 重启持久化 | 通过 | 收藏 KANG 后 force-stop 重启，收藏与缓存仍在 |
+| 离线重读 | 通过 | 断网重启后索引/搜索/收藏可用；已缓存词条显示「显示本地缓存」；未缓存显示「暂时无法取得」+ 原文入口 |
+| 明暗主题 | 通过 | 跟随系统/浅色/深色；浅色设置跨重启保持 |
+| Android 系统返回 | 通过 | 详情页返回列表；根 Tab 不拦截（桌面 `handlePopRoute` 回归） |
+| 内容政策 / 缓存安全 | 通过 | 设备 DB：1,198 normal + 120 restricted；缓存正文 3 条、受限 0 条；收藏仅 normal；FTS rowid=557 对齐词条 id |
 
-### 7.3 进入 Phase 4 的条件
+真机发现并修复的缺陷：请求失败后仓库降级为「暂时无法取得」，但全局网络状态从未置为离线，
+离线条在真实使用中不会出现。修复 `ArticleController`（销毁保护 + 降级标记离线）与
+`isOfflineError`（超时、5xx），并补 `offline_detection_test` / `app_errors_test`；用户复测通过。
 
-- Android 真机跑通 7.2 全部项，并提供真实运行截图；
-- `docs/TASKS.md` P3-06 补上真机耗时后改为 `done`；
-- 本节 7.2 的状态全部改为「通过」或写明可接受的降级。
+### 7.3 真机性能基线（debug 构建，`perf.json`）
+
+| 指标 | 次数 | 平均 | 最大 |
+| --- | --- | --- | --- |
+| `bootstrap` | 5 | 148.0 ms | 196.2 ms |
+| `first_frame` | 5 | 864.9 ms | 1048.7 ms |
+| `search` | 13 | 13.7 ms | 26.6 ms |
+| `sync` | 3 | 8,862 ms | 13,235 ms（含离线等待，网络为主） |
+
+结论：搜索远低于 50 ms 预算；debug 首帧约 0.9 s，release 需复测；数据量 1,318 条下未发现
+主线程冻结证据，暂不引入独立数据 Isolate。
+
+### 7.4 未验证与遗留
+
+- iOS：未验证（ADR 0010 延期，不作为 V1.0 条件）。
+- Release 签名、ABI 拆分、版本与更新机制：发布阶段再配置（V1.0 走 GitHub Releases）。
+- 离线同步的重试会消耗请求预算（实测 12→24）：Phase 4 需评估失败退避上限或失败不计额。
+- 离线修复后未重跑集成测试（仅离线标记差异），桌面 53 项回归通过；设备安装的是修复后 APK。

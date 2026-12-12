@@ -14,7 +14,7 @@ macOS 仅作辅助开发调试；iOS 延期支持（见 [ADR 0010](docs/adr/0010
 | Phase 0 | 技术调研与可行性验证 | 已完成 |
 | Phase 1 | 产品规格与技术架构 | 已完成（评审通过） |
 | Phase 2 | Dart 数据引擎 | 已完成（98 项测试通过，1 项真实上游测试默认跳过） |
-| Phase 3 | Flutter 客户端基础框架 | 进行中（设计系统、五 Tab 导航、搜索/阅读/收藏/离线链路） |
+| Phase 3 | Flutter 客户端基础框架 | 已完成（Android 真机验收，见 `docs/CHECKLIST.md` 第 7 节） |
 
 当前可交付物：研究脚本、真实样本、实验报告、规格文档、纯 Dart 数据引擎
 `packages/lmwiki_core`，以及 Flutter 客户端 `apps/lmwiki_app`。

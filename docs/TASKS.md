@@ -1,7 +1,7 @@
 # 任务拆分
 
 > 状态说明：`pending` 未开始 / `in_progress` 进行中 / `done` 已完成 / `blocked` 阻塞。
-> **Phase 0、Phase 1、Phase 2 已完成；Phase 3 进行中（P3-01…P3-05 完成，P3-06 等真机基线）；Phase 4 及以后为 `pending`。**
+> **Phase 0、Phase 1、Phase 2、Phase 3 已完成；Phase 4 及以后为 `pending`。**
 > 关联：`docs/ARCHITECTURE.md`、`docs/SYNC_SPEC.md`、`docs/SEARCH_SPEC.md`、`docs/RENDERER_SPEC.md`
 
 ## 1. 阶段总览
@@ -51,7 +51,7 @@
 | P3-03 | 应用层状态（Riverpod）：同步状态、设置、门禁开关 | P0 | P2-11, P3-01 | application | 每页一个 AsyncNotifier | 无全局可变单例 | provider 测试 | done |
 | P3-04 | 通用组件：列表行、区块标题、徽标、空态、错误态、离线条、骨架 | P0 | P3-01 | presentation | 按设计系统第 4 节 | 状态三重表达（文字+图标+色） | golden 测试 | done |
 | P3-05 | 本地设置存储（外观、阅读、图片策略、门禁） | P0 | P3-03 | data/settings | 只存本地 | 重启后保持；门禁不持久化 | 读写测试 | done |
-| P3-06 | 本地性能基线采集（启动、首帧、搜索耗时） | P1 | P3-01 | tool | 仅本地记录，不遥测 | 可导出耗时报告 | — | in_progress |
+| P3-06 | 本地性能基线采集（启动、首帧、搜索耗时） | P1 | P3-01 | tool | 仅本地记录，不遥测 | 可导出耗时报告 | — | done |
 
 ## 4. Phase 4：核心页面
 
