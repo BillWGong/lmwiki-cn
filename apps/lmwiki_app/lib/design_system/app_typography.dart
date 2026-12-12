@@ -118,8 +118,8 @@ class AppTypography extends ThemeExtension<AppTypography> {
       body: serifBody,
       bodySerif: sansBody,
       bodySmall: style(15, 24, family: AppFontFamilies.ui),
-      caption: style(13, 20, family: AppFontFamilies.ui),
-      micro: style(11, 16, family: AppFontFamilies.ui, letterSpacing: 0.2),
+      caption: style(14, 21, family: AppFontFamilies.ui),
+      micro: style(12, 18, family: AppFontFamilies.ui, letterSpacing: 0.1),
       mono: style(13, 20, family: AppFontFamilies.mono),
     );
   }

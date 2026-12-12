@@ -25,6 +25,9 @@ abstract final class AppRoutes {
   /// 动态页的指定分类：`created` / `edits` / `found` / `forum`。
   static String activityCategory(String category) =>
       '$activity?category=$category';
+
+  /// 收藏页的指定分段：`bookmarks` / `history` / `cached`。
+  static String bookmarksTab(String tab) => '$bookmarks?tab=$tab';
 }
 
 /// 深链接校验结果。

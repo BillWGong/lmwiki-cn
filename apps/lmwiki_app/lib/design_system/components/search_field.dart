@@ -29,52 +29,49 @@ class AppSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 40,
-      child: ValueListenableBuilder<TextEditingValue>(
-        valueListenable: controller,
-        builder: (BuildContext context, TextEditingValue value, Widget? _) {
-          return TextField(
-            controller: controller,
-            focusNode: focusNode,
-            autofocus: autofocus,
-            onChanged: onChanged,
-            onSubmitted: onSubmitted,
-            textInputAction: TextInputAction.search,
-            style: context.text.bodySmall.copyWith(color: context.colors.ink),
-            decoration: InputDecoration(
-              hintText: hintText,
-              prefixIcon: Icon(
-                Icons.search,
-                size: 18,
-                color: context.colors.inkTertiary,
-              ),
-              prefixIconConstraints: const BoxConstraints(
-                minWidth: 36,
-                minHeight: AppSpacing.touchTarget,
-              ),
-              suffixIcon: value.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: '清除',
-                      icon: Icon(
-                        Icons.close,
-                        size: 16,
-                        color: context.colors.inkTertiary,
-                      ),
-                      onPressed: () {
-                        controller.clear();
-                        onClear?.call();
-                      },
-                    ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm,
-              ),
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (BuildContext context, TextEditingValue value, Widget? _) {
+        return TextField(
+          controller: controller,
+          focusNode: focusNode,
+          autofocus: autofocus,
+          onChanged: onChanged,
+          onSubmitted: onSubmitted,
+          textInputAction: TextInputAction.search,
+          style: context.text.bodySmall.copyWith(color: context.colors.ink),
+          decoration: InputDecoration(
+            hintText: hintText,
+            prefixIcon: Icon(
+              Icons.search,
+              size: 18,
+              color: context.colors.inkTertiary,
             ),
-          );
-        },
-      ),
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 36,
+              minHeight: AppSpacing.touchTarget,
+            ),
+            suffixIcon: value.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: '清除',
+                    icon: Icon(
+                      Icons.close,
+                      size: 16,
+                      color: context.colors.inkTertiary,
+                    ),
+                    onPressed: () {
+                      controller.clear();
+                      onClear?.call();
+                    },
+                  ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+          ),
+        );
+      },
     );
   }
 }

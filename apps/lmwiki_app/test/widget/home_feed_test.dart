@@ -113,7 +113,7 @@ void main() {
     final transport = _FixtureTransport(_homeHtml());
     await _pump(tester, _environment(homeModules: true, transport: transport));
 
-    final more = find.text('更多 ›');
+    final more = find.text('更多');
     expect(find.text('最近创建'), findsOneWidget);
     expect(find.text('最近编辑'), findsOneWidget);
     expect(more, findsWidgets);
@@ -130,16 +130,16 @@ void main() {
     expect(find.text('论坛动态'), findsOneWidget);
   });
 
-  testWidgets('离线时首页不显示模块，本地资料库仍可用', (WidgetTester tester) async {
+  testWidgets('离线时首页给出恢复提示，仍可随机阅读本地词条', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2000);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
     await _pump(tester, _environment(homeModules: true));
 
-    expect(find.text('本地资料库'), findsOneWidget);
+    expect(find.text('暂时没有可显示的站点动态'), findsOneWidget);
     expect(find.text('站点概览'), findsNothing);
     expect(find.text('最新发现'), findsNothing);
-    expect(find.text('随机看看'), findsNothing);
+    expect(find.text('随机看看'), findsOneWidget);
   });
 }

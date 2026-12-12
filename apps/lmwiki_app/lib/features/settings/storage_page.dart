@@ -18,7 +18,6 @@ class StoragePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final environment = ref.watch(appEnvironmentProvider);
     final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
     final repository = ref.watch(repositoryProvider).value;
     final stats = repository?.stats();
@@ -41,25 +40,6 @@ class StoragePage extends ConsumerWidget {
           _InfoRow(label: '收藏', value: '$bookmarks 条'),
           _InfoRow(label: '阅读历史', value: '$history 条'),
           _InfoRow(label: '占用空间', value: _formatBytes(bytes)),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            '存储位置',
-            style: context.text.caption.copyWith(
-              color: context.colors.inkTertiary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          SelectableText(
-            environment.dataDirectory.path,
-            style: context.text.caption,
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            '该目录由系统分配给本应用，卸载应用会一并删除。',
-            style: context.text.micro.copyWith(
-              color: context.colors.inkTertiary,
-            ),
-          ),
           const SizedBox(height: AppSpacing.xxxl),
           Text('缓存上限', style: context.text.subheading),
           const SizedBox(height: AppSpacing.sm),
@@ -133,7 +113,7 @@ class StoragePage extends ConsumerWidget {
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         title: const Text('清理缓存'),
-        content: const Text('将删除未收藏词条的正文缓存，索引与收藏不受影响。'),
+        content: const Text('将删除未收藏词条的正文缓存，收藏不受影响。'),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -175,7 +155,7 @@ class StoragePage extends ConsumerWidget {
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         title: const Text('清空阅读历史'),
-        content: const Text('阅读历史会用于「我的」页展示，清空后不可恢复。'),
+        content: const Text('清空后不可恢复。'),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),

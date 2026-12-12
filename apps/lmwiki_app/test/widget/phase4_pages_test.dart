@@ -66,7 +66,7 @@ void main() {
     expect(find.textContaining('KANG虚拟机'), findsWidgets);
   });
 
-  testWidgets('设置页含行距、标签订阅与同步诊断', (WidgetTester tester) async {
+  testWidgets('设置页含行距、标签订阅与诊断信息', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -85,10 +85,10 @@ void main() {
     );
     expect(find.text('标签订阅'), findsOneWidget);
     await tester.dragUntilVisible(
-      find.text('同步诊断'),
+      find.text('诊断信息'),
       find.byType(ListView).last,
       const Offset(0, -160),
     );
-    expect(find.text('同步诊断'), findsOneWidget);
+    expect(find.text('诊断信息'), findsOneWidget);
   });
 }

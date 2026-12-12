@@ -49,10 +49,7 @@ class AppShell extends ConsumerWidget {
     return Scaffold(
       body: Column(
         children: <Widget>[
-          if (offline)
-            OfflineBanner(
-              onTap: () => shell.goBranch(4, initialLocation: true),
-            ),
+          if (offline) const OfflineBanner(),
           Expanded(child: shell),
         ],
       ),

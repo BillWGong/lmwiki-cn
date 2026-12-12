@@ -53,12 +53,16 @@ class SectionHeader extends StatelessWidget {
     this.trailingLabel,
     this.onTrailingTap,
     this.trailingSemanticLabel,
+    this.trailingChevron = true,
   });
 
   final String title;
   final String? trailingLabel;
   final VoidCallback? onTrailingTap;
   final String? trailingSemanticLabel;
+
+  /// 展开/收起类操作不显示「›」，避免看起来像跳转。
+  final bool trailingChevron;
 
   @override
   Widget build(BuildContext context) {
@@ -87,11 +91,22 @@ class SectionHeader extends StatelessWidget {
                       horizontal: AppSpacing.xs,
                       vertical: AppSpacing.xs,
                     ),
-                    child: Text(
-                      '$trailingLabel ›',
-                      style: context.text.caption.copyWith(
-                        color: context.colors.inkSecondary,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          trailingLabel!,
+                          style: context.text.caption.copyWith(
+                            color: context.colors.inkSecondary,
+                          ),
+                        ),
+                        if (trailingChevron)
+                          Icon(
+                            Icons.chevron_right,
+                            size: 16,
+                            color: context.colors.inkSecondary,
+                          ),
+                      ],
                     ),
                   ),
                 ),

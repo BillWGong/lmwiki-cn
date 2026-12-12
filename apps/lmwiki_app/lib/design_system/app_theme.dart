@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
 import 'app_spacing.dart';
@@ -72,7 +73,14 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         toolbarHeight: AppSpacing.giant,
-        titleTextStyle: base.subheading.copyWith(color: colors.ink),
+        systemOverlayStyle: brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+        titleTextStyle: base.subheading.copyWith(
+          color: colors.ink,
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+        ),
         iconTheme: IconThemeData(color: colors.ink, size: 22),
         actionsIconTheme: IconThemeData(color: colors.ink, size: 22),
       ),
@@ -80,6 +88,38 @@ abstract final class AppTheme {
         color: colors.line,
         thickness: 1,
         space: 1,
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith<Color>(
+            (Set<WidgetState> states) => states.contains(WidgetState.selected)
+                ? colors.accentSoft
+                : colors.surface,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith<Color>(
+            (Set<WidgetState> states) => states.contains(WidgetState.selected)
+                ? colors.accent
+                : colors.inkSecondary,
+          ),
+          side: WidgetStatePropertyAll<BorderSide>(
+            BorderSide(color: colors.line),
+          ),
+          textStyle: WidgetStatePropertyAll<TextStyle>(base.caption),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: colors.surface,
+        selectedColor: colors.accentSoft,
+        disabledColor: colors.surfaceAlt,
+        checkmarkColor: colors.accent,
+        labelStyle: base.caption.copyWith(color: colors.inkSecondary),
+        secondaryLabelStyle: base.caption.copyWith(color: colors.accent),
+        side: BorderSide(color: colors.line),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.borderS),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xxs,
+        ),
       ),
       listTileTheme: ListTileThemeData(
         iconColor: colors.inkSecondary,

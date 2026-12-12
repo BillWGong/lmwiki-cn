@@ -25,16 +25,26 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final bootstrap = ref.watch(bootstrapProvider);
     final sync = ref.watch(syncStatusProvider);
+    final hasIndex = sync.value?.hasIndex ?? false;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('LMWiki CN'),
         actions: <Widget>[
-          IconButton(
-            tooltip: '同步状态',
-            icon: const Icon(Icons.sync),
-            onPressed: () => context.go(AppRoutes.settings),
+          TextButton(
+            onPressed: hasIndex
+                ? () async {
+                    final repository = await ref.read(
+                      repositoryProvider.future,
+                    );
+                    final entry = repository.randomArticle();
+                    if (entry == null || !context.mounted) return;
+                    context.push(AppRoutes.article(entry.slug));
+                  }
+                : null,
+            child: const Text('随机看看'),
           ),
+          const SizedBox(width: AppSpacing.xs),
         ],
       ),
       body: bootstrap.when(
@@ -59,8 +69,7 @@ class HomePage extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.only(bottom: AppSpacing.huge),
               children: <Widget>[
-                _StatusSection(status: status),
-                const SizedBox(height: AppSpacing.section),
+                _SyncHint(status: status),
                 const _HomeFeedSection(),
               ],
             ),
@@ -82,10 +91,10 @@ class _InitializingView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           const SizedBox(height: AppSpacing.xxl),
-          Text('正在准备本地资料库', style: context.text.heading),
+          Text('正在准备内容目录', style: context.text.heading),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '首次启动需要建立索引，之后可以离线浏览已缓存的词条。',
+            '首次使用需要同步一次词条目录，之后可以搜索标题与标签，打开过的词条可离线阅读。',
             style: context.text.bodySmall.copyWith(
               color: context.colors.inkSecondary,
             ),
@@ -98,131 +107,69 @@ class _InitializingView extends StatelessWidget {
   }
 }
 
-class _StatusSection extends ConsumerWidget {
-  const _StatusSection({required this.status});
+/// 只在首次使用、同步中或同步失败时占用空间；日常首页不展示本地数据面板。
+class _SyncHint extends ConsumerWidget {
+  const _SyncHint({required this.status});
 
   final SyncStatus status;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          const SizedBox(height: AppSpacing.lg),
-          if (status.busy)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Row(
-                children: <Widget>[
-                  SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 1.5,
-                      color: colors.accent,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    '正在获取词条索引…',
-                    style: context.text.caption.copyWith(
-                      color: colors.inkSecondary,
-                    ),
-                  ),
-                ],
+    if (status.error != null) {
+      return ErrorInline(
+        error: status.error!,
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.lg,
+          AppSpacing.page,
+          0,
+        ),
+        onRetry: () => ref.read(syncStatusProvider.notifier).syncNow(),
+      );
+    }
+    if (!status.hasIndex && !status.busy) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.lg,
+          AppSpacing.page,
+          0,
+        ),
+        child: _FirstRunCard(
+          onStart: () => ref.read(syncStatusProvider.notifier).syncNow(),
+        ),
+      );
+    }
+    if (status.busy) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.lg,
+          AppSpacing.page,
+          0,
+        ),
+        child: Row(
+          children: <Widget>[
+            SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 1.5,
+                color: context.colors.accent,
               ),
             ),
-          if (status.error != null)
-            ErrorInline(
-              error: status.error!,
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              onRetry: () => ref.read(syncStatusProvider.notifier).syncNow(),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              '正在同步词条目录…',
+              style: context.text.caption.copyWith(
+                color: context.colors.inkSecondary,
+              ),
             ),
-          if (!status.hasIndex && !status.busy && status.error == null)
-            _FirstRunCard(
-              onStart: () => ref.read(syncStatusProvider.notifier).syncNow(),
-            ),
-          const SectionHeader(title: '本地资料库'),
-          _MetricRow(label: '词条', value: _formatCount(status.articles)),
-          _MetricRow(label: '已缓存正文', value: _formatCount(status.documents)),
-          _MetricRow(label: '收藏', value: _formatCount(status.bookmarks)),
-          const SizedBox(height: AppSpacing.md),
-          TimestampLine(
-            text: status.lastSyncedAt == null
-                ? '尚未同步索引'
-                : '上次同步 ${_formatTime(status.lastSyncedAt!)}',
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          FilledButton(
-            onPressed: status.hasIndex
-                ? () => context.go(AppRoutes.explore)
-                : null,
-            child: Text(status.hasIndex ? '搜索词条' : '索引就绪后可搜索'),
-          ),
-          const SizedBox(height: AppSpacing.section),
-        ],
-      ),
-    );
-  }
-
-  static String _formatCount(int value) {
-    final text = value.toString();
-    final buffer = StringBuffer();
-    for (var index = 0; index < text.length; index++) {
-      if (index > 0 && (text.length - index) % 3 == 0) buffer.write(',');
-      buffer.write(text[index]);
+          ],
+        ),
+      );
     }
-    return buffer.toString();
-  }
-
-  static String _formatTime(DateTime time) {
-    final local = time.toLocal();
-    final month = local.month.toString().padLeft(2, '0');
-    final day = local.day.toString().padLeft(2, '0');
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '${local.year}-$month-$day $hour:$minute';
-  }
-}
-
-/// 时间戳与来源说明。
-class TimestampLine extends StatelessWidget {
-  const TimestampLine({super.key, required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: context.text.caption.copyWith(color: context.colors.inkTertiary),
-    );
-  }
-}
-
-class _MetricRow extends StatelessWidget {
-  const _MetricRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Row(
-        children: <Widget>[
-          Expanded(child: Text(label, style: context.text.bodySmall)),
-          Text(
-            value,
-            style: context.text.mono.copyWith(color: context.colors.ink),
-          ),
-        ],
-      ),
-    );
+    return const SizedBox.shrink();
   }
 }
 
@@ -234,7 +181,6 @@ class _FirstRunCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.xxl),
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: context.colors.surfaceAlt,
@@ -244,10 +190,10 @@ class _FirstRunCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('还没有词条索引', style: context.text.subheading),
+          Text('还没有词条目录', style: context.text.subheading),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '获取一次轻量索引大约需要两次请求，不会下载全部正文。',
+            '同步一次后即可搜索标题与标签；打开过的词条会保存在本机，方便离线阅读。',
             style: context.text.bodySmall.copyWith(
               color: context.colors.inkSecondary,
             ),
@@ -260,9 +206,9 @@ class _FirstRunCard extends StatelessWidget {
   }
 }
 
-/// 首页模块（P4-01）：统计、最新发现、最近创建、全站通告。
+/// 首页模块：统计、最新发现、最近创建、最近编辑、全站通告。
 ///
-/// 模块缺失时整块隐藏（HO-3）；离线或请求失败不阻塞本地资料库区块（HO-4）。
+/// 模块缺失时整块隐藏（HO-3）；离线或请求失败不阻塞阅读入口。
 class _HomeFeedSection extends ConsumerWidget {
   const _HomeFeedSection();
 
@@ -287,16 +233,53 @@ class _HomeFeedSection extends ConsumerWidget {
           ],
         ),
       ),
-      error: (Object error, StackTrace stackTrace) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-        child: ErrorInline(
-          error: error,
-          onRetry: () => ref.invalidate(homeFeedProvider),
+      error: (Object error, StackTrace stackTrace) => ErrorInline(
+        error: error,
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.lg,
+          AppSpacing.page,
+          0,
         ),
+        onRetry: () => ref.invalidate(homeFeedProvider),
       ),
       data: (HomeSnapshot? snapshot) => snapshot == null
-          ? const SizedBox.shrink()
+          ? const _FeedUnavailable()
           : _HomeModules(snapshot: snapshot),
+    );
+  }
+}
+
+class _FeedUnavailable extends StatelessWidget {
+  const _FeedUnavailable();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.section,
+        AppSpacing.page,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('暂时没有可显示的站点动态', style: context.text.subheading),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '联网后下拉刷新即可。',
+            style: context.text.bodySmall.copyWith(
+              color: context.colors.inkSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextButton(
+            onPressed: () => context.go(AppRoutes.bookmarksTab('cached')),
+            child: const Text('查看已缓存词条'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -327,6 +310,7 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          const SizedBox(height: AppSpacing.lg),
           if (!snapshot.stats.isEmpty) ...<Widget>[
             const SectionHeader(title: '站点概览'),
             const SizedBox(height: AppSpacing.md),
@@ -357,7 +341,7 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
                       if (snapshot.stats.workingArticles != null)
                         Expanded(
                           child: _StatCell(
-                            label: '正在工作',
+                            label: '编辑中',
                             value: snapshot.stats.workingArticles!,
                           ),
                         ),
@@ -414,63 +398,56 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
                   ? (_allNotices ? '收起' : '展开')
                   : null,
               trailingSemanticLabel: '展开或收起全站通告',
+              trailingChevron: false,
               onTrailingTap: () => setState(() => _allNotices = !_allNotices),
             ),
             const SizedBox(height: AppSpacing.sm),
             for (final notice
                 in _allNotices ? snapshot.notices : snapshot.notices.take(2))
-              Container(
-                margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: colors.surfaceAlt,
-                  border: Border.all(color: colors.line),
-                  borderRadius: AppRadius.borderM,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(notice.title, style: context.text.bodySmall),
-                    if (notice.summary.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        notice.summary,
-                        style: context.text.caption.copyWith(
-                          color: colors.inkSecondary,
+              InkWell(
+                onTap: () => context.push(AppRoutes.article(notice.slug)),
+                borderRadius: AppRadius.borderM,
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceAlt,
+                    borderRadius: AppRadius.borderM,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(notice.title, style: context.text.bodySmall),
+                      if (notice.summary.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          notice.summary,
+                          style: context.text.caption.copyWith(
+                            color: colors.inkSecondary,
+                          ),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                    if (notice.author != null ||
-                        notice.publishedAt != null) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        <String>[
-                          if (notice.author != null) 'BY ${notice.author}',
-                          if (notice.publishedAt != null)
-                            _formatDay(notice.publishedAt!),
-                        ].join(' · '),
-                        style: context.text.micro.copyWith(
-                          color: colors.inkTertiary,
+                      ],
+                      if (notice.author != null ||
+                          notice.publishedAt != null) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          <String>[
+                            if (notice.author != null) '由 ${notice.author} 发布',
+                            if (notice.publishedAt != null)
+                              _formatDay(notice.publishedAt!),
+                          ].join(' · '),
+                          style: context.text.micro.copyWith(
+                            color: colors.inkTertiary,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
           ],
-          const SizedBox(height: AppSpacing.md),
-          OutlinedButton.icon(
-            onPressed: () async {
-              final repository = await ref.read(repositoryProvider.future);
-              final entry = repository.randomArticle();
-              if (entry == null || !context.mounted) return;
-              context.go(AppRoutes.article(entry.slug));
-            },
-            icon: const Icon(Icons.casino_outlined, size: 18),
-            label: const Text('随机看看'),
-          ),
         ],
       ),
     );
@@ -497,14 +474,12 @@ class _StatCell extends StatelessWidget {
       children: <Widget>[
         Text(
           label,
-          style: context.text.caption.copyWith(
-            color: context.colors.inkTertiary,
-          ),
+          style: context.text.micro.copyWith(color: context.colors.inkTertiary),
         ),
         const SizedBox(height: AppSpacing.xxs),
         Text(
           value.toString(),
-          style: context.text.subheading.copyWith(color: context.colors.ink),
+          style: context.text.title.copyWith(color: context.colors.ink),
         ),
       ],
     );
@@ -518,10 +493,10 @@ class _FoundRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final phrase = entry.phrase.isEmpty ? '发现' : entry.phrase;
     final meta = <String>[
       if (entry.dateLabel != null) entry.dateLabel!,
-      if (entry.actors.isNotEmpty)
-        '由 ${entry.actors.join('、')}${entry.phrase.isNotEmpty ? entry.phrase : '发现'}',
+      if (entry.actors.isNotEmpty) '由 ${entry.actors.join('、')} $phrase',
     ];
     return _RowShell(
       slug: entry.slug,
@@ -566,7 +541,7 @@ class _RecentEditRow extends StatelessWidget {
       if (editor.name.isNotEmpty) editor.name,
     ].join(' · ');
     return InkWell(
-      onTap: () => context.go(AppRoutes.article(entry.slug)),
+      onTap: () => context.push(AppRoutes.article(entry.slug)),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Row(
@@ -633,7 +608,7 @@ class _RowShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () => context.go(AppRoutes.article(slug)),
+      onTap: () => context.push(AppRoutes.article(slug)),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Column(

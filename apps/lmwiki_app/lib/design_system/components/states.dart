@@ -149,6 +149,8 @@ class EmptyState extends StatelessWidget {
     this.hint,
     this.actionLabel,
     this.onAction,
+    this.secondaryActionLabel,
+    this.onSecondaryAction,
   });
 
   final IconData icon;
@@ -156,6 +158,8 @@ class EmptyState extends StatelessWidget {
   final String? hint;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final String? secondaryActionLabel;
+  final VoidCallback? onSecondaryAction;
 
   @override
   Widget build(BuildContext context) {
@@ -189,6 +193,11 @@ class EmptyState extends StatelessWidget {
               const SizedBox(height: AppSpacing.lg),
               OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
             ],
+            if (secondaryActionLabel != null && onSecondaryAction != null)
+              TextButton(
+                onPressed: onSecondaryAction,
+                child: Text(secondaryActionLabel!),
+              ),
           ],
         ),
       ),

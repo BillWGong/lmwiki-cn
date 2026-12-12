@@ -92,14 +92,6 @@ class AboutPage extends StatelessWidget {
             AppInfo.privacyNote,
             style: context.text.bodySmall.copyWith(color: colors.inkSecondary),
           ),
-          const SizedBox(height: AppSpacing.xxl),
-          Text('技术说明', style: context.text.subheading),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            '正文以原生组件渲染，不加载网页脚本，也不自动下载图片与音视频。'
-            '数据保存在本机，可随时清理。',
-            style: context.text.bodySmall.copyWith(color: colors.inkSecondary),
-          ),
           const SizedBox(height: AppSpacing.huge),
         ],
       ),

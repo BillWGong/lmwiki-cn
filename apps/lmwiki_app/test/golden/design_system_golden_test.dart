@@ -52,7 +52,7 @@ Future<void> _pumpGallery(WidgetTester tester, ThemeData theme) async {
                     status: MediaStatus.lost,
                     mediaType: MediaType.video,
                     tags: const <String>['原创', '缺少来源'],
-                    trailing: const TagBadge(label: '正文命中'),
+                    trailing: const TagBadge(label: '正文匹配'),
                     onTap: () {},
                   ),
                   Padding(

@@ -22,9 +22,6 @@ abstract final class AppInfo {
       '本应用是社区志愿者开发的第三方客户端，与失传媒体中文维基的站点运营方没有隶属关系，'
       '也不代表站点立场。内容与数据均来自公开站点。';
 
-  /// 源码主页（社区仓库，不暗示官方）。
-  static const String projectUrl = 'https://lostmedia.wikidot.com/';
-
   /// 内容来源。
   static const String sourceName = '失传媒体中文维基';
   static const String sourceUrl = 'https://lostmedia.wikidot.com/';
@@ -36,12 +33,10 @@ abstract final class AppInfo {
       'https://creativecommons.org/licenses/by-sa/4.0/deed.zh';
 
   /// 授权例外说明（`docs/CONTENT_POLICY.md`）。
-  static const String licenseNote =
-      '词条正文以 CC BY-SA 4.0 授权；图片、音频等第三方媒体可能另有授权，'
-      '本应用只提供原文外链，不转存。';
+  static const String licenseNote = '图片、音频等媒体可能另有授权，请以原文站点为准。';
 
   /// 隐私说明：无账号、无遥测。
-  static const String privacyNote = '本应用不需要账号，不收集使用数据，也不含第三方统计工具。';
+  static const String privacyNote = '无需账号即可阅读；不收集使用数据，也不会上传阅读记录。';
 
   /// 正式站点域名白名单：站内跳转与深链接只允许这些地址。
   static const Set<String> allowedHosts = <String>{

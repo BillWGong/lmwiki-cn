@@ -18,19 +18,37 @@ import '../article/article_controller.dart';
 import 'library_controller.dart';
 
 class BookmarksPage extends ConsumerStatefulWidget {
-  const BookmarksPage({super.key});
+  const BookmarksPage({super.key, this.initialTab = 0});
+
+  /// 0 收藏 / 1 历史 / 2 已缓存。
+  final int initialTab;
+
+  static int tabForName(String? name) => switch (name) {
+    'history' => 1,
+    'cached' => 2,
+    _ => 0,
+  };
 
   @override
   ConsumerState<BookmarksPage> createState() => _BookmarksPageState();
 }
 
 class _BookmarksPageState extends ConsumerState<BookmarksPage> {
-  int _tab = 0;
+  late int _tab = widget.initialTab.clamp(0, 2);
+
+  @override
+  void didUpdateWidget(BookmarksPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = widget.initialTab.clamp(0, 2);
+    if (next != _tab) {
+      setState(() => _tab = next);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('收藏')),
+      appBar: AppBar(title: const Text('收藏与历史')),
       body: Column(
         children: <Widget>[
           Padding(
@@ -46,6 +64,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
               ],
               selected: <int>{_tab},
               showSelectedIcon: false,
+              expandedInsets: EdgeInsets.zero,
               onSelectionChanged: (Set<int> value) =>
                   setState(() => _tab = value.first),
             ),
@@ -157,7 +176,7 @@ class _HistoryTab extends ConsumerWidget {
           itemBuilder: (BuildContext context, int index) {
             final item = items[index];
             final indexEntry = item.index;
-            final title = indexEntry?.title ?? '未索引的词条';
+            final title = indexEntry?.title ?? '这个词条暂时不可用';
             final slug = indexEntry?.slug;
             if (slug == null) return const SizedBox.shrink();
             return ListTile(
@@ -203,8 +222,8 @@ class _CachedTab extends ConsumerWidget {
         if (items.isEmpty) {
           return const EmptyState(
             icon: Icons.download_outlined,
-            title: '还没有缓存的正文',
-            hint: '打开过的词条会缓存正文，供离线阅读。',
+            title: '还没有离线词条',
+            hint: '打开过的词条会自动保存在这里。',
           );
         }
         return ListView.builder(

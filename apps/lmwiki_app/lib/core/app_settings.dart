@@ -24,7 +24,7 @@ enum ThemePreference {
 
 /// 正文字体偏好。
 enum ReadingFont {
-  serif('serif', '宋体（衬线）'),
+  serif('serif', '宋体'),
   sans('sans', '黑体');
 
   const ReadingFont(this.wire, this.label);

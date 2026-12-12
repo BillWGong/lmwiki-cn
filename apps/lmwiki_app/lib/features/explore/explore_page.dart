@@ -62,11 +62,12 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
         title: AppSearchField(
           controller: _controller,
           focusNode: _focusNode,
+          autofocus: (widget.initialQuery ?? '').trim().isEmpty,
           onChanged: (String value) =>
               ref.read(searchProvider.notifier).onQueryChanged(value),
           onSubmitted: (String value) =>
               ref.read(searchProvider.notifier).submit(value),
-          onClear: () => ref.read(searchProvider.notifier).clear(),
+          onClear: () => ref.read(searchProvider.notifier).clearQuery(),
         ),
       ),
       body: Column(
@@ -76,8 +77,8 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
             child: !hasIndex
                 ? EmptyState(
                     icon: Icons.sync_disabled,
-                    title: '搜索需要先建立本地索引',
-                    hint: '回到首页完成一次同步后即可搜索全部词条标题与标签。',
+                    title: '同步后即可搜索',
+                    hint: '同步一次词条目录后，就能按标题与标签查找词条。',
                     actionLabel: '回到首页',
                     onAction: () => context.go(AppRoutes.home),
                   )
@@ -87,6 +88,8 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                         ErrorInline(error: error),
                     data: (SearchState state) => _Results(
                       state: state,
+                      onRetry: () =>
+                          ref.read(searchProvider.notifier).submit(state.query),
                       onOpen: (SearchHit hit) =>
                           context.push(AppRoutes.article(hit.slug)),
                     ),
@@ -105,43 +108,61 @@ class _QuickFilters extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(searchProvider).value;
-    final selected = state?.tags ?? const <String>[];
-    return Container(
-      height: 44,
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: context.colors.line)),
-      ),
+    final selected = ref.watch(searchProvider).value?.tags ?? const <String>[];
+    final unselectedQuick = tags.where((String tag) => !selected.contains(tag));
+    return SizedBox(
+      height: 48,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.page,
-          vertical: AppSpacing.sm,
+          vertical: AppSpacing.xs,
         ),
         children: <Widget>[
-          for (final tag in tags)
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.sm),
+            child: _FilterChip(
+              label: '更多筛选',
+              selected: false,
+              onTap: () async {
+                final picked = await showModalBottomSheet<List<String>>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => _MoreFiltersSheet(selected: selected),
+                );
+                if (picked != null) {
+                  ref.read(searchProvider.notifier).setTags(picked);
+                }
+              },
+            ),
+          ),
+          for (final tag in selected)
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.sm),
               child: _FilterChip(
                 label: tag,
-                selected: selected.contains(tag),
+                selected: true,
                 onTap: () => ref.read(searchProvider.notifier).toggleTag(tag),
               ),
             ),
-          _FilterChip(
-            label: '更多筛选',
-            selected: false,
-            onTap: () async {
-              final picked = await showModalBottomSheet<String>(
-                context: context,
-                isScrollControlled: true,
-                builder: (_) => _MoreFiltersSheet(selected: selected),
-              );
-              if (picked != null) {
-                ref.read(searchProvider.notifier).toggleTag(picked);
-              }
-            },
-          ),
+          if (selected.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
+              child: _FilterChip(
+                label: '清除筛选',
+                selected: false,
+                onTap: () => ref.read(searchProvider.notifier).clearTags(),
+              ),
+            ),
+          for (final tag in unselectedQuick)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
+              child: _FilterChip(
+                label: tag,
+                selected: false,
+                onTap: () => ref.read(searchProvider.notifier).toggleTag(tag),
+              ),
+            ),
         ],
       ),
     );
@@ -166,23 +187,24 @@ class _FilterChip extends StatelessWidget {
       button: true,
       selected: selected,
       label: '筛选 $label',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.borderS,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.xxs,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: AppRadius.borderS,
-            border: Border.all(color: selected ? colors.accent : colors.line),
-            color: selected ? colors.accentSoft : Colors.transparent,
-          ),
-          child: Text(
-            label,
-            style: context.text.caption.copyWith(
-              color: selected ? colors.accent : colors.inkSecondary,
+      child: SizedBox(
+        height: 40,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: AppRadius.borderS,
+          child: Container(
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            decoration: BoxDecoration(
+              borderRadius: AppRadius.borderS,
+              border: Border.all(color: selected ? colors.accent : colors.line),
+              color: selected ? colors.accentSoft : Colors.transparent,
+            ),
+            child: Text(
+              label,
+              style: context.text.caption.copyWith(
+                color: selected ? colors.accent : colors.inkSecondary,
+              ),
             ),
           ),
         ),
@@ -191,7 +213,7 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
-class _MoreFiltersSheet extends StatelessWidget {
+class _MoreFiltersSheet extends StatefulWidget {
   const _MoreFiltersSheet({required this.selected});
 
   final List<String> selected;
@@ -210,8 +232,15 @@ class _MoreFiltersSheet extends StatelessWidget {
       '应用',
       '文本',
     ],
-    '维护标记': <String>['起草中', '需更新', '需改进', '缺少来源', '待处理'],
+    '页面状态': <String>['起草中', '需更新', '需改进', '缺少来源', '待处理'],
   };
+
+  @override
+  State<_MoreFiltersSheet> createState() => _MoreFiltersSheetState();
+}
+
+class _MoreFiltersSheetState extends State<_MoreFiltersSheet> {
+  late final Set<String> _selected = <String>{...widget.selected};
 
   @override
   Widget build(BuildContext context) {
@@ -222,14 +251,22 @@ class _MoreFiltersSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('按标签筛选', style: context.text.heading),
+            Text('筛选标签', style: context.text.heading),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              '同一类可多选；不同类之间需要同时满足。',
+              style: context.text.caption.copyWith(
+                color: context.colors.inkSecondary,
+              ),
+            ),
             const SizedBox(height: AppSpacing.md),
             Flexible(
               child: SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    for (final entry in groups.entries) ...<Widget>[
+                    for (final entry
+                        in _MoreFiltersSheet.groups.entries) ...<Widget>[
                       const SizedBox(height: AppSpacing.md),
                       Text(
                         entry.key,
@@ -245,8 +282,12 @@ class _MoreFiltersSheet extends StatelessWidget {
                           for (final tag in entry.value)
                             _FilterChip(
                               label: tag,
-                              selected: selected.contains(tag),
-                              onTap: () => Navigator.of(context).pop(tag),
+                              selected: _selected.contains(tag),
+                              onTap: () => setState(() {
+                                if (!_selected.remove(tag)) {
+                                  _selected.add(tag);
+                                }
+                              }),
                             ),
                         ],
                       ),
@@ -256,12 +297,21 @@ class _MoreFiltersSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('关闭'),
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: <Widget>[
+                if (_selected.isNotEmpty)
+                  TextButton(
+                    onPressed: () => setState(_selected.clear),
+                    child: const Text('清除'),
+                  ),
+                const SizedBox(width: AppSpacing.sm),
+                FilledButton(
+                  onPressed: () =>
+                      Navigator.of(context).pop(_selected.toList()),
+                  child: const Text('完成'),
+                ),
+              ],
             ),
           ],
         ),
@@ -271,21 +321,26 @@ class _MoreFiltersSheet extends StatelessWidget {
 }
 
 class _Results extends StatelessWidget {
-  const _Results({required this.state, required this.onOpen});
+  const _Results({
+    required this.state,
+    required this.onOpen,
+    required this.onRetry,
+  });
 
   final SearchState state;
   final ValueChanged<SearchHit> onOpen;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     if (state.error != null) {
-      return ErrorInline(error: state.error!);
+      return ErrorInline(error: state.error!, onRetry: onRetry);
     }
-    if (state.isEmptyQuery) {
+    if (state.isEmptyQuery && state.tags.isEmpty) {
       return const EmptyState(
         icon: Icons.search,
-        title: '搜索全部词条',
-        hint: '输入标题或标签；已缓存的词条也会匹配正文。',
+        title: '搜索词条',
+        hint: '输入标题或标签开始搜索。',
       );
     }
     if (state.loading && state.results == null) {
@@ -297,9 +352,7 @@ class _Results extends StatelessWidget {
       return EmptyState(
         icon: Icons.search_off,
         title: '没有匹配的词条',
-        hint: state.tags.isEmpty
-            ? '试试标题里的两个字，或换成站内使用的标签。'
-            : '当前标签筛选下没有结果，可以取消标签再试。',
+        hint: state.tags.isEmpty ? '试试更短的标题词，或换一个标签。' : '当前筛选下没有结果，可以取消标签再试。',
       );
     }
     return ListView.builder(
@@ -317,16 +370,24 @@ class _Results extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '找到 ${results.hits.length} 条'
-                  '${results.truncated ? '（仅显示前 ${results.hits.length} 条）' : ''}',
+                  '找到 ${results.hits.length} 条',
                   style: context.text.caption.copyWith(
                     color: context.colors.inkTertiary,
                   ),
                 ),
+                if (results.truncated) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    '仅显示前 ${results.hits.length} 条',
+                    style: context.text.micro.copyWith(
+                      color: context.colors.inkTertiary,
+                    ),
+                  ),
+                ],
                 if (results.bodyScopeOnly) ...<Widget>[
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    '匹配包含已缓存正文；未缓存的词条只匹配标题与标签。',
+                    '正文只在已读过的词条中搜索。',
                     style: context.text.micro.copyWith(
                       color: context.colors.inkTertiary,
                     ),
@@ -335,7 +396,7 @@ class _Results extends StatelessWidget {
                 if (results.broadQuery) ...<Widget>[
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    '结果较多，输入更多字词可以更精确。',
+                    '结果较多，可以多输入几个字。',
                     style: context.text.micro.copyWith(
                       color: context.colors.inkTertiary,
                     ),
@@ -355,7 +416,7 @@ class _Results extends StatelessWidget {
           snippet: hit.snippet,
           onTap: () => onOpen(hit),
           trailing: hit.layer == SearchLayer.bodyFts
-              ? const TagBadge(label: '正文命中')
+              ? const TagBadge(label: '正文匹配')
               : null,
         );
       },

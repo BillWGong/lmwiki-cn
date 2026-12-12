@@ -95,7 +95,11 @@ class SearchService {
 
   SearchResults search(SearchQuery query) {
     final raw = query.text.trim();
-    if (raw.isEmpty) throw const InvalidInputError('搜索词不能为空');
+    if (raw.isEmpty) {
+      // 只选标签、不输入关键词时按标签浏览。
+      if (query.tags.isEmpty) throw const InvalidInputError('搜索词不能为空');
+      return _tagOnly(query);
+    }
     final primary = _execute(query, raw);
     if (primary.hits.isNotEmpty) return primary;
 
@@ -269,6 +273,50 @@ LIMIT ?
           limited.any((SearchHit hit) => bodyOnly.contains(hit.articleId)),
       truncated: result.length > limited.length,
       broadQuery: singleCjk,
+    );
+  }
+
+  /// 只按标签浏览：不输入关键词时也能从标签进入同类词条。
+  SearchResults _tagOnly(SearchQuery query) {
+    final limit = query.limit <= 0 ? 20 : query.limit;
+    final filter = _TagFilter(query.tags);
+    final rows = _db.raw.select(
+      '''
+SELECT a.id, a.slug, a.title FROM article_index a
+WHERE a.tier = 'normal' AND a.state IN ('active', 'stale')${filter.clause}
+ORDER BY a.title_norm
+LIMIT ?
+''',
+      <Object?>[...filter.params, limit + 1],
+    );
+    final hits = <SearchHit>[];
+    for (final row in rows) {
+      if (hits.length >= limit) break;
+      final id = row['id']! as int;
+      final tags = _db.raw
+          .select(
+            'SELECT tag FROM article_tag WHERE article_id = ? ORDER BY rowid',
+            <Object?>[id],
+          )
+          .map((Row item) => item['tag']! as String)
+          .toList(growable: false);
+      if (!filter.matches(tags)) continue;
+      hits.add(
+        SearchHit(
+          articleId: id,
+          slug: row['slug']! as String,
+          title: row['title']! as String,
+          tags: tags,
+          score: 0,
+          layer: SearchLayer.titleFts,
+        ),
+      );
+    }
+    return SearchResults(
+      query: query,
+      hits: hits,
+      bodyScopeOnly: false,
+      truncated: rows.length > hits.length,
     );
   }
 

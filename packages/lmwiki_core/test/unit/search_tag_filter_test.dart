@@ -70,4 +70,21 @@ void main() {
       <String>{'/audio-lost', '/audio-found'},
     );
   });
+
+  test('不输入关键词时也能按标签浏览同类词条', () {
+    final results = search.search(
+      const SearchQuery(text: '', tags: <String>['音频']),
+    );
+    expect(
+      results.hits.map((SearchHit hit) => hit.slug).toSet(),
+      <String>{'/audio-lost', '/audio-found'},
+    );
+  });
+
+  test('既没有关键词也没有标签时仍视为无效查询', () {
+    expect(
+      () => search.search(const SearchQuery(text: '')),
+      throwsA(isA<InvalidInputError>()),
+    );
+  });
 }

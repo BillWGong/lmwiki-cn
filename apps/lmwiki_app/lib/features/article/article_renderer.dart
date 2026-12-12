@@ -240,36 +240,18 @@ class _BlockView extends StatelessWidget {
         );
       case final GalleryBlock gallery:
         if (gallery.images.isEmpty) {
-          return const _DegradedBlock(label: '画廊', detail: '画廊为空');
+          return const _DegradedBlock(label: '这部分图片暂时无法显示');
         }
-        return Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.paragraph),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              for (final image in gallery.images)
-                _MediaPlaceholder(
-                  alt: image.alt,
-                  captionInlines: const <InlineContent>[],
-                  onInternalLink: onInternalLink,
-                  onExternalLink: onExternalLink,
-                ),
-              if (gallery.collapseLabel != null)
-                Text(
-                  gallery.collapseLabel!,
-                  style: context.text.caption.copyWith(
-                    color: colors.inkTertiary,
-                  ),
-                ),
-            ],
-          ),
+        return _GalleryGrid(
+          images: gallery.images,
+          collapseLabel: gallery.collapseLabel,
         );
       case final TableBlock table:
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.paragraph),
           child: _TableView(
             block: table,
-            bodyStyle: _bodyStyle(context),
+            bodyStyle: _bodyStyle(context).copyWith(fontSize: 16 * scale),
             onInternalLink: onInternalLink,
             onExternalLink: onExternalLink,
           ),
@@ -393,13 +375,7 @@ class _BlockView extends StatelessWidget {
       case final EmbedBlock embed:
         return _EmbedCard(block: embed, onExternalLink: onExternalLink);
       case final UnsupportedBlock unsupported:
-        return _DegradedBlock(
-          label: '暂未支持的内容',
-          detail: unsupported.element.isEmpty
-              ? null
-              : '组件类型：${unsupported.element}',
-          text: unsupported.text,
-        );
+        return _DegradedBlock(label: '这部分内容暂时无法显示', text: unsupported.text);
     }
   }
 }
@@ -478,17 +454,21 @@ class _InlineTextState extends State<_InlineText> {
                 label: '脚注 ${inline.index}',
                 child: GestureDetector(
                   key: ValueKey<String>('footnote-ref-${inline.index}'),
+                  behavior: HitTestBehavior.opaque,
                   onTap: onFootnoteTap == null
                       ? null
                       : () => onFootnoteTap(inline.index),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Text(
-                      '${inline.index}',
-                      style: context.text.micro.copyWith(
-                        color: colors.accent,
-                        decoration: TextDecoration.underline,
-                        decorationColor: colors.accent,
+                  child: SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: Center(
+                      child: Text(
+                        '${inline.index}',
+                        style: context.text.micro.copyWith(
+                          color: colors.accent,
+                          decoration: TextDecoration.underline,
+                          decorationColor: colors.accent,
+                        ),
                       ),
                     ),
                   ),
@@ -711,7 +691,7 @@ class _TableView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (block.rows.isEmpty) {
-      return const _DegradedBlock(label: '表格', detail: '表格为空');
+      return const _DegradedBlock(label: '这个表格暂时无法显示');
     }
     return Semantics(
       label: '表格，可横向滚动',
@@ -765,7 +745,7 @@ class _FoundRecordView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (block.rows.isEmpty) {
-      return const _DegradedBlock(label: '寻回履历', detail: '没有记录');
+      return const _DegradedBlock(label: '这部分寻回履历暂时无法显示');
     }
     return Container(
       decoration: BoxDecoration(
@@ -810,6 +790,90 @@ class _FoundRecordView extends StatelessWidget {
                 ],
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 图库：紧凑两列网格，避免十几张占位图把正文拉成很长的一列。
+class _GalleryGrid extends StatelessWidget {
+  const _GalleryGrid({required this.images, this.collapseLabel});
+
+  final List<GalleryImage> images;
+  final String? collapseLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.paragraph),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              const gap = AppSpacing.sm;
+              final width = (constraints.maxWidth - gap) / 2;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: <Widget>[
+                  for (final image in images)
+                    SizedBox(
+                      width: width,
+                      child: _GalleryTile(alt: image.alt),
+                    ),
+                ],
+              );
+            },
+          ),
+          if (collapseLabel != null && collapseLabel!.trim().isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              collapseLabel!,
+              style: context.text.caption.copyWith(
+                color: context.colors.inkTertiary,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _GalleryTile extends StatelessWidget {
+  const _GalleryTile({required this.alt});
+
+  final String alt;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 96,
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: context.colors.surfaceAlt,
+        borderRadius: AppRadius.borderS,
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          Icon(
+            Icons.image_outlined,
+            size: 20,
+            color: context.colors.inkTertiary,
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            alt.trim().isEmpty ? '图片' : alt.trim(),
+            style: context.text.micro.copyWith(
+              color: context.colors.inkSecondary,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
@@ -867,13 +931,6 @@ class _MediaPlaceholder extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                '媒体来自原站，未自动下载',
-                style: context.text.micro.copyWith(
-                  color: context.colors.inkTertiary,
-                ),
-              ),
             ],
           ),
         ),
@@ -930,10 +987,10 @@ class _EmbedCard extends StatelessWidget {
     };
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.paragraph),
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        border: Border.all(color: context.colors.line),
-        borderRadius: AppRadius.borderM,
+        color: context.colors.surfaceAlt,
+        borderRadius: AppRadius.borderS,
       ),
       child: Row(
         children: <Widget>[
@@ -954,7 +1011,7 @@ class _EmbedCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
-                  '外部内容，仅在浏览器中打开',
+                  '在浏览器中打开',
                   style: context.text.micro.copyWith(
                     color: context.colors.inkTertiary,
                   ),
@@ -995,19 +1052,16 @@ class _DisclosureState extends State<_Disclosure> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.paragraph),
-      decoration: BoxDecoration(
-        border: Border.all(color: context.colors.line),
-        borderRadius: AppRadius.borderM,
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.paragraph),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          const Hairline(),
           InkWell(
             onTap: () => setState(() => _open = !_open),
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
               child: Row(
                 children: <Widget>[
                   Expanded(
@@ -1031,16 +1085,12 @@ class _DisclosureState extends State<_Disclosure> {
             alignment: Alignment.topCenter,
             child: _open
                 ? Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md,
-                      0,
-                      AppSpacing.md,
-                      AppSpacing.md,
-                    ),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
                     child: widget.child,
                   )
                 : const SizedBox(width: double.infinity),
           ),
+          const Hairline(),
         ],
       ),
     );
@@ -1063,14 +1113,16 @@ class _TabSectionState extends State<_TabSection> {
   @override
   Widget build(BuildContext context) {
     if (widget.tabs.isEmpty) {
-      return const _DegradedBlock(label: '分页内容', detail: '没有分页');
+      return const _DegradedBlock(label: '这部分内容暂时无法显示');
     }
     final safeIndex = _index.clamp(0, widget.tabs.length - 1);
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.paragraph),
       decoration: BoxDecoration(
-        border: Border.all(color: context.colors.line),
-        borderRadius: AppRadius.borderM,
+        border: Border(
+          top: BorderSide(color: context.colors.line),
+          bottom: BorderSide(color: context.colors.line),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1120,64 +1172,51 @@ class _TabSectionState extends State<_TabSection> {
   }
 }
 
-/// 显式降级块：说明「这里有什么没显示」，而不是静默丢弃。
+/// 显式降级：用一行自然提示说明这里的内容暂时看不到，不展示技术细节。
 class _DegradedBlock extends StatelessWidget {
-  const _DegradedBlock({required this.label, this.detail, this.text});
+  const _DegradedBlock({required this.label, this.text});
 
   final String label;
-  final String? detail;
   final String? text;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.paragraph),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: context.colors.surfaceAlt,
-        border: Border.all(color: context.colors.line),
-        borderRadius: AppRadius.borderM,
-      ),
-      child: Column(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.paragraph),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(Icons.info_outline, size: 16, color: context.colors.warning),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                label,
-                style: context.text.caption.copyWith(
-                  color: context.colors.warning,
-                ),
-              ),
-            ],
-          ),
-          if (detail != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              detail!,
-              style: context.text.micro.copyWith(
-                color: context.colors.inkTertiary,
-              ),
-            ),
-          ],
-          if (text != null && text!.trim().isNotEmpty) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              text!,
-              style: context.text.bodySmall.copyWith(
-                color: context.colors.inkSecondary,
-              ),
-              maxLines: 6,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            '可在原文中查看完整内容',
-            style: context.text.micro.copyWith(
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(
+              Icons.info_outline,
+              size: 15,
               color: context.colors.inkTertiary,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  label,
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkSecondary,
+                  ),
+                ),
+                if (text != null && text!.trim().isNotEmpty) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    text!,
+                    style: context.text.caption.copyWith(
+                      color: context.colors.inkTertiary,
+                    ),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ],
             ),
           ),
         ],

@@ -15,7 +15,6 @@ import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/foundation.dart';
 import '../../navigation/routes.dart';
-import '../bookmarks/library_controller.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -33,20 +32,10 @@ class SettingsPage extends ConsumerWidget {
             title: '同步',
             children: <Widget>[
               _SettingRow(
-                label: '本地词条',
-                value: status == null ? '—' : '${status.articles}',
-              ),
-              _SettingRow(
                 label: '上次同步',
                 value: status?.lastSyncedAt == null
                     ? '尚未同步'
                     : _formatTime(status!.lastSyncedAt!),
-              ),
-              _SettingRow(
-                label: '今日访问额度',
-                value: status == null
-                    ? '—'
-                    : '${status.budgetUsed}/${status.budgetLimit}',
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -86,20 +75,6 @@ class SettingsPage extends ConsumerWidget {
                             }
                           },
                     child: Text(status?.busy ?? false ? '同步中…' : '立即同步'),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  0,
-                  AppSpacing.page,
-                  AppSpacing.lg,
-                ),
-                child: Text(
-                  '为避免给站点带来压力，客户端每天最多发起 ${status?.budgetLimit ?? 120} 次请求。',
-                  style: context.text.caption.copyWith(
-                    color: context.colors.inkTertiary,
                   ),
                 ),
               ),
@@ -154,7 +129,7 @@ class SettingsPage extends ConsumerWidget {
                   AppSpacing.lg,
                 ),
                 child: Text(
-                  '订阅只用于动态页筛选，不发送推送。',
+                  '订阅标签只用于筛选动态，不会发送通知。',
                   style: context.text.caption.copyWith(
                     color: context.colors.inkTertiary,
                   ),
@@ -171,7 +146,7 @@ class SettingsPage extends ConsumerWidget {
                 onTap: () => context.push(AppRoutes.settingsStorage),
               ),
               _SettingRow(
-                label: '同步诊断',
+                label: '诊断信息',
                 value: '',
                 onTap: () => context.push(AppRoutes.settingsDiagnostics),
               ),
@@ -190,28 +165,12 @@ class SettingsPage extends ConsumerWidget {
                   AppSpacing.page,
                   AppSpacing.sm,
                   AppSpacing.page,
-                  AppSpacing.md,
-                ),
-                child: Text(
-                  '默认无需账号即可阅读；无遥测、无第三方统计 SDK。'
-                  '本版本不收集账号凭据，也不会上传阅读记录。',
-                  style: context.text.caption.copyWith(
-                    color: context.colors.inkSecondary,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  0,
-                  AppSpacing.page,
                   AppSpacing.lg,
                 ),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton(
-                    onPressed: () => _clearLocalData(context, ref),
-                    child: const Text('清除正文缓存与阅读历史'),
+                child: Text(
+                  AppInfo.privacyNote,
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkSecondary,
                   ),
                 ),
               ),
@@ -370,9 +329,19 @@ class SettingsPage extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.md),
                     TextField(
                       controller: controller,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: '添加标签',
                         hintText: '例如：部分发现',
+                        suffixIcon: IconButton(
+                          tooltip: '添加',
+                          icon: const Icon(Icons.add, size: 20),
+                          onPressed: () {
+                            final tag = controller.text.trim();
+                            if (tag.isEmpty || tags.contains(tag)) return;
+                            setState(() => tags.add(tag));
+                            controller.clear();
+                          },
+                        ),
                       ),
                       onSubmitted: (String value) {
                         final tag = value.trim();
@@ -407,37 +376,6 @@ class SettingsPage extends ConsumerWidget {
     controller.dispose();
     if (result == null) return;
     await ref.read(settingsProvider.notifier).setSubscribedTags(result);
-  }
-
-  Future<void> _clearLocalData(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('清除本地数据'),
-        content: const Text('将删除已缓存的正文与阅读历史，收藏不受影响。'),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('清除'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    final repository = await ref.read(repositoryProvider.future);
-    repository.evictCache(maxDocuments: 0);
-    repository.vacuum();
-    repository.clearHistory();
-    ref.invalidate(historyProvider);
-    ref.invalidate(cachedArticlesProvider);
-    await ref.read(syncStatusProvider.notifier).refreshCounters();
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('已清除正文缓存与阅读历史。')));
   }
 
   Future<T?> _showChoices<T>(
@@ -497,7 +435,8 @@ class _Section extends StatelessWidget {
           child: Text(
             title,
             style: context.text.caption.copyWith(
-              color: context.colors.inkTertiary,
+              color: context.colors.inkSecondary,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),

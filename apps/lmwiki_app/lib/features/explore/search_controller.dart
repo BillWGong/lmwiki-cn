@@ -76,6 +76,10 @@ class SearchController extends AsyncNotifier<SearchState> {
     final current = state.value ?? const SearchState();
     final empty = text.trim().isEmpty;
     if (empty) {
+      if (current.tags.isNotEmpty) {
+        _run(text);
+        return;
+      }
       _generation += 1;
       state = AsyncData<SearchState>(
         current.copyWith(
@@ -106,22 +110,47 @@ class SearchController extends AsyncNotifier<SearchState> {
       tags.add(tag);
     }
     state = AsyncData<SearchState>(current.copyWith(tags: tags));
-    if (current.query.trim().isNotEmpty) {
-      _run(current.query);
-    }
+    _run(current.query);
   }
 
-  void clear() {
+  void clearTags() {
+    final current = state.value ?? const SearchState();
+    if (current.tags.isEmpty) return;
+    state = AsyncData<SearchState>(current.copyWith(tags: const <String>[]));
+    _run(current.query);
+  }
+
+  /// 一次写入多个筛选标签（筛选面板「完成」）。
+  void setTags(List<String> tags) {
+    final current = state.value ?? const SearchState();
+    state = AsyncData<SearchState>(
+      current.copyWith(tags: List<String>.unmodifiable(tags)),
+    );
+    _run(current.query);
+  }
+
+  /// 清空输入但保留已选筛选，避免用户丢失筛选条件。
+  void clearQuery() {
     _debounce?.cancel();
-    _generation += 1;
-    state = const AsyncData<SearchState>(SearchState());
+    final current = state.value ?? const SearchState();
+    if (current.tags.isEmpty) {
+      _generation += 1;
+      state = const AsyncData<SearchState>(SearchState());
+      return;
+    }
+    _run('');
   }
 
   Future<void> _run(String text) async {
     final current = state.value ?? const SearchState();
-    if (text.trim().isEmpty) {
+    if (text.trim().isEmpty && current.tags.isEmpty) {
       state = AsyncData<SearchState>(
-        current.copyWith(query: text, loading: false),
+        current.copyWith(
+          query: text,
+          loading: false,
+          clearResults: true,
+          clearError: true,
+        ),
       );
       return;
     }

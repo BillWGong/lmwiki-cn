@@ -74,7 +74,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
       appBar: AppBar(
         title: const Text('动态'),
         actions: <Widget>[
-          if (subscriptions.isNotEmpty)
+          if (subscriptions.isNotEmpty && _tab == 0)
             IconButton(
               tooltip: _onlySubscribed ? '显示全部' : '仅看订阅标签',
               icon: Icon(
@@ -89,23 +89,21 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
         children: <Widget>[
           Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
+              horizontal: AppSpacing.page,
               vertical: AppSpacing.xs,
             ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SegmentedButton<int>(
-                segments: const <ButtonSegment<int>>[
-                  ButtonSegment<int>(value: 0, label: Text('最近创建')),
-                  ButtonSegment<int>(value: 1, label: Text('最近编辑')),
-                  ButtonSegment<int>(value: 2, label: Text('最新发现')),
-                  ButtonSegment<int>(value: 3, label: Text('论坛动态')),
-                ],
-                selected: <int>{_tab},
-                showSelectedIcon: false,
-                onSelectionChanged: (Set<int> value) =>
-                    setState(() => _tab = value.first),
-              ),
+            child: SegmentedButton<int>(
+              segments: const <ButtonSegment<int>>[
+                ButtonSegment<int>(value: 0, label: Text('最近创建')),
+                ButtonSegment<int>(value: 1, label: Text('最近编辑')),
+                ButtonSegment<int>(value: 2, label: Text('最新发现')),
+                ButtonSegment<int>(value: 3, label: Text('论坛动态')),
+              ],
+              selected: <int>{_tab},
+              showSelectedIcon: false,
+              expandedInsets: EdgeInsets.zero,
+              onSelectionChanged: (Set<int> value) =>
+                  setState(() => _tab = value.first),
             ),
           ),
           if (_tab != 3)
@@ -119,7 +117,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  '状态变化历史不可用：站点没有提供可重建的变更记录。',
+                  '本站暂不提供状态变化记录。',
                   style: context.text.micro.copyWith(
                     color: context.colors.inkTertiary,
                   ),
@@ -199,12 +197,12 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
       itemCount: snapshot.found.length,
       itemBuilder: (BuildContext context, int index) {
         final item = snapshot.found[index];
+        final phrase = item.phrase.isEmpty ? '发现' : item.phrase;
         return _ActivityRow(
           title: item.title,
           meta: <String>[
             if (item.dateLabel != null) item.dateLabel!,
-            if (item.actors.isNotEmpty) '由 ${item.actors.join('、')}',
-            if (item.phrase.isNotEmpty) item.phrase,
+            if (item.actors.isNotEmpty) '由 ${item.actors.join('、')} $phrase',
           ].join(' · '),
           onTap: () => context.push(AppRoutes.article(item.slug)),
         );
@@ -225,23 +223,26 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   }
 }
 
-class _HomeTab extends StatelessWidget {
+class _HomeTab extends ConsumerWidget {
   const _HomeTab({required this.feed, required this.builder});
 
   final AsyncValue<HomeSnapshot?> feed;
   final Widget Function(HomeSnapshot snapshot) builder;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return feed.when(
       loading: () => const SkeletonRows(rows: 3),
-      error: (Object error, StackTrace stackTrace) => ErrorInline(error: error),
+      error: (Object error, StackTrace stackTrace) => ErrorInline(
+        error: error,
+        onRetry: () => ref.invalidate(homeFeedProvider),
+      ),
       data: (HomeSnapshot? snapshot) {
         if (snapshot == null) {
           return const EmptyState(
             icon: Icons.cloud_off,
             title: '暂时没有动态',
-            hint: '联网后下拉刷新，或先在首页完成一次同步。',
+            hint: '联网后下拉刷新即可。',
           );
         }
         return builder(snapshot);
@@ -259,13 +260,16 @@ class _ForumTab extends ConsumerWidget {
     final feed = ref.watch(forumFeedProvider);
     return feed.when(
       loading: () => const SkeletonRows(rows: 3),
-      error: (Object error, StackTrace stackTrace) => ErrorInline(error: error),
+      error: (Object error, StackTrace stackTrace) => ErrorInline(
+        error: error,
+        onRetry: () => ref.invalidate(forumFeedProvider),
+      ),
       data: (ForumFeedSnapshot? snapshot) {
         if (snapshot == null) {
           return const EmptyState(
             icon: Icons.forum_outlined,
             title: '论坛动态暂不可用',
-            hint: '论坛只在联网时读取，不做离线缓存。',
+            hint: '论坛内容需要联网查看。',
           );
         }
         return ListView.builder(

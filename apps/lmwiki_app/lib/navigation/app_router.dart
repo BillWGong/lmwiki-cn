@@ -88,7 +88,11 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
               GoRoute(
                 path: AppRoutes.bookmarks,
                 builder: (BuildContext context, GoRouterState state) =>
-                    const BookmarksPage(),
+                    BookmarksPage(
+                      initialTab: BookmarksPage.tabForName(
+                        state.uri.queryParameters['tab'],
+                      ),
+                    ),
               ),
             ],
           ),

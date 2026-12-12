@@ -23,7 +23,11 @@ import '../support/ui.dart';
 AppEnvironment _seededEnvironment({bool withDocument = true}) {
   return createTestEnvironment(
     index: <ArticleIndexEntry>[
-      sampleEntry(slug: '/kang', title: 'KANG虚拟机', tags: <String>['原创', '应用']),
+      sampleEntry(
+        slug: '/kang',
+        title: 'KANG虚拟机',
+        tags: <String>['原创', '应用', '丢失'],
+      ),
       sampleEntry(slug: '/duowei', title: '多维爱眼体操', tags: <String>['原创', '图像']),
       sampleEntry(
         slug: '/adult-entry',
@@ -85,9 +89,49 @@ void main() {
     // 标题、正文段落、未支持块降级、来源与授权都应出现。
     expect(find.text('多维爱眼体操'), findsWidgets);
     expect(find.textContaining('这是一段真实的正文'), findsOneWidget);
-    expect(find.text('暂未支持的内容'), findsOneWidget);
+    expect(find.text('这部分内容暂时无法显示'), findsOneWidget);
     expect(find.text('来源与授权'), findsOneWidget);
     expect(find.text('查看原文'), findsOneWidget);
+  });
+
+  testWidgets('不输入关键词也能按标签浏览，取消标签后回到起点', (WidgetTester tester) async {
+    final environment = _seededEnvironment();
+    await _pumpApp(tester, environment);
+
+    await tapNav(tester, '探索');
+    await tester.tap(find.text('丢失').first);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+
+    expect(find.text('清除筛选'), findsOneWidget);
+    expect(find.textContaining('KANG虚拟机'), findsWidgets);
+    expect(find.textContaining('多维爱眼体操'), findsNothing);
+
+    await tester.tap(find.text('清除筛选'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(find.text('搜索词条'), findsOneWidget);
+  });
+
+  testWidgets('筛选面板可多选并一次应用', (WidgetTester tester) async {
+    final environment = _seededEnvironment();
+    await _pumpApp(tester, environment);
+
+    await tapNav(tester, '探索');
+    await tester.tap(find.text('更多筛选'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('丢失').last);
+    await tester.pump();
+    await tester.tap(find.text('部分发现').last);
+    await tester.pump();
+    await tester.tap(find.text('完成'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('清除筛选'), findsOneWidget);
+    expect(find.textContaining('KANG虚拟机'), findsWidgets);
   });
 
   testWidgets('空查询与无结果都有明确文案', (WidgetTester tester) async {
@@ -95,7 +139,7 @@ void main() {
     await _pumpApp(tester, environment);
 
     await tapNav(tester, '探索');
-    expect(find.text('搜索全部词条'), findsOneWidget);
+    expect(find.text('搜索词条'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '不存在的词条名');
     await tester.pump(const Duration(milliseconds: 350));

@@ -36,6 +36,12 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    // 系统字号放大时同步增高，避免图标 + 标签被裁切。
+    final labelHeight = MediaQuery.textScalerOf(context).scale(18);
+    final requiredHeight = 22 + AppSpacing.xxs + labelHeight + AppSpacing.xs;
+    final navHeight = requiredHeight > AppSpacing.bottomNav
+        ? requiredHeight
+        : AppSpacing.bottomNav;
     return Container(
       decoration: BoxDecoration(
         color: context.colors.surface,
@@ -43,7 +49,7 @@ class AppBottomNav extends StatelessWidget {
       ),
       padding: EdgeInsets.only(bottom: bottomInset),
       child: SizedBox(
-        height: AppSpacing.bottomNav,
+        height: navHeight,
         child: Row(
           children: <Widget>[
             for (var index = 0; index < destinations.length; index++)

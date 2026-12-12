@@ -27,7 +27,7 @@ class StatusBadge extends StatelessWidget {
           const SizedBox(width: AppSpacing.xs),
           Text(
             visual.label,
-            style: context.text.caption.copyWith(color: visual.color),
+            style: context.text.micro.copyWith(color: visual.color),
           ),
         ],
       ),

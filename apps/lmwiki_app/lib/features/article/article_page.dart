@@ -53,12 +53,6 @@ class ArticlePage extends ConsumerWidget {
           },
         ),
         actions: <Widget>[
-          if (article.value is FullArticleView)
-            IconButton(
-              tooltip: '分享',
-              icon: const Icon(Icons.ios_share),
-              onPressed: () => _shareArticle(article.value!),
-            ),
           if (article.value is FullArticleView ||
               article.value is RestrictedArticleView)
             IconButton(
@@ -81,6 +75,12 @@ class ArticlePage extends ConsumerWidget {
                 }
               },
             ),
+          if (article.value is FullArticleView)
+            IconButton(
+              tooltip: '分享',
+              icon: const Icon(Icons.share_outlined),
+              onPressed: () => _shareArticle(article.value!),
+            ),
           const SizedBox(width: AppSpacing.xs),
         ],
       ),
@@ -97,7 +97,11 @@ class ArticlePage extends ConsumerWidget {
             slug: normalized,
           ),
           RestrictedArticleView() => _RestrictedView(view: view),
-          MissingArticleView() => _MissingView(view: view, slug: normalized),
+          MissingArticleView() => _MissingView(
+            view: view,
+            slug: normalized,
+            onRetry: () => ref.read(articleProvider(slug).notifier).retry(),
+          ),
         },
       ),
     );
@@ -188,7 +192,12 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
                   children: <Widget>[
                     if (view.cached)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.page,
+                          0,
+                          AppSpacing.page,
+                          AppSpacing.md,
+                        ),
                         child: Text(
                           _cacheNotice(view),
                           style: context.text.caption.copyWith(
@@ -255,12 +264,12 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
       slug.startsWith('/') ? slug.substring(1) : slug;
 
   static String _cacheNotice(FullArticleView view) {
-    final base = '显示本地缓存 · 更新于 ${_formatDate(view.fetchedAt)}';
+    final base = '本地缓存 · 更新于 ${_formatDate(view.fetchedAt)}';
     if (view.errorCode == 'network_unavailable') {
       return '$base · 当前离线';
     }
     if (view.stale) {
-      return '$base · 在线更新失败，可能不是最新';
+      return '$base · 可能不是最新';
     }
     return base;
   }
@@ -306,7 +315,7 @@ class _SourceFooter extends StatelessWidget {
           style: context.text.caption.copyWith(color: colors.inkTertiary),
         ),
         const SizedBox(height: AppSpacing.sm),
-        if (_creditLine('创建', view.metadata.createdBy, view.metadata.createdAt)
+        if (_creditLine('创建者', view.metadata.createdBy, view.metadata.createdAt)
             case final String created)
           Text(
             created,
@@ -400,7 +409,7 @@ class _RestrictedView extends StatelessWidget {
               Text('本词条含内容警告，应用内不提供正文。', style: context.text.bodySmall),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                '当前版本没有解锁入口；如需了解内容，请前往原文站点阅读。',
+                '如需了解内容，请前往原文站点阅读。',
                 style: context.text.caption.copyWith(
                   color: colors.inkSecondary,
                 ),
@@ -427,25 +436,33 @@ class _RestrictedView extends StatelessWidget {
 }
 
 class _MissingView extends StatelessWidget {
-  const _MissingView({required this.view, required this.slug});
+  const _MissingView({
+    required this.view,
+    required this.slug,
+    required this.onRetry,
+  });
 
   final MissingArticleView view;
   final String slug;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final degraded = view.degraded;
+    void openSource() => openExternalLink(
+      context,
+      Uri.parse('https://lostmedia.wikidot.com$slug'),
+    );
     return EmptyState(
       icon: degraded ? Icons.cloud_off : Icons.article_outlined,
-      title: degraded ? '暂时无法取得这个词条' : '本地索引里没有这个词条',
+      title: degraded ? '暂时无法取得这个词条' : '还没有这个词条',
       hint: degraded
           ? (_degradedHint(view.errorCode) ?? '暂时无法取得这个词条，请稍后再试。')
-          : '可以先在探索页搜索标题，或检查同步状态。',
-      actionLabel: '打开原文',
-      onAction: () => openExternalLink(
-        context,
-        Uri.parse('https://lostmedia.wikidot.com$slug'),
-      ),
+          : '可以在探索页搜索标题，或下拉刷新首页后再试。',
+      actionLabel: degraded ? '重试' : '打开原文',
+      onAction: degraded ? onRetry : openSource,
+      secondaryActionLabel: degraded ? '打开原文' : null,
+      onSecondaryAction: degraded ? openSource : null,
     );
   }
 
@@ -454,8 +471,8 @@ class _MissingView extends StatelessWidget {
     'network_unavailable' => '当前处于离线状态，这个词条还没有可用的缓存正文。',
     'timeout' => '连接超时，可能是网络较慢，稍后再试一次。',
     'connection_failed' => '无法连接到站点，请检查网络或稍后再试。',
-    'budget_exhausted' => '今天的访问次数已经用完，明天会自动恢复。',
-    'parse_failure' => '正文结构发生变化，暂时无法展示。',
+    'budget_exhausted' => '今天暂时无法加载更多内容，明天再试。',
+    'parse_failure' => '这篇词条暂时无法显示，请前往原文阅读。',
     final String value when value.startsWith('http_5') => '站点暂时不可用，请稍后再试。',
     _ => null,
   };
@@ -607,8 +624,17 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
               padding: const EdgeInsets.only(bottom: AppSpacing.sm),
               child: TextButton.icon(
                 onPressed: _openToc,
-                icon: const Icon(Icons.toc_outlined, size: 18),
-                label: const Text('目录'),
+                style: TextButton.styleFrom(
+                  foregroundColor: context.colors.inkSecondary,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                    vertical: AppSpacing.sm,
+                  ),
+                  minimumSize: const Size(0, AppSpacing.touchTarget),
+                  visualDensity: VisualDensity.compact,
+                ),
+                icon: const Icon(Icons.toc_outlined, size: 16),
+                label: Text('目录', style: context.text.caption),
               ),
             ),
           ),

@@ -22,7 +22,7 @@ class DiagnosticsPage extends ConsumerWidget {
     final stats = repository?.stats() ?? const <String, Object?>{};
 
     return Scaffold(
-      appBar: AppBar(title: const Text('同步诊断')),
+      appBar: AppBar(title: const Text('诊断信息')),
       body: ListView(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.page,

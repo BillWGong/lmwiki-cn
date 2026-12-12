@@ -335,8 +335,8 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 
 | 项 | 结果 |
 | --- | --- |
-| `lmwiki_core` | 120 通过 + 1 skipped（真实上游测试默认跳过） |
-| `lmwiki_app` | 74 通过（含渲染器、脚注双向、阅读位置、缓存淘汰、分享、网络分类） |
+| `lmwiki_core` | 122 通过 + 1 skipped（真实上游测试默认跳过） |
+| `lmwiki_app` | 76 通过 + 12 截图用例默认跳过（含渲染器、脚注双向、阅读位置、缓存淘汰、分享、网络分类） |
 | `dart analyze` / `flutter analyze` | 0 issue |
 | Android 构建 | 最终 APK 构建见 10.4；新增 `share_plus` 原生依赖后必须重建 |
 
@@ -382,6 +382,8 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 - 阅读设置中的「默认展开折叠块」「图片加载策略」未实现：折叠块固定收起；
   客户端不下载任何媒体，图片策略没有可接线对象（避免放置无效开关）。
 - 关于页未提供反馈入口与第三方组件清单（缺少公开仓库地址与应用协议文本）。
+- UI/UX 审查与修复见 `docs/UX_AUDIT.md`；审查截图在 `docs/screenshots/ux/`，
+  由 Flutter 测试渲染器生成，不是 Android 真机截图。
 - Android 端尚未配置外部 `intent-filter`：站内链接暂时不会直接唤起应用。
   `sanitizeDeepLink` 的白名单校验已有单元测试，但「从浏览器唤起 App」未验证，
   真机清单 F-04 只能记为未验证。

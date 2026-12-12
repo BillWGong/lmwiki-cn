@@ -197,7 +197,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('来源与授权'), 400);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('创建 BillWGong'), findsOneWidget);
+    expect(find.textContaining('创建者 BillWGong'), findsOneWidget);
     expect(find.textContaining('最后编辑 BillWGong'), findsOneWidget);
     expect(find.text('查看原文'), findsOneWidget);
   });
