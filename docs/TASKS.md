@@ -1,7 +1,7 @@
 # 任务拆分
 
 > 状态说明：`pending` 未开始 / `in_progress` 进行中 / `code_done` 代码与自动化测试完成、**待真机验收** / `done` 已完成（含真机验收）/ `blocked` 阻塞（缺条件）/ `deferred` 暂缓（当前不做，非永久放弃）。
-> **Phase 0–3 已完成；Phase 4.5 研究已完成（实现待授权）；Phase 4 为当前优先；Phase 5 及以后为 `pending`。**
+> **Phase 0–4 已完成（Phase 4 阶段验收通过）；Phase 4.5 研究已完成；Phase 5 进行中：只读能力可实施，写入与账号能力待授权。**
 > 关联：`docs/ARCHITECTURE.md`、`docs/SYNC_SPEC.md`、`docs/SEARCH_SPEC.md`、`docs/RENDERER_SPEC.md`、`docs/COMMUNITY_RESEARCH.md`
 
 ## 1. 阶段总览
@@ -74,23 +74,25 @@ Phase 4.5 的研究结论已产出，但其 9 项任务中 4 项需要账号或�
 
 | ID | 任务 | 优先级 | 依赖 | 影响模块 | 范围 | 验收标准 | 测试要求 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P4-01 | 首页（统计、最新发现、最近更新、最近创建、随机、精品/公告）；含首页模块轻量解析器（仅文本/链接） | P0 | P2-07, P3-04 | presentation/home, parser | 按 `PRODUCT_SPEC.md` 第 3 节 | HO-1..HO-5 | widget + 集成测试 | code_done |
-| P4-02 | 探索与搜索结果页（搜索、筛选、范围提示） | P0 | P2-10, P3-04 | presentation/search | 按第 4 节 | EX-1..EX-5 | 查询用例 + UI 测试 | code_done |
-| P4-03 | 词条详情与渲染器（全部块类型、降级、TOC） | P0 | P2-04, P3-04 | presentation/article | 按 `RENDERER_SPEC.md` | RE-1..RE-8 | 黄金样本渲染测试 | code_done |
-| P4-04 | 脚注、来源与授权块、原文入口 | P0 | P4-03 | presentation/article | 第 5.1 节 | 双向跳转、署名完整 | 单/多引用与回跳测试 | code_done |
-| P4-05 | 收藏、历史、已缓存 | P0 | P2-11, P3-03 | presentation/library | 第 7 节 | BM-1..BM-4 | 生命周期测试 | code_done |
-| P4-06 | 动态（创建/编辑/发现/论坛） | P0 | P2-08, P3-04 | presentation/dynamics | 第 6 节 | DY-1..DY-5 | — | code_done |
-| P4-07 | 我的与设置（外观、阅读、缓存、同步、隐私、授权、关于） | P0 | P3-05 | presentation/settings | 第 8 节 | ME-1..ME-5 | — | code_done |
-| P4-08 | 内容门禁 UI（拦截页、解锁流程、列表遮蔽） | P0 | P2-09, P3-04 | presentation | `CONTENT_POLICY.md` 第 3 节 | CP-1..CP-6 | 请求计数断言 | code_done |
-| P4-09 | 已缓存正文全文搜索（含范围提示） | P1 | P4-02 | search, presentation | 仅已缓存词条 | SE-9 通过；UI 明确范围 | — | code_done |
-| P4-10 | 阅读偏好（衬线/黑体、字号、行距、段距） | P1 | P4-03 | presentation | 仅正文 | 200% 字号不截断 | golden 测试 | code_done |
-| P4-11 | 分享（标题 + 链接，不含正文） | P1 | P4-03 | presentation | 系统分享 | 分享内容不含正文 | — | code_done |
-| P4-12 | 同步诊断页（最近结果、失败项、缓存体积） | P2 | P4-07 | presentation | 只读 | 数字真实，非占位 | — | code_done |
-| P4-13 | 标签订阅（仅影响动态筛选，不推送） | P2 | P4-06 | presentation | 本地 | 订阅后动态可选「仅看订阅标签」 | — | code_done |
+| P4-01 | 首页（统计、最新发现、最近更新、最近创建、随机、精品/公告）；含首页模块轻量解析器（仅文本/链接） | P0 | P2-07, P3-04 | presentation/home, parser | 按 `PRODUCT_SPEC.md` 第 3 节 | HO-1..HO-5 | widget + 集成测试 | done |
+| P4-02 | 探索与搜索结果页（搜索、筛选、范围提示） | P0 | P2-10, P3-04 | presentation/search | 按第 4 节 | EX-1..EX-5 | 查询用例 + UI 测试 | done |
+| P4-03 | 词条详情与渲染器（全部块类型、降级、TOC） | P0 | P2-04, P3-04 | presentation/article | 按 `RENDERER_SPEC.md` | RE-1..RE-8 | 黄金样本渲染测试 | done |
+| P4-04 | 脚注、来源与授权块、原文入口 | P0 | P4-03 | presentation/article | 第 5.1 节 | 双向跳转、署名完整 | 单/多引用与回跳测试 | done |
+| P4-05 | 收藏、历史、已缓存 | P0 | P2-11, P3-03 | presentation/library | 第 7 节 | BM-1..BM-4 | 生命周期测试 | done |
+| P4-06 | 动态（创建/编辑/发现/论坛） | P0 | P2-08, P3-04 | presentation/dynamics | 第 6 节 | DY-1..DY-5 | — | done |
+| P4-07 | 我的与设置（外观、阅读、缓存、同步、隐私、授权、关于） | P0 | P3-05 | presentation/settings | 第 8 节 | ME-1..ME-5 | — | done |
+| P4-08 | 内容门禁 UI（拦截页、解锁流程、列表遮蔽） | P0 | P2-09, P3-04 | presentation | `CONTENT_POLICY.md` 第 3 节 | CP-1..CP-6 | 请求计数断言 | done |
+| P4-09 | 已缓存正文全文搜索（含范围提示） | P1 | P4-02 | search, presentation | 仅已缓存词条 | SE-9 通过；UI 明确范围 | — | done |
+| P4-10 | 阅读偏好（衬线/黑体、字号、行距、段距） | P1 | P4-03 | presentation | 仅正文 | 200% 字号不截断 | golden 测试 | done |
+| P4-11 | 分享（标题 + 链接，不含正文） | P1 | P4-03 | presentation | 系统分享 | 分享内容不含正文 | — | done |
+| P4-12 | 同步诊断页（最近结果、失败项、缓存体积） | P2 | P4-07 | presentation | 只读 | 数字真实，非占位 | — | done |
+| P4-13 | 标签订阅（仅影响动态筛选，不推送） | P2 | P4-06 | presentation | 本地 | 订阅后动态可选「仅看订阅标签」 | — | done |
 
 ### 4.1 Phase 4 完成记录（2026-12-12）
 
-代码与自动化测试全部完成；按「真机未验证不得标 done」的规则统一记为 `code_done`。
+代码与自动化测试全部完成，项目负责人完成四轮人工复验并确认无剩余阻塞性问题；
+**Phase 4 于 2026-12-12 阶段验收通过**（结论见 `docs/UAT_PHASE4.md` 第 13 节），任务统一记为 `done`。
+未在真机验证的细项（WebView 播放边界、附件 CDN 网络差异）保留「未验证」标注，不因阶段结论改记为通过。
 
 | 任务 | 交付 | 自动化证据 |
 | --- | --- | --- |
@@ -181,6 +183,23 @@ Phase 4.5 的研究结论已产出，但其 9 项任务中 4 项需要账号或�
 | P6-07 | 凭据与写入安全审查（密钥落点、日志、备份、重试策略） | P0 | P5-06、P5-10 | 全站 | 凭据与写路径 | `AUTH_SPEC` AU-1..AU-10、`CONTENT_POLICY` CP-8..CP-10 全过 | 代码检索 + 请求计数断言 | pending |
 | P6-08 | 社区功能合规审查（用户资料、讨论内容、论坛只读口径） | P0 | P5-03、P5-02 | 全站 | 社区只读面 | 无用户资料落库、无论坛写入、文案如实 | 清单核对 | pending |
 | P6-09 | 授权前的能力开关验证（未授权时功能完全不可见） | P0 | P5-05 | 全站 | 社区能力 | 关闭开关后与匿名阅读路径一致 | 开关矩阵测试 | pending |
+
+### 7.1 Phase 6 backlog（Phase 4 非阻塞遗留）
+
+> 来源：`docs/CHECKLIST.md` 10.4 与 `docs/UAT_PHASE4.md`。这些项不影响 Phase 4 阶段结论，
+> 也不阻塞 Phase 5；在 Phase 6 统一评估，不提前扩大范围。
+
+| ID | 项 | 现状 | 处理阶段 |
+| --- | --- | --- | --- |
+| B-01 | Android 外部 `intent-filter` 深链唤起 | 未配置；`sanitizeDeepLink` 已有单元测试 | Phase 6 |
+| B-02 | 分享面板真机目标应用核验 | 分享文本已断言，未在真机逐目标验证 | Phase 6 |
+| B-03 | 关于页反馈入口与第三方组件许可清单 | 缺少公开仓库地址与协议文本 | Phase 6（P6-05） |
+| B-04 | 图片离线保存 | 受附件授权阻塞（ADR 0017），只做在线展示 | Phase 6 评估 |
+| B-05 | 阅读位置跨进程恢复 | 只在应用会话内保存，避免跨会话误读进度 | Phase 6 评估 |
+| B-06 | 首页缓存跨重启持久化 | 当前为应用内缓存 | Phase 6 评估 |
+| B-07 | 折叠块默认展开、图片加载策略开关 | 规格未要求，未放置无效开关 | Phase 6 评估 |
+| B-08 | WebView 播放的真机边界（全屏旋转、后台暂停、TalkBack） | 未验证 | Phase 6（P6-02/P6-03） |
+| B-09 | 附件 CDN 在开发网络的连接重置 | 开发机网络限制，非代码结论 | Phase 6（真机网络） |
 
 ## 8. 依赖关系
 

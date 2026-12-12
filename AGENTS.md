@@ -31,10 +31,13 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 - **Phase 1 已完成**：产品规格、架构、设计、数据模型、同步/搜索/渲染规格、任务拆分。
 - **Phase 2 已完成**：Dart 数据引擎（`packages/lmwiki_core`），验收见 `docs/CHECKLIST.md` 第 5 节。
 - **Phase 3 已完成**：Flutter 客户端基础框架（`apps/lmwiki_app`），Android 真机通过 P3-01…P3-06 验收。
-- **Phase 4 进行中（当前优先）**：核心页面与阅读增强（P4-01…P4-13）保持 `pending`，不得因社区能力中断。
+- **Phase 4 已完成**：核心页面与阅读增强（P4-01…P4-13）经四轮人工复验，
+  2026-12-12 阶段验收通过，稳定基线 `b7ddcb9`；未验证细项与非阻塞遗留见 Phase 6 backlog。
 - **Phase 4.5 研究已完成**：社区能力研究，产物见 `docs/COMMUNITY_RESEARCH.md` 与四份社区规格；账号与写入实验待授权。
-- **Phase 5 未开始**：社区能力（P5-01…P5-15）。不依赖认证的 P5-01..03 为 `pending`；
-  依赖凭据/授权的任务 `blocked`；原生论坛写入 P5-13 为 `deferred`（暂缓，非永久放弃）。
+- **Phase 5 进行中（当前优先）**：只读社区能力 P5-01/P5-02/P5-03/P5-04 与 B 层网页入口 P5-15 可实施；
+  依赖凭据/授权的 P5-05..P5-12、P5-14 为 `blocked`；P5-09 依赖 P5-08，同为 `blocked`；
+  原生论坛写入 P5-13 为 `deferred`（暂缓，非永久放弃）。
+- **Phase 6 未开始**：测试与发布审查；Phase 4 非阻塞遗留进入 `docs/TASKS.md` 第 7.1 节 backlog。
 
 未在 Android 真机验证的能力必须标注「未验证」；iOS 按 ADR 0010 延期，不作为 V1.0 条件。
 **尚未实现的任何任务都不得在 `docs/TASKS.md` 中勾选。**
