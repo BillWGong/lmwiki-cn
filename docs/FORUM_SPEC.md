@@ -185,7 +185,7 @@ F5 决定原生写入是否解冻，F6 决定 B 层入口的实现细节。
 
 ## 11. 实现记录与实测修订（2026-12-12，Phase 5）
 
-> 夹具：`research/fixtures/community/`（6 个公开页面，匿名只读抓取）。
+> 夹具：`research/fixtures/community/`（7 个公开页面，匿名只读抓取；含 21 帖长主题）。
 > 实现：`core/community` + `CommunityHtmlParser` + 原生论坛三页。
 
 | 项 | 实测结果 | 对规格的影响 |

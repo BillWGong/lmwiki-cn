@@ -557,7 +557,7 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 | `lmwiki_core` | 165 通过 + 2 skipped（两项真实上游测试默认跳过） |
 | `lmwiki_app` | 115 通过 + 17 skipped（15 截图 + 2 真实网络用例） |
 | `dart analyze` / `flutter analyze` | 0 issue |
-| 新增夹具 | `research/fixtures/community/` 6 个真实公开页面（匿名只读，6 次请求） |
+| 新增夹具 | `research/fixtures/community/` 7 个真实公开页面（匿名只读，7 次请求；含 21 帖长主题） |
 | 真实上游（opt-in） | 2026-12-12 运行一次：5 个逻辑请求、7 次实际尝试（含重试），论坛/板块/主题/资料全部解析成功；预算按 7 次计费 |
 | 请求边界 | 论坛首页 1 次；板块 1 次；主题 1 次；用户资料 1 次 + 成员列表 0–1 次；均有测试断言 |
 | 不落库 | `CommunityService` 无数据库依赖；测试断言 `countByTier()` 前后不变 |
