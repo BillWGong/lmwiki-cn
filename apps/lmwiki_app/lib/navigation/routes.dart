@@ -10,6 +10,7 @@ abstract final class AppRoutes {
   static const String explore = '/explore';
   static const String activity = '/activity';
   static const String bookmarks = '/bookmarks';
+  static const String me = '/me';
   static const String settings = '/settings';
   static const String settingsAbout = '/settings/about';
   static const String settingsStorage = '/settings/storage';
@@ -24,6 +25,9 @@ abstract final class AppRoutes {
   static const String userPattern = '/user/:name';
   static const String official = '/official';
   static const String editor = '/editor';
+
+  /// 从首页搜索入口进入探索并聚焦输入框。
+  static String exploreSearch() => '$explore?focus=1';
 
   static String article(String slug) {
     final cleaned = slug.startsWith('/') ? slug.substring(1) : slug;
@@ -137,6 +141,7 @@ const Set<String> _tabPaths = <String>{
   AppRoutes.explore,
   AppRoutes.activity,
   AppRoutes.bookmarks,
+  AppRoutes.me,
 };
 
 const Set<String> _knownPaths = <String>{'/', '/search', '/tag', '/dynamics'};

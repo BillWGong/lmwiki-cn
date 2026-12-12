@@ -91,8 +91,7 @@ void main() {
     final transport = _FixtureTransport(_homeHtml());
     await _pump(tester, _environment(homeModules: true, transport: transport));
 
-    expect(find.text('站点概览'), findsOneWidget);
-    expect(find.text('1315'), findsOneWidget);
+    expect(find.textContaining('1315'), findsWidgets);
     expect(find.text('最新发现'), findsOneWidget);
     expect(find.text('最近创建'), findsOneWidget);
     expect(find.text('最近编辑'), findsOneWidget);

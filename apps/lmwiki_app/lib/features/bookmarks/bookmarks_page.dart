@@ -11,6 +11,8 @@ import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/article_row.dart';
+import '../../design_system/components/list_row.dart';
+import '../../design_system/components/segmented_tabs.dart';
 import '../../design_system/components/states.dart';
 import '../../design_system/status_visual.dart';
 import '../../navigation/routes.dart';
@@ -48,35 +50,35 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('收藏与历史')),
-      body: Column(
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.page,
-              vertical: AppSpacing.sm,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.md,
+                AppSpacing.page,
+                AppSpacing.sm,
+              ),
+              child: Text('收藏', style: context.text.title),
             ),
-            child: SegmentedButton<int>(
-              segments: const <ButtonSegment<int>>[
-                ButtonSegment<int>(value: 0, label: Text('收藏')),
-                ButtonSegment<int>(value: 1, label: Text('历史')),
-                ButtonSegment<int>(value: 2, label: Text('已缓存')),
-              ],
-              selected: <int>{_tab},
-              showSelectedIcon: false,
-              expandedInsets: EdgeInsets.zero,
-              onSelectionChanged: (Set<int> value) =>
-                  setState(() => _tab = value.first),
+            AppSegmentedTabs<int>(
+              values: const <int>[0, 1, 2],
+              labels: const <String>['收藏', '历史', '离线'],
+              selected: _tab,
+              onChanged: (int value) => setState(() => _tab = value),
             ),
-          ),
-          Expanded(
-            child: switch (_tab) {
-              1 => const _HistoryTab(),
-              2 => const _CachedTab(),
-              _ => const _BookmarksTab(),
-            },
-          ),
-        ],
+            Expanded(
+              child: switch (_tab) {
+                1 => const _HistoryTab(),
+                2 => const _CachedTab(),
+                _ => const _BookmarksTab(),
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -169,24 +171,18 @@ class _HistoryTab extends ConsumerWidget {
             hint: '打开过的词条会按时间出现在这里。',
           );
         }
-        return ListView.separated(
+        return ListView.builder(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
           itemCount: items.length,
-          separatorBuilder: (BuildContext context, int index) =>
-              Divider(height: 1, color: context.colors.line),
           itemBuilder: (BuildContext context, int index) {
             final item = items[index];
             final indexEntry = item.index;
             final title = indexEntry?.title ?? '这个词条暂时不可用';
             final slug = indexEntry?.slug;
             if (slug == null) return const SizedBox.shrink();
-            return ListTile(
-              title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-              subtitle: Text(
-                _formatTime(item.entry.lastReadAt),
-                style: context.text.micro.copyWith(
-                  color: context.colors.inkTertiary,
-                ),
-              ),
+            return AppListRow(
+              title: title,
+              meta: _formatTime(item.entry.lastReadAt),
               onTap: () => context.push(AppRoutes.article(slug)),
             );
           },

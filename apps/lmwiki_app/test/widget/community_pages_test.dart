@@ -129,7 +129,7 @@ void main() {
   setUp(() async => AppBootstrap.shutdown());
   tearDown(() async => AppBootstrap.shutdown());
 
-  testWidgets('设置页提供社区与官方账号入口，不显示本地登录状态', (WidgetTester tester) async {
+  testWidgets('我的页提供账号与社区入口，不伪造登录状态', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -138,24 +138,12 @@ void main() {
     await _pump(tester, _environment(transport));
     await tapNav(tester, '我的');
 
-    await tester.dragUntilVisible(
-      find.text('社区'),
-      find.byType(ListView).last,
-      const Offset(0, -200),
-    );
-    expect(find.text('社区'), findsOneWidget);
-    expect(find.text('浏览论坛'), findsOneWidget);
-    expect(find.text('站规'), findsOneWidget);
-    expect(find.text('联系站务'), findsOneWidget);
-
-    await tester.dragUntilVisible(
-      find.text('账号'),
-      find.byType(ListView).last,
-      const Offset(0, -200),
-    );
-    expect(find.text('在 Wikidot 官方网页登录或管理账号'), findsOneWidget);
-    expect(find.textContaining('浏览器中的登录状态不会同步到应用'), findsOneWidget);
+    expect(find.text('未登录'), findsOneWidget);
+    expect(find.text('登录 Wikidot'), findsOneWidget);
+    expect(find.text('论坛与讨论'), findsOneWidget);
+    expect(find.text('站规与联系站务'), findsOneWidget);
     expect(find.textContaining('已登录'), findsNothing);
+    expect(find.textContaining('Cookie'), findsNothing);
   });
 
   testWidgets('论坛板块、主题列表与主题正文可逐级阅读', (WidgetTester tester) async {
@@ -177,11 +165,11 @@ void main() {
 
     await tester.tap(find.text('Wikit搜索的问题'));
     await _settleRequests(tester);
-    expect(find.text('讨论'), findsOneWidget);
+    expect(find.text('主题'), findsOneWidget);
     expect(find.text('Wikit搜索的问题'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('在浏览器中回复'), 400);
-    expect(find.text('在浏览器中回复'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('在官方网页回复'), 400);
+    expect(find.text('在官方网页回复'), findsWidgets);
     // 应用内不得出现伪造的本地回复按钮。
     expect(find.text('回复'), findsNothing);
   });

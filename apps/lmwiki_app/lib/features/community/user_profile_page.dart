@@ -7,7 +7,6 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
 
 import '../../app/app_errors.dart';
@@ -16,9 +15,8 @@ import '../../core/link_launcher.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
-import '../../design_system/components/foundation.dart';
+import '../../design_system/components/app_detail_scaffold.dart';
 import '../../design_system/components/states.dart';
-import '../../navigation/routes.dart';
 import 'user_profile_controller.dart';
 import 'widgets/user_avatar.dart';
 
@@ -40,22 +38,9 @@ class UserProfilePage extends ConsumerWidget {
     final profile = ref.watch(userProfileProvider(args));
     final offline = ref.watch(networkStatusProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: '返回',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(AppRoutes.home);
-            }
-          },
-        ),
-        title: const Text('用户'),
-      ),
-      body: profile.when(
+    return AppDetailScaffold(
+      title: '用户',
+      child: profile.when(
         loading: () => const SkeletonRows(rows: 3),
         error: (Object error, StackTrace stackTrace) {
           final unwrapped = unwrapError(error);
@@ -103,30 +88,25 @@ class _ProfileBody extends StatelessWidget {
         : 'Wikidot 注册于 ${_formatDate(profile.registeredAt!)}';
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: AppSpacing.huge),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
       children: <Widget>[
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.page,
-            AppSpacing.xl,
+            AppSpacing.lg,
             AppSpacing.page,
             AppSpacing.lg,
           ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
-              UserAvatar(user: ref, size: 64),
+              UserAvatar(user: ref, size: 88),
               const SizedBox(width: AppSpacing.lg),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
-                      ref.name,
-                      style: context.text.heading,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    Text(ref.name, style: context.text.title),
                     if (memberLine != null) ...<Widget>[
                       const SizedBox(height: AppSpacing.xs),
                       Text(
@@ -141,7 +121,7 @@ class _ProfileBody extends StatelessWidget {
                       Text(
                         registeredLine,
                         style: context.text.caption.copyWith(
-                          color: context.colors.inkTertiary,
+                          color: context.colors.inkSecondary,
                         ),
                       ),
                     ],
@@ -151,14 +131,13 @@ class _ProfileBody extends StatelessWidget {
             ],
           ),
         ),
-        const Hairline(),
         if (offline)
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.page,
-              AppSpacing.md,
-              AppSpacing.page,
               0,
+              AppSpacing.page,
+              AppSpacing.md,
             ),
             child: Row(
               children: <Widget>[
@@ -171,7 +150,7 @@ class _ProfileBody extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '当前离线，资料可能不是最新。',
-                    style: context.text.micro.copyWith(
+                    style: context.text.caption.copyWith(
                       color: context.colors.inkTertiary,
                     ),
                   ),
@@ -181,16 +160,24 @@ class _ProfileBody extends StatelessWidget {
           ),
         if (profile.introduction != null &&
             profile.introduction!.trim().isNotEmpty)
-          _Section(
-            title: '简介',
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              0,
+              AppSpacing.page,
+              AppSpacing.lg,
+            ),
             child: Text(
               profile.introduction!.trim(),
-              style: context.text.bodySmall.copyWith(height: 1.6),
+              style: context.text.bodySmall.copyWith(
+                height: 1.7,
+                color: context.colors.inkSecondary,
+              ),
             ),
           ),
         if (profile.contributions.isNotEmpty)
           _Section(
-            title: '创建的词条（${profile.contributions.length}）',
+            title: '公开词条',
             child: Column(
               children: <Widget>[
                 for (final contribution in profile.contributions)
@@ -198,24 +185,14 @@ class _ProfileBody extends StatelessWidget {
               ],
             ),
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            AppSpacing.xl,
-            AppSpacing.page,
-            AppSpacing.sm,
-          ),
-          child: Text(
-            '资料来自 Wikidot 公开页面，可能已过时。'
-            '更新于 ${_formatDateTime(profile.fetchedAt)}。',
-            style: context.text.micro.copyWith(
-              color: context.colors.inkTertiary,
-            ),
-          ),
-        ),
         if (ref.hasProfileLink)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.md,
+              AppSpacing.page,
+              0,
+            ),
             child: Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
@@ -237,14 +214,6 @@ class _ProfileBody extends StatelessWidget {
     return '${local.year}-$month-$day';
   }
 
-  static String _formatDateTime(DateTime time) {
-    final local = time.toLocal();
-    final month = local.month.toString().padLeft(2, '0');
-    final day = local.day.toString().padLeft(2, '0');
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '$month-$day $hour:$minute';
-  }
 }
 
 class _Section extends StatelessWidget {
@@ -265,7 +234,10 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(title, style: context.text.subheading),
+          Text(
+            title,
+            style: context.text.bodySmall.copyWith(fontWeight: FontWeight.w600),
+          ),
           const SizedBox(height: AppSpacing.sm),
           child,
         ],

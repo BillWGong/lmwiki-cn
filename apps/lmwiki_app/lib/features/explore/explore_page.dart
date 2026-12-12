@@ -13,15 +13,17 @@ import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/article_row.dart';
 import '../../design_system/components/badges.dart';
+import '../../design_system/components/foundation.dart';
 import '../../design_system/components/search_field.dart';
 import '../../design_system/components/states.dart';
 import '../../navigation/routes.dart';
 import 'search_controller.dart';
 
 class ExplorePage extends ConsumerStatefulWidget {
-  const ExplorePage({super.key, this.initialQuery});
+  const ExplorePage({super.key, this.initialQuery, this.initialFocus = false});
 
   final String? initialQuery;
+  final bool initialFocus;
 
   @override
   ConsumerState<ExplorePage> createState() => _ExplorePageState();
@@ -57,46 +59,54 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     final status = ref.watch(syncStatusProvider).value;
     final hasIndex = status?.hasIndex ?? false;
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        titleSpacing: AppSpacing.page,
-        title: AppSearchField(
-          controller: _controller,
-          focusNode: _focusNode,
-          autofocus: (widget.initialQuery ?? '').trim().isEmpty,
-          onChanged: (String value) =>
-              ref.read(searchProvider.notifier).onQueryChanged(value),
-          onSubmitted: (String value) =>
-              ref.read(searchProvider.notifier).submit(value),
-          onClear: () => ref.read(searchProvider.notifier).clearQuery(),
-        ),
-      ),
-      body: Column(
-        children: <Widget>[
-          const _QuickFilters(),
-          Expanded(
-            child: !hasIndex
-                ? EmptyState(
-                    icon: Icons.sync_disabled,
-                    title: '同步后即可搜索',
-                    hint: '同步一次词条目录后，就能按标题与标签查找词条。',
-                    actionLabel: '回到首页',
-                    onAction: () => context.go(AppRoutes.home),
-                  )
-                : search.when(
-                    loading: () => const SkeletonRows(rows: 3),
-                    error: (Object error, StackTrace stackTrace) =>
-                        ErrorInline(error: error),
-                    data: (SearchState state) => _Results(
-                      state: state,
-                      onRetry: () =>
-                          ref.read(searchProvider.notifier).submit(state.query),
-                      onOpen: (SearchHit hit) =>
-                          context.push(AppRoutes.article(hit.slug)),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const AppPageTitle('探索'),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.page,
+              ),
+              child: AppSearchField(
+                controller: _controller,
+                focusNode: _focusNode,
+                autofocus: widget.initialFocus,
+                onChanged: (String value) =>
+                    ref.read(searchProvider.notifier).onQueryChanged(value),
+                onSubmitted: (String value) =>
+                    ref.read(searchProvider.notifier).submit(value),
+                onClear: () => ref.read(searchProvider.notifier).clearQuery(),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            const _QuickFilters(),
+            Expanded(
+              child: !hasIndex
+                  ? EmptyState(
+                      icon: Icons.sync_disabled,
+                      title: '同步后即可搜索',
+                      hint: '同步一次词条目录后，就能按标题与标签查找词条。',
+                      actionLabel: '回到首页',
+                      onAction: () => context.go(AppRoutes.home),
+                    )
+                  : search.when(
+                      loading: () => const SkeletonRows(rows: 3),
+                      error: (Object error, StackTrace stackTrace) =>
+                          ErrorInline(error: error),
+                      data: (SearchState state) => _Results(
+                        state: state,
+                        onRetry: () => ref
+                            .read(searchProvider.notifier)
+                            .submit(state.query),
+                        onOpen: (SearchHit hit) =>
+                            context.push(AppRoutes.article(hit.slug)),
+                      ),
                     ),
-                  ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -193,22 +203,23 @@ class _FilterChip extends StatelessWidget {
       selected: selected,
       label: '筛选 $label',
       child: SizedBox(
-        height: 40,
+        height: 36,
         child: InkWell(
           onTap: onTap,
-          borderRadius: AppRadius.borderS,
+          borderRadius: AppRadius.borderM,
           child: Container(
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             decoration: BoxDecoration(
-              borderRadius: AppRadius.borderS,
-              border: Border.all(color: selected ? colors.accent : colors.line),
-              color: selected ? colors.accentSoft : Colors.transparent,
+              borderRadius: AppRadius.borderM,
+              border: Border.all(color: selected ? colors.ink : colors.line),
+              color: selected ? colors.ink : Colors.transparent,
             ),
             child: Text(
               label,
               style: context.text.caption.copyWith(
-                color: selected ? colors.accent : colors.inkSecondary,
+                color: selected ? colors.paper : colors.inkSecondary,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
               ),
             ),
           ),
@@ -345,7 +356,7 @@ class _Results extends StatelessWidget {
       return const EmptyState(
         icon: Icons.search,
         title: '搜索词条',
-        hint: '输入标题或标签开始搜索。',
+        hint: '输入标题、标签或正文关键词。',
       );
     }
     if (state.loading && state.results == null) {
@@ -392,7 +403,7 @@ class _Results extends StatelessWidget {
                 if (results.bodyScopeOnly) ...<Widget>[
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    '正文只在已读过的词条中搜索。',
+                    '正文搜索仅覆盖已读过的词条。',
                     style: context.text.micro.copyWith(
                       color: context.colors.inkTertiary,
                     ),
@@ -413,12 +424,19 @@ class _Results extends StatelessWidget {
         }
         final hit = results.hits[index - 1];
         final mapping = const TagMapper().map(hit.tags);
+        final snippet = hit.snippet?.trim();
         return ArticleRow(
           title: hit.title,
           status: mapping.primaryStatus,
           mediaType: mapping.mediaType,
           tags: hit.tags,
-          snippet: hit.snippet,
+          // 正文开头往往复述标题，重复的摘要不展示。
+          snippet: snippet == null ||
+                  snippet.isEmpty ||
+                  hit.title.contains(snippet) ||
+                  snippet.contains(hit.title)
+              ? null
+              : snippet,
           onTap: () => onOpen(hit),
           trailing: hit.layer == SearchLayer.bodyFts
               ? const TagBadge(label: '正文匹配')

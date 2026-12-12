@@ -16,6 +16,7 @@ import '../../design_system/app_colors.dart';
 import '../../design_system/app_motion.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/components/app_top_bar.dart';
 import '../../design_system/components/badges.dart';
 import '../../design_system/components/foundation.dart';
 import '../../design_system/components/states.dart';
@@ -23,6 +24,7 @@ import '../../design_system/status_visual.dart';
 import '../../navigation/routes.dart';
 import '../community/official_web_entry.dart';
 import '../community/site_link.dart';
+import '../community/widgets/user_avatar.dart';
 import '../community/widgets/user_mention.dart';
 import 'article_controller.dart';
 import 'article_renderer.dart';
@@ -46,102 +48,137 @@ class ArticlePage extends ConsumerWidget {
           (item.entry?.slug ?? item.bookmark.slugAtSave) == normalized,
     );
 
+    final view = article.value;
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: '返回',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
-        ),
-        actions: <Widget>[
-          if (article.value is FullArticleView ||
-              article.value is RestrictedArticleView)
-            IconButton(
-              tooltip: isBookmarked ? '取消收藏' : '收藏',
-              icon: AnimatedSwitcher(
-                duration: AppMotion.resolve(context, AppMotion.fast),
-                transitionBuilder: (Widget child, Animation<double> animation) {
-                  return FadeTransition(
-                    opacity: animation,
-                    child: ScaleTransition(
-                      scale: Tween<double>(
-                        begin: 0.7,
-                        end: 1,
-                      ).animate(animation),
-                      child: child,
-                    ),
-                  );
-                },
-                child: Icon(
-                  isBookmarked ? Icons.star : Icons.star_border,
-                  key: ValueKey<bool>(isBookmarked),
-                ),
-              ),
-              onPressed: () async {
-                try {
-                  final result = await ref
-                      .read(bookmarksProvider.notifier)
-                      .toggle(normalized);
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(result ? '已收藏' : '已取消收藏')),
-                  );
-                } catch (error) {
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(userMessageFor(error))),
-                  );
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: <Widget>[
+            AppTopBar(
+              title: '词条',
+              onBack: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
                 }
               },
+              actions: <Widget>[
+                if (view is FullArticleView || view is RestrictedArticleView)
+                  IconButton(
+                    tooltip: isBookmarked ? '取消收藏' : '收藏',
+                    icon: AnimatedSwitcher(
+                      duration: AppMotion.resolve(context, AppMotion.fast),
+                      transitionBuilder:
+                          (
+                            Widget child,
+                            Animation<double> animation,
+                          ) {
+                            return FadeTransition(
+                              opacity: animation,
+                              child: child,
+                            );
+                          },
+                      child: Icon(
+                        isBookmarked
+                            ? Icons.bookmark
+                            : Icons.bookmark_border,
+                        key: ValueKey<bool>(isBookmarked),
+                        color: isBookmarked
+                            ? context.colors.accent
+                            : context.colors.ink,
+                      ),
+                    ),
+                    onPressed: () async {
+                      try {
+                        final result = await ref
+                            .read(bookmarksProvider.notifier)
+                            .toggle(normalized);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(result ? '已收藏' : '已取消收藏'),
+                          ),
+                        );
+                      } catch (error) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(userMessageFor(error))),
+                        );
+                      }
+                    },
+                  ),
+                PopupMenuButton<String>(
+                  tooltip: '更多',
+                  icon: const Icon(Icons.more_horiz, size: 22),
+                  onSelected: (String value) {
+                    if (value == 'draft' && view is FullArticleView) {
+                      context.push(
+                        AppRoutes.editorPage(
+                          slug: view.slug,
+                          title: view.title,
+                        ),
+                      );
+                    } else if (value == 'share') {
+                      _shareArticle(view!);
+                    } else if (value == 'source' && view is FullArticleView) {
+                      openExternalLink(context, Uri.parse(view.sourceUrl));
+                    }
+                  },
+                  itemBuilder: (BuildContext context) =>
+                      <PopupMenuEntry<String>>[
+                        if (view is FullArticleView)
+                          const PopupMenuItem<String>(
+                            value: 'draft',
+                            child: Text('本地编辑草稿'),
+                          ),
+                        if (view is FullArticleView)
+                          const PopupMenuItem<String>(
+                            value: 'share',
+                            child: Text('分享词条'),
+                          ),
+                        if (view is FullArticleView)
+                          const PopupMenuItem<String>(
+                            value: 'source',
+                            child: Text('在浏览器中查看原文'),
+                          ),
+                      ],
+                ),
+              ],
             ),
-          if (article.value case final FullArticleView view)
-            IconButton(
-              tooltip: '本地编辑草稿',
-              icon: const Icon(Icons.edit_note_outlined),
-              onPressed: () => context.push(
-                AppRoutes.editorPage(slug: view.slug, title: view.title),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: AppMotion.resolve(context, AppMotion.normal),
+                child: KeyedSubtree(
+                  key: ValueKey<String>(_stateKey(article)),
+                  child: article.when(
+                    loading: () => const _ArticleSkeleton(),
+                    error: (Object error, StackTrace stackTrace) => ErrorInline(
+                      error: error,
+                      onRetry: () =>
+                          ref.read(articleProvider(slug).notifier).retry(),
+                    ),
+                    data: (ArticleView view) => switch (view) {
+                      FullArticleView() => _ArticleContentView(
+                        view: view,
+                        settings: settings,
+                        slug: normalized,
+                        media: media,
+                      ),
+                      RestrictedArticleView() => _RestrictedView(view: view),
+                      MissingArticleView() => _MissingView(
+                        view: view,
+                        slug: normalized,
+                        onRetry: () => ref
+                            .read(articleProvider(slug).notifier)
+                            .retry(),
+                      ),
+                    },
+                  ),
+                ),
               ),
             ),
-          if (article.value is FullArticleView)
-            IconButton(
-              tooltip: '分享',
-              icon: const Icon(Icons.share_outlined),
-              onPressed: () => _shareArticle(article.value!),
-            ),
-          const SizedBox(width: AppSpacing.xs),
-        ],
-      ),
-      body: AnimatedSwitcher(
-        duration: AppMotion.resolve(context, AppMotion.normal),
-        child: KeyedSubtree(
-          key: ValueKey<String>(_stateKey(article)),
-          child: article.when(
-            loading: () => const _ArticleSkeleton(),
-            error: (Object error, StackTrace stackTrace) => ErrorInline(
-              error: error,
-              onRetry: () => ref.read(articleProvider(slug).notifier).retry(),
-            ),
-            data: (ArticleView view) => switch (view) {
-              FullArticleView() => _ArticleContentView(
-                view: view,
-                settings: settings,
-                slug: normalized,
-                media: media,
-              ),
-              RestrictedArticleView() => _RestrictedView(view: view),
-              MissingArticleView() => _MissingView(
-                view: view,
-                slug: normalized,
-                onRetry: () => ref.read(articleProvider(slug).notifier).retry(),
-              ),
-            },
-          ),
+          ],
         ),
       ),
     );
@@ -371,16 +408,19 @@ class _ArticleHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(view.title, style: context.text.display),
-        const SizedBox(height: AppSpacing.sm),
-        BadgeRow(
-          badges: articleBadges(
-            status: _ArticleContentViewState._statusOf(view.tags),
-            type: _ArticleContentViewState._typeOf(view.tags),
-            tags: view.tags,
-            colors: colors,
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.md),
+          child: BadgeRow(
+            badges: articleBadges(
+              status: _ArticleContentViewState._statusOf(view.tags),
+              type: _ArticleContentViewState._typeOf(view.tags),
+              tags: view.tags,
+              colors: colors,
+            ),
           ),
         ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(view.title, style: context.text.display),
         if (hasCreated || hasEdited) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           if (hasCreated)
@@ -399,9 +439,7 @@ class _ArticleHeader extends StatelessWidget {
             ),
         ],
         const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
+        Row(
           children: <Widget>[
             if (hasToc)
               _HeaderAction(
@@ -434,9 +472,7 @@ class _ArticleHeader extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: AppSpacing.lg),
-        Hairline(),
-        const SizedBox(height: AppSpacing.xxl),
+        const SizedBox(height: AppSpacing.md),
       ],
     );
   }
@@ -471,33 +507,45 @@ class _AuthorLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = context.text.micro.copyWith(
+    final style = context.text.caption.copyWith(
       color: context.colors.inkTertiary,
     );
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: Row(
         children: <Widget>[
-          Text('$label ', style: style),
+          SizedBox(
+            width: 66,
+            child: Text(label, style: style),
+          ),
           if (reference != null)
             Flexible(
               child: UserMention(
                 user: reference!,
-                avatarSize: 18,
-                style: style.copyWith(color: context.colors.inkSecondary),
+                avatarSize: 20,
+                style: context.text.caption.copyWith(
+                  color: context.colors.inkSecondary,
+                ),
               ),
             )
-          else
+          else ...<Widget>[
+            UserAvatar(
+              user: UserReference(
+                name: name?.trim() ?? '',
+                source: 'article_byline',
+              ),
+              size: 20,
+            ),
+            const SizedBox(width: AppSpacing.xs),
             Flexible(
               child: Text(
                 name?.trim() ?? '',
                 style: style.copyWith(color: context.colors.inkSecondary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
+          ],
           if (time != null) ...<Widget>[
-            const SizedBox(width: AppSpacing.xs),
+            const SizedBox(width: AppSpacing.sm),
             Text(_SourceFooter._formatDate(time!), style: style),
           ],
         ],
@@ -522,12 +570,11 @@ class _HeaderAction extends StatelessWidget {
     return TextButton.icon(
       onPressed: onTap,
       style: TextButton.styleFrom(
-        foregroundColor: context.colors.inkSecondary,
+        foregroundColor: context.colors.ink,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
         minimumSize: const Size(0, AppSpacing.touchTarget),
-        visualDensity: VisualDensity.compact,
       ),
-      icon: Icon(icon, size: 16),
+      icon: Icon(icon, size: 18, color: context.colors.inkSecondary),
       label: Text(label, style: context.text.caption),
     );
   }

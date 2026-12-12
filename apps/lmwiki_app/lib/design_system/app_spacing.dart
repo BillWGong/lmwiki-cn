@@ -18,10 +18,19 @@ abstract final class AppSpacing {
   static const double giant = 56;
 
   /// 页面左右边距。
-  static const double page = 20;
+  static const double page = 18;
 
   /// 区块垂直间距。
-  static const double section = 32;
+  static const double section = 24;
+
+  /// 自定义顶栏高度（不含状态栏安全区）。
+  static const double topBar = 52;
+
+  /// 浮动底部导航的胶囊高度。
+  static const double navPill = 64;
+
+  /// 底部一级页面给悬浮导航预留的滚动空间。
+  static const double bottomContent = 96;
 
   /// 列表行内边距：16 垂直 / 20 水平。
   static const EdgeInsets listRow = EdgeInsets.symmetric(
@@ -38,18 +47,18 @@ abstract final class AppSpacing {
   /// 正文最大宽度（平板居中）。
   static const double readingWidth = 680;
 
-  /// 底部导航高度。
-  static const double bottomNav = 56;
+  /// 底部导航高度（兼容旧引用）。
+  static const double bottomNav = navPill;
 
   /// 列表行最小高度。
-  static const double listRowMin = 72;
-  static const double listRowTwoLine = 88;
+  static const double listRowMin = 56;
+  static const double listRowTwoLine = 72;
 
   /// 离线横幅高度。
   static const double offlineBar = 32;
 
   /// 最小触摸目标。
-  static const double touchTarget = 44;
+  static const double touchTarget = 48;
 }
 
 /// 圆角 Token（`docs/DESIGN_SYSTEM.md` 2.6）。
@@ -58,10 +67,13 @@ abstract final class AppRadius {
   static const double s = 2;
 
   /// 输入框、按钮、图片。
-  static const double m = 4;
+  static const double m = 6;
 
   /// 底部弹层。
-  static const double l = 8;
+  static const double l = 12;
+
+  /// 浮动导航胶囊。
+  static const double nav = 18;
 
   /// 仅用于头像、圆形图标按钮。
   static const double full = 999;
@@ -69,4 +81,5 @@ abstract final class AppRadius {
   static const BorderRadius borderS = BorderRadius.all(Radius.circular(s));
   static const BorderRadius borderM = BorderRadius.all(Radius.circular(m));
   static const BorderRadius borderL = BorderRadius.all(Radius.circular(l));
+  static const BorderRadius borderNav = BorderRadius.all(Radius.circular(nav));
 }

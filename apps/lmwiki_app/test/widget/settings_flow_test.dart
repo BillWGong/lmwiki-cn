@@ -63,7 +63,7 @@ void main() {
     addTearDown(container.dispose);
     await _pumpApp(tester, container: container);
 
-    await tapNav(tester, '我的');
+    await openSettings(tester);
     await tester.tap(find.text('主题'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -100,7 +100,7 @@ void main() {
     addTearDown(container.dispose);
     await _pumpApp(tester, container: container);
 
-    await tapNav(tester, '我的');
+    await openSettings(tester);
     await tester.dragUntilVisible(
       find.text('存储与缓存'),
       find.byType(ListView).last,

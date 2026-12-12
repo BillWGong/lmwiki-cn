@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../bootstrap/app_providers.dart';
+import '../design_system/components/app_detail_scaffold.dart';
 import '../design_system/components/bottom_nav.dart';
 import '../design_system/components/states.dart';
 import 'routes.dart';
@@ -27,14 +28,14 @@ class AppShell extends ConsumerWidget {
       activeIcon: Icons.explore,
     ),
     AppNavDestination(
-      label: '动态',
-      icon: Icons.dynamic_feed_outlined,
-      activeIcon: Icons.dynamic_feed,
+      label: '社区',
+      icon: Icons.forum_outlined,
+      activeIcon: Icons.forum,
     ),
     AppNavDestination(
       label: '收藏',
-      icon: Icons.star_border,
-      activeIcon: Icons.star,
+      icon: Icons.bookmark_border,
+      activeIcon: Icons.bookmark,
     ),
     AppNavDestination(
       label: '我的',
@@ -71,9 +72,10 @@ class NotFoundPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('页面不存在')),
-      body: EmptyState(
+    return AppDetailScaffold(
+      title: '页面不存在',
+      fallbackLocation: AppRoutes.home,
+      child: EmptyState(
         icon: Icons.link_off,
         title: '没有找到这个页面',
         hint: '链接可能已经失效，或指向了站外地址。',

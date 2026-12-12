@@ -45,7 +45,36 @@ class MetaLine extends StatelessWidget {
   }
 }
 
-/// 区块标题：标题 + 右侧「更多 ›」+ 下方 1px 线。
+/// 页面主标题：不使用副标题填充空白。
+class AppPageTitle extends StatelessWidget {
+  const AppPageTitle(this.title, {super.key, this.trailing});
+
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.sm,
+        AppSpacing.page,
+        AppSpacing.md,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          Expanded(child: Text(title, style: context.text.title)),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// 区块标题：标题 + 右侧「更多 ›」。
+///
+/// C+ 不靠分隔线划分每个区块，主要用字号、字重与留白。
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
@@ -74,7 +103,10 @@ class SectionHeader extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: context.text.heading,
+                style: context.text.bodySmall.copyWith(
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.1,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -113,8 +145,7 @@ class SectionHeader extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: AppSpacing.md),
-        Hairline(),
+        const SizedBox(height: AppSpacing.sm),
       ],
     );
   }

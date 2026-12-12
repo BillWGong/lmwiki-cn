@@ -14,7 +14,7 @@ class AppSearchField extends StatelessWidget {
     required this.onChanged,
     this.onSubmitted,
     this.onClear,
-    this.hintText = '搜索标题、标签',
+    this.hintText = '搜索词条、标签或正文',
     this.autofocus = false,
     this.focusNode,
   });
@@ -44,11 +44,11 @@ class AppSearchField extends StatelessWidget {
             hintText: hintText,
             prefixIcon: Icon(
               Icons.search,
-              size: 18,
+              size: 20,
               color: context.colors.inkTertiary,
             ),
             prefixIconConstraints: const BoxConstraints(
-              minWidth: 36,
+              minWidth: 42,
               minHeight: AppSpacing.touchTarget,
             ),
             suffixIcon: value.text.isEmpty
@@ -57,7 +57,7 @@ class AppSearchField extends StatelessWidget {
                     tooltip: '清除',
                     icon: Icon(
                       Icons.close,
-                      size: 16,
+                      size: 18,
                       color: context.colors.inkTertiary,
                     ),
                     onPressed: () {

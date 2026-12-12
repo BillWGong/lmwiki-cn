@@ -14,7 +14,7 @@ import '../../core/sync_status.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
-import '../../design_system/components/foundation.dart';
+import '../../design_system/components/app_top_bar.dart';
 import '../../navigation/routes.dart';
 import '../community/official_web_entry.dart';
 
@@ -26,10 +26,20 @@ class SettingsPage extends ConsumerWidget {
     final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
     final status = ref.watch(syncStatusProvider).value;
     return Scaffold(
-      appBar: AppBar(title: const Text('我的')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.huge),
-        children: <Widget>[
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: <Widget>[
+            AppTopBar(
+              title: '设置',
+              onBack: () => context.canPop()
+                  ? context.pop()
+                  : context.go(AppRoutes.me),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+                children: <Widget>[
           _Section(
             title: '同步',
             children: <Widget>[
@@ -171,48 +181,6 @@ class SettingsPage extends ConsumerWidget {
                   CommunityLinks.forumNotifications(),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  0,
-                  AppSpacing.page,
-                  AppSpacing.lg,
-                ),
-                child: Text(
-                  '回复提醒由站外通知服务与 Wikidot 私信提供，应用内不发送通知。',
-                  style: context.text.caption.copyWith(
-                    color: context.colors.inkTertiary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          _Section(
-            title: '账号',
-            children: <Widget>[
-              _SettingRow(
-                label: '在 Wikidot 官方网页登录或管理账号',
-                value: '',
-                onTap: () => openOfficialWeb(
-                  context,
-                  CommunityLinks.wikidotAccount(),
-                  title: 'Wikidot 账号',
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  0,
-                  AppSpacing.page,
-                  AppSpacing.lg,
-                ),
-                child: Text(
-                  '应用不保存 Wikidot 密码；浏览器中的登录状态不会同步到应用。',
-                  style: context.text.caption.copyWith(
-                    color: context.colors.inkTertiary,
-                  ),
-                ),
-              ),
             ],
           ),
           _Section(
@@ -276,7 +244,11 @@ class SettingsPage extends ConsumerWidget {
               ],
             ),
           ),
-        ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -519,7 +491,6 @@ class _Section extends StatelessWidget {
           ),
         ),
         ...children,
-        const Hairline(indent: AppSpacing.page),
       ],
     );
   }

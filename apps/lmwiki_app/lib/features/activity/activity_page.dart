@@ -13,8 +13,10 @@ import '../../core/link_launcher.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/components/segmented_tabs.dart';
 import '../../design_system/components/states.dart';
 import '../../navigation/routes.dart';
+import '../community/forum_pages.dart';
 import '../community/widgets/user_mention.dart';
 import '../home/home_controller.dart';
 import 'forum_feed_controller.dart';
@@ -54,6 +56,7 @@ class ActivityPage extends ConsumerStatefulWidget {
 
 class _ActivityPageState extends ConsumerState<ActivityPage> {
   bool _onlySubscribed = false;
+  int _segment = 0;
   late int _tab = widget.initialTab.clamp(0, 3);
 
   @override
@@ -72,85 +75,63 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     final home = ref.watch(homeFeedProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('动态'),
-        actions: <Widget>[
-          if (subscriptions.isNotEmpty && _tab == 0)
-            IconButton(
-              tooltip: _onlySubscribed ? '显示全部' : '仅看订阅标签',
-              icon: Icon(
-                _onlySubscribed ? Icons.filter_alt : Icons.filter_alt_outlined,
-              ),
-              onPressed: () =>
-                  setState(() => _onlySubscribed = !_onlySubscribed),
-            ),
-          if (_tab == 3)
-            TextButton(
-              onPressed: () => context.push(AppRoutes.forum),
-              child: const Text('浏览论坛'),
-            ),
-          const SizedBox(width: AppSpacing.xs),
-        ],
-      ),
-      body: Column(
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.page,
-              vertical: AppSpacing.xs,
-            ),
-            child: SegmentedButton<int>(
-              segments: const <ButtonSegment<int>>[
-                ButtonSegment<int>(value: 0, label: Text('最近创建')),
-                ButtonSegment<int>(value: 1, label: Text('最近编辑')),
-                ButtonSegment<int>(value: 2, label: Text('最新发现')),
-                ButtonSegment<int>(value: 3, label: Text('论坛动态')),
-              ],
-              selected: <int>{_tab},
-              showSelectedIcon: false,
-              expandedInsets: EdgeInsets.zero,
-              onSelectionChanged: (Set<int> value) =>
-                  setState(() => _tab = value.first),
-            ),
-          ),
-          if (_tab != 3)
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.page,
-                0,
+                AppSpacing.md,
                 AppSpacing.page,
-                AppSpacing.xs,
+                AppSpacing.sm,
               ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '本站暂不提供状态变化记录。',
-                  style: context.text.micro.copyWith(
-                    color: context.colors.inkTertiary,
-                  ),
+              child: Text('社区', style: context.text.title),
+            ),
+            AppSegmentedTabs<int>(
+              values: const <int>[0, 1],
+              labels: const <String>['动态', '论坛'],
+              selected: _segment,
+              onChanged: (int value) => setState(() => _segment = value),
+            ),
+            if (_segment == 0) ...<Widget>[
+              _DynamicFilters(
+                tab: _tab,
+                showSubscribed: subscriptions.isNotEmpty,
+                onlySubscribed: _onlySubscribed,
+                onTabChanged: (int value) => setState(() => _tab = value),
+                onToggleSubscribed: () =>
+                    setState(() => _onlySubscribed = !_onlySubscribed),
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    await ref.read(homeFeedProvider.notifier).refresh();
+                    if (_tab == 3) {
+                      await ref.read(forumFeedProvider.notifier).refresh();
+                    }
+                  },
+                  child: switch (_tab) {
+                    1 => _HomeTab(feed: home, builder: _editRows),
+                    2 => _HomeTab(feed: home, builder: _foundRows),
+                    3 => const _ForumTab(),
+                    _ => _HomeTab(
+                      feed: home,
+                      builder: (HomeSnapshot snapshot) =>
+                          _createdRows(snapshot),
+                    ),
+                  },
                 ),
               ),
-            ),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: () async {
-                await ref.read(homeFeedProvider.notifier).refresh();
-                if (_tab == 3) {
-                  await ref.read(forumFeedProvider.notifier).refresh();
-                }
-              },
-              child: switch (_tab) {
-                1 => _HomeTab(feed: home, builder: _editRows),
-                2 => _HomeTab(feed: home, builder: _foundRows),
-                3 => const _ForumTab(),
-                _ => _HomeTab(
-                  feed: home,
-                  builder: (HomeSnapshot snapshot) => _createdRows(snapshot),
+            ] else
+              const Expanded(
+                child: ForumHomeBody(
+                  padding: EdgeInsets.only(bottom: AppSpacing.xxl),
                 ),
-              },
-            ),
-          ),
-        ],
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -169,6 +150,8 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
       );
     }
     return ListView.builder(
+      key: const PageStorageKey<String>('activity-created'),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
       itemCount: items.length,
       itemBuilder: (BuildContext context, int index) {
         final item = items[index];
@@ -183,6 +166,8 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
 
   Widget _editRows(HomeSnapshot snapshot) {
     return ListView.builder(
+      key: const PageStorageKey<String>('activity-edits'),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
       itemCount: snapshot.recentEdits.length,
       itemBuilder: (BuildContext context, int index) {
         final item = snapshot.recentEdits[index];
@@ -208,6 +193,8 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
 
   Widget _foundRows(HomeSnapshot snapshot) {
     return ListView.builder(
+      key: const PageStorageKey<String>('activity-found'),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
       itemCount: snapshot.found.length,
       itemBuilder: (BuildContext context, int index) {
         final item = snapshot.found[index];
@@ -231,6 +218,121 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     final hour = local.hour.toString().padLeft(2, '0');
     final minute = local.minute.toString().padLeft(2, '0');
     return '$month-$day $hour:$minute';
+  }
+}
+
+class _DynamicFilters extends StatelessWidget {
+  const _DynamicFilters({
+    required this.tab,
+    required this.showSubscribed,
+    required this.onlySubscribed,
+    required this.onTabChanged,
+    required this.onToggleSubscribed,
+  });
+
+  final int tab;
+  final bool showSubscribed;
+  final bool onlySubscribed;
+  final ValueChanged<int> onTabChanged;
+  final VoidCallback onToggleSubscribed;
+
+  static const List<String> _labels = <String>[
+    '最近创建',
+    '最近编辑',
+    '最新发现',
+    '论坛动态',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 48,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.page,
+          vertical: AppSpacing.xs,
+        ),
+        children: <Widget>[
+          for (var index = 0; index < _labels.length; index++)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
+              child: _ActivityChip(
+                label: _labels[index],
+                selected: tab == index,
+                onTap: () => onTabChanged(index),
+              ),
+            ),
+          if (showSubscribed && tab == 0)
+            _ActivityChip(
+              label: onlySubscribed ? '仅订阅' : '订阅标签',
+              selected: onlySubscribed,
+              icon: Icons.filter_alt_outlined,
+              onTap: onToggleSubscribed,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ActivityChip extends StatelessWidget {
+  const _ActivityChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadius.borderM,
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          decoration: BoxDecoration(
+            color: selected ? colors.ink : Colors.transparent,
+            border: Border.all(
+              color: selected ? colors.ink : colors.line,
+            ),
+            borderRadius: AppRadius.borderM,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (icon != null) ...<Widget>[
+                Icon(
+                  icon,
+                  size: 15,
+                  color: selected ? colors.paper : colors.inkSecondary,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+              ],
+              Text(
+                label,
+                style: context.text.caption.copyWith(
+                  color: selected ? colors.paper : colors.inkSecondary,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -284,6 +386,8 @@ class _ForumTab extends ConsumerWidget {
           );
         }
         return ListView.builder(
+          key: const PageStorageKey<String>('activity-forum'),
+          padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
           itemCount: snapshot.items.length,
           itemBuilder: (BuildContext context, int index) {
             final item = snapshot.items[index];
@@ -352,15 +456,15 @@ class _ActivityRow extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     title,
-                    style: context.text.bodySmall,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   if (meta.isNotEmpty) ...<Widget>[
                     const SizedBox(height: AppSpacing.xxs),
                     Text(
                       meta,
-                      style: context.text.micro.copyWith(
+                      style: context.text.caption.copyWith(
                         color: context.colors.inkTertiary,
                       ),
                     ),

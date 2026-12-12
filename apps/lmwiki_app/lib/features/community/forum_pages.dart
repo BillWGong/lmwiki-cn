@@ -15,8 +15,9 @@ import '../../core/link_launcher.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/components/app_detail_scaffold.dart';
+import '../../design_system/components/app_top_bar.dart';
 import '../../design_system/components/badges.dart';
-import '../../design_system/components/foundation.dart';
 import '../../design_system/components/states.dart';
 import '../../navigation/routes.dart';
 import '../article/article_renderer.dart';
@@ -26,65 +27,77 @@ import 'official_web_entry.dart';
 import 'site_link.dart';
 import 'widgets/user_mention.dart';
 
-/// 论坛板块列表。
-class ForumHomePage extends ConsumerWidget {
-  const ForumHomePage({super.key});
+/// 论坛板块列表（无页面外壳，供一级社区入口与独立路由复用）。
+class ForumHomeBody extends ConsumerWidget {
+  const ForumHomeBody({super.key, this.padding = const EdgeInsets.only(bottom: 24)});
+
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final forum = ref.watch(forumIndexProvider);
     final offline = ref.watch(networkStatusProvider);
-    return Scaffold(
-      appBar: AppBar(leading: _BackButton(), title: const Text('论坛')),
-      body: forum.when(
-        loading: () => const SkeletonRows(rows: 4),
-        error: (Object error, StackTrace stackTrace) => ErrorInline(
-          error: error,
-          onRetry: () => ref.invalidate(forumIndexProvider),
-        ),
-        data: (ForumIndex index) => RefreshIndicator(
-          onRefresh: () => ref.read(forumIndexProvider.notifier).refresh(),
-          child: ListView(
-            key: const PageStorageKey<String>('forum-home'),
-            padding: const EdgeInsets.only(bottom: AppSpacing.huge),
-            children: <Widget>[
-              if (offline) const _OfflineBanner(),
-              for (final group in index.groups) ...<Widget>[
-                if (group.title.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.page,
-                      AppSpacing.xl,
-                      AppSpacing.page,
-                      AppSpacing.xs,
-                    ),
-                    child: Text(
-                      group.title,
-                      style: context.text.caption.copyWith(
-                        color: context.colors.inkSecondary,
-                        fontWeight: FontWeight.w600,
-                      ),
+    return forum.when(
+      loading: () => const SkeletonRows(rows: 4),
+      error: (Object error, StackTrace stackTrace) => ErrorInline(
+        error: error,
+        onRetry: () => ref.invalidate(forumIndexProvider),
+      ),
+      data: (ForumIndex index) => RefreshIndicator(
+        onRefresh: () => ref.read(forumIndexProvider.notifier).refresh(),
+        child: ListView(
+          key: const PageStorageKey<String>('forum-home'),
+          padding: padding,
+          children: <Widget>[
+            if (offline) const _OfflineBanner(),
+            const SizedBox(height: AppSpacing.sm),
+            for (final group in index.groups) ...<Widget>[
+              if (group.title.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    AppSpacing.lg,
+                    AppSpacing.page,
+                    AppSpacing.xs,
+                  ),
+                  child: Text(
+                    group.title,
+                    style: context.text.micro.copyWith(
+                      color: context.colors.inkTertiary,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.4,
                     ),
                   ),
-                for (final category in group.categories)
-                  _CategoryRow(category: category),
-              ],
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  AppSpacing.xl,
-                  AppSpacing.page,
-                  0,
                 ),
-                child: Text(
-                  '论坛内容来自 Wikidot 公开页面；发帖与回复在官方网页完成。',
-                  style: context.text.micro.copyWith(
-                    color: context.colors.inkTertiary,
-                  ),
-                ),
-              ),
+              for (final category in group.categories)
+                _CategoryRow(category: category),
             ],
-          ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 论坛板块列表（独立路由）。
+class ForumHomePage extends ConsumerWidget {
+  const ForumHomePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: <Widget>[
+            AppTopBar(
+              title: '论坛',
+              onBack: () => context.canPop()
+                  ? context.pop()
+                  : context.go(AppRoutes.activity),
+            ),
+            const Expanded(child: ForumHomeBody()),
+          ],
         ),
       ),
     );
@@ -214,28 +227,20 @@ class ForumCategoryPageView extends ConsumerWidget {
     final args = (id: categoryId, page: page);
     final feed = ref.watch(forumCategoryProvider(args));
     final offline = ref.watch(networkStatusProvider);
-    return Scaffold(
-      appBar: AppBar(
-        leading: _BackButton(),
-        title: Text(
-          feed.value?.category.title ?? '板块',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        actions: <Widget>[
-          IconButton(
-            tooltip: '在浏览器中发新主题',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => openOfficialWeb(
-              context,
-              CommunityLinks.newThread(categoryId),
-              title: '发起新主题',
-            ),
+    return AppDetailScaffold(
+      title: '板块',
+      actions: <Widget>[
+        IconButton(
+          tooltip: '在官方网页发新主题',
+          icon: const Icon(Icons.edit_outlined),
+          onPressed: () => openOfficialWeb(
+            context,
+            CommunityLinks.newThread(categoryId),
+            title: '发起新主题',
           ),
-          const SizedBox(width: AppSpacing.xs),
-        ],
-      ),
-      body: feed.when(
+        ),
+      ],
+      child: feed.when(
         loading: () => const SkeletonRows(rows: 4),
         error: (Object error, StackTrace stackTrace) => ErrorInline(
           error: error,
@@ -246,24 +251,46 @@ class ForumCategoryPageView extends ConsumerWidget {
               ref.read(forumCategoryProvider(args).notifier).refresh(),
           child: ListView(
             key: PageStorageKey<String>('forum-category-$categoryId-$page'),
-            padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+            padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
             children: <Widget>[
               if (offline) const _OfflineBanner(),
-              if (data.category.description.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.page,
-                    AppSpacing.lg,
-                    AppSpacing.page,
-                    AppSpacing.sm,
-                  ),
-                  child: Text(
-                    data.category.description,
-                    style: context.text.caption.copyWith(
-                      color: context.colors.inkSecondary,
-                    ),
-                  ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                  AppSpacing.page,
+                  AppSpacing.md,
                 ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      data.category.title,
+                      style: context.text.title.copyWith(
+                        fontSize: 22,
+                        height: 1.35,
+                      ),
+                    ),
+                    if (data.category.description.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        data.category.description,
+                        style: context.text.caption.copyWith(
+                          color: context.colors.inkSecondary,
+                          height: 1.6,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      '${data.category.threadCount} 主题 · ${data.category.postCount} 帖',
+                      style: context.text.micro.copyWith(
+                        color: context.colors.inkTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               for (final thread in data.threads) _ThreadRow(thread: thread),
               if (data.totalPages > 1)
                 _Pager(
@@ -273,20 +300,6 @@ class ForumCategoryPageView extends ConsumerWidget {
                     AppRoutes.forumCategory(categoryId, page: next),
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  AppSpacing.lg,
-                  AppSpacing.page,
-                  0,
-                ),
-                child: Text(
-                  '回复与发帖在 Wikidot 官方网页完成，应用内为只读。',
-                  style: context.text.micro.copyWith(
-                    color: context.colors.inkTertiary,
-                  ),
-                ),
-              ),
             ],
           ),
         ),
@@ -326,12 +339,12 @@ class _ThreadRow extends StatelessWidget {
                 Expanded(
                   child: Text(
                     thread.displayTitle,
-                    style: context.text.bodySmall,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.xs),
+                const SizedBox(width: AppSpacing.sm),
                 Text(
                   '${thread.postCount} 帖',
                   style: context.text.micro.copyWith(
@@ -390,40 +403,40 @@ class ForumThreadPageView extends ConsumerWidget {
         ? ReadingFontFamily.serif
         : ReadingFontFamily.sans;
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: _BackButton(),
-        title: const Text('讨论'),
-        actions: <Widget>[
-          PopupMenuButton<String>(
-            tooltip: '更多',
-            onSelected: (String value) {
-              switch (value) {
-                case 'reply':
-                  final url = thread.value?.sourceUrl;
-                  if (url != null) {
-                    openOfficialWeb(context, Uri.parse(url), title: '回复');
-                  }
-                  break;
-                case 'rules':
-                  openExternalLink(context, CommunityLinks.siteRules());
-                  break;
-                case 'staff':
-                  openExternalLink(context, CommunityLinks.staff());
-                  break;
-              }
-            },
-            itemBuilder: (BuildContext context) =>
-                const <PopupMenuEntry<String>>[
-                  PopupMenuItem<String>(value: 'reply', child: Text('在浏览器中回复')),
-                  PopupMenuItem<String>(value: 'rules', child: Text('站规')),
-                  PopupMenuItem<String>(value: 'staff', child: Text('联系站务')),
-                ],
-          ),
-          const SizedBox(width: AppSpacing.xs),
-        ],
-      ),
-      body: thread.when(
+    return AppDetailScaffold(
+      title: '主题',
+      actions: <Widget>[
+        PopupMenuButton<String>(
+          tooltip: '更多',
+          icon: const Icon(Icons.more_horiz, size: 22),
+          onSelected: (String value) {
+            switch (value) {
+              case 'reply':
+                final url = thread.value?.sourceUrl;
+                if (url != null) {
+                  openOfficialWeb(context, Uri.parse(url), title: '回复');
+                }
+                break;
+              case 'rules':
+                openExternalLink(context, CommunityLinks.siteRules());
+                break;
+              case 'staff':
+                openExternalLink(context, CommunityLinks.staff());
+                break;
+            }
+          },
+          itemBuilder: (BuildContext context) =>
+              const <PopupMenuEntry<String>>[
+                PopupMenuItem<String>(
+                  value: 'reply',
+                  child: Text('在官方网页回复'),
+                ),
+                PopupMenuItem<String>(value: 'rules', child: Text('站规')),
+                PopupMenuItem<String>(value: 'staff', child: Text('联系站务')),
+              ],
+        ),
+      ],
+      child: thread.when(
         loading: () => const SkeletonRows(rows: 4),
         error: (Object error, StackTrace stackTrace) => ErrorInline(
           error: error,
@@ -451,7 +464,7 @@ class ForumThreadPageView extends ConsumerWidget {
                   AppSpacing.page,
                   AppSpacing.lg,
                   AppSpacing.page,
-                  0,
+                  AppSpacing.xxl,
                 ),
                 child: Align(
                   alignment: Alignment.centerLeft,
@@ -462,21 +475,7 @@ class ForumThreadPageView extends ConsumerWidget {
                       title: '回复',
                     ),
                     icon: const Icon(Icons.open_in_new, size: 16),
-                    label: const Text('在浏览器中回复'),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  AppSpacing.sm,
-                  AppSpacing.page,
-                  0,
-                ),
-                child: Text(
-                  '应用内为只读；浏览器中的登录状态不会同步到本应用。',
-                  style: context.text.micro.copyWith(
-                    color: context.colors.inkTertiary,
+                    label: const Text('在官方网页回复'),
                   ),
                 ),
               ),
@@ -539,7 +538,10 @@ class _ThreadHeader extends StatelessWidget {
               ),
             ),
           const SizedBox(height: AppSpacing.xs),
-          Text(thread.title, style: context.text.heading),
+          Text(
+            thread.title,
+            style: context.text.title.copyWith(fontSize: 22, height: 1.35),
+          ),
           if (thread.summary.isNotEmpty) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
             Text(
@@ -569,7 +571,6 @@ class _ThreadHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          const Hairline(),
         ],
       ),
     );
@@ -664,7 +665,6 @@ class _PostView extends StatelessWidget {
               ),
             ),
           const SizedBox(height: AppSpacing.md),
-          const Hairline(),
         ],
       ),
     );
@@ -713,25 +713,6 @@ class _Pager extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _BackButton extends StatelessWidget {
-  const _BackButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: '返回',
-      icon: const Icon(Icons.arrow_back),
-      onPressed: () {
-        if (context.canPop()) {
-          context.pop();
-        } else {
-          context.go(AppRoutes.home);
-        }
-      },
     );
   }
 }

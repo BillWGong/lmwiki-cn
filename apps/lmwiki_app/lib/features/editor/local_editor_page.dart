@@ -13,7 +13,9 @@ import '../../bootstrap/app_providers.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/components/app_top_bar.dart';
 import '../../design_system/components/foundation.dart';
+import '../../design_system/components/segmented_tabs.dart';
 import 'local_draft_store.dart';
 
 class LocalEditorPage extends ConsumerStatefulWidget {
@@ -128,34 +130,41 @@ class _LocalEditorPageState extends ConsumerState<LocalEditorPage> {
   Widget build(BuildContext context) {
     final title = widget.title.isEmpty ? '本地草稿' : widget.title;
     return Scaffold(
-      appBar: AppBar(
-        title: Text('本地编辑', style: context.text.bodySmall),
-        actions: <Widget>[
-          IconButton(
-            tooltip: '保存草稿',
-            icon: const Icon(Icons.save_outlined),
-            onPressed: _save,
-          ),
-          PopupMenuButton<String>(
-            tooltip: '更多',
-            onSelected: (String value) {
-              if (value == 'baseline') _setBaseline();
-              if (value == 'delete') unawaited(_delete());
-            },
-            itemBuilder: (BuildContext context) =>
-                const <PopupMenuEntry<String>>[
-                  PopupMenuItem<String>(
-                    value: 'baseline',
-                    child: Text('设当前内容为对比基线'),
-                  ),
-                  PopupMenuItem<String>(value: 'delete', child: Text('删除本地草稿')),
-                ],
-          ),
-        ],
-      ),
-      body: Column(
-        children: <Widget>[
-          Padding(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: <Widget>[
+            AppTopBar(
+              title: '本地编辑',
+              onBack: () => Navigator.of(context).maybePop(),
+              actions: <Widget>[
+                IconButton(
+                  tooltip: '保存草稿',
+                  icon: const Icon(Icons.save_outlined),
+                  onPressed: _save,
+                ),
+                PopupMenuButton<String>(
+                  tooltip: '更多',
+                  icon: const Icon(Icons.more_horiz, size: 22),
+                  onSelected: (String value) {
+                    if (value == 'baseline') _setBaseline();
+                    if (value == 'delete') unawaited(_delete());
+                  },
+                  itemBuilder: (BuildContext context) =>
+                      const <PopupMenuEntry<String>>[
+                        PopupMenuItem<String>(
+                          value: 'baseline',
+                          child: Text('设当前内容为对比基线'),
+                        ),
+                        PopupMenuItem<String>(
+                          value: 'delete',
+                          child: Text('删除本地草稿'),
+                        ),
+                      ],
+                ),
+              ],
+            ),
+            Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.page,
               AppSpacing.xs,
@@ -183,7 +192,6 @@ class _LocalEditorPageState extends ConsumerState<LocalEditorPage> {
               ],
             ),
           ),
-          const Hairline(),
           Expanded(
             child: switch (_mode) {
               1 => _PreviewView(source: _controller.text),
@@ -202,24 +210,18 @@ class _LocalEditorPageState extends ConsumerState<LocalEditorPage> {
               ),
               child: Column(
                 children: <Widget>[
-                  SegmentedButton<int>(
-                    segments: const <ButtonSegment<int>>[
-                      ButtonSegment<int>(value: 0, label: Text('编辑')),
-                      ButtonSegment<int>(value: 1, label: Text('预览')),
-                      ButtonSegment<int>(value: 2, label: Text('差异')),
-                    ],
-                    selected: <int>{_mode},
-                    showSelectedIcon: false,
-                    expandedInsets: EdgeInsets.zero,
-                    onSelectionChanged: (Set<int> value) =>
-                        setState(() => _mode = value.first),
+                  AppSegmentedTabs<int>(
+                    values: const <int>[0, 1, 2],
+                    labels: const <String>['编辑', '预览', '差异'],
+                    selected: _mode,
+                    onChanged: (int value) => setState(() => _mode = value),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      '草稿只保存在本机，不会上传；正式发布请使用官方网页编辑。',
-                      style: context.text.micro.copyWith(
+                      '草稿只保存在本机；正式发布请在官方网页完成。',
+                      style: context.text.caption.copyWith(
                         color: context.colors.inkTertiary,
                       ),
                     ),
@@ -228,7 +230,8 @@ class _LocalEditorPageState extends ConsumerState<LocalEditorPage> {
               ),
             ),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -262,7 +265,10 @@ class _EditorView extends StatelessWidget {
         color: context.colors.ink,
       ),
       decoration: const InputDecoration(
+        filled: false,
         border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
         contentPadding: EdgeInsets.all(AppSpacing.page),
         hintText: '在此输入或粘贴 Wikidot 源码…',
       ),

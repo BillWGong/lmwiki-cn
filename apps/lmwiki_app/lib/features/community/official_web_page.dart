@@ -21,6 +21,7 @@ import '../../core/link_launcher.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/components/app_top_bar.dart';
 import 'official_web_entry.dart';
 
 /// 官方页面的会话状态。只描述官方页面显示，不产生 App 原生登录态。
@@ -142,82 +143,69 @@ class _OfficialWebPageState extends State<OfficialWebPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: '关闭',
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: <Widget>[
-          IconButton(
-            tooltip: '刷新',
-            icon: const Icon(Icons.refresh),
-            onPressed: () => _controller.reload(),
-          ),
-          IconButton(
-            tooltip: '在系统浏览器打开',
-            icon: const Icon(Icons.open_in_new),
-            onPressed: () async {
-              final current = await _controller.currentUrl();
-              if (!context.mounted) return;
-              final uri = current == null
-                  ? widget.url
-                  : Uri.tryParse(current) ?? widget.url;
-              await openExternalLink(context, uri);
-            },
-          ),
-          const SizedBox(width: AppSpacing.xs),
-        ],
-      ),
-      body: Column(
-        children: <Widget>[
-          _OfficialBar(
-            host: widget.url.host,
-            status: _status,
-            progress: _progress,
-            loading: _loading,
-          ),
-          Expanded(
-            child: _error == null
-                ? WebViewWidget(controller: _controller)
-                : _OfficialError(
-                    onRetry: () {
-                      setState(() => _error = null);
-                      unawaited(_controller.reload());
-                    },
-                    onOpenBrowser: () => openExternalLink(context, widget.url),
-                  ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                AppSpacing.xs,
-                AppSpacing.page,
-                AppSpacing.xs,
-              ),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      '账号操作与内容提交在 Wikidot 官方页面完成；返回后以官方页面显示为准。',
-                      style: context.text.micro.copyWith(
-                        color: context.colors.inkTertiary,
-                      ),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: <Widget>[
+            AppTopBar(
+              title: widget.title,
+              close: true,
+              onBack: () => Navigator.of(context).pop(),
+              actions: <Widget>[
+                IconButton(
+                  tooltip: '刷新',
+                  icon: const Icon(Icons.refresh),
+                  onPressed: () => _controller.reload(),
+                ),
+                IconButton(
+                  tooltip: '在系统浏览器打开',
+                  icon: const Icon(Icons.open_in_new),
+                  onPressed: () async {
+                    final current = await _controller.currentUrl();
+                    if (!context.mounted) return;
+                    final uri = current == null
+                        ? widget.url
+                        : Uri.tryParse(current) ?? widget.url;
+                    await openExternalLink(context, uri);
+                  },
+                ),
+              ],
+            ),
+            _OfficialBar(
+              host: widget.url.host,
+              status: _status,
+              progress: _progress,
+              loading: _loading,
+            ),
+            Expanded(
+              child: _error == null
+                  ? WebViewWidget(controller: _controller)
+                  : _OfficialError(
+                      onRetry: () {
+                        setState(() => _error = null);
+                        unawaited(_controller.reload());
+                      },
+                      onOpenBrowser: () =>
+                          openExternalLink(context, widget.url),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  FilledButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('完成'),
-                  ),
-                ],
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                ),
+                child: FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('完成'),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

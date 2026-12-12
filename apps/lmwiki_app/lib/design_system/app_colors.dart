@@ -28,7 +28,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onMedia,
   });
 
-  /// 页面底色（暖白，像纸）。
+  /// 页面底色（中性纸白）。
   final Color paper;
 
   /// 卡片 / 浮层。
@@ -49,7 +49,7 @@ class AppColors extends ThemeExtension<AppColors> {
   /// 分隔线、边框。
   final Color line;
 
-  /// 主强调（朱砂），只用于当前状态、关键动作与发现标记。
+  /// 主强调（青绿），只用于当前状态、关键动作与发现标记。
   final Color accent;
 
   /// 强调的浅底。
@@ -82,46 +82,49 @@ class AppColors extends ThemeExtension<AppColors> {
   /// 媒体底上的文字与图标。
   final Color onMedia;
 
+  /// Direction C+ 浅色：中性黑白灰 + 克制的青绿色强调。
+  ///
+  /// 辅助文字保持至少 4.5:1 对比度；不靠降低透明度制造层级。
   static const AppColors light = AppColors(
-    paper: Color(0xFFFAF8F4),
+    paper: Color(0xFFFBFBF8),
     surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFF2EEE7),
-    ink: Color(0xFF1C1B18),
-    inkSecondary: Color(0xFF5A564E),
-    inkTertiary: Color(0xFF7A7468),
-    line: Color(0xFFE2DCD2),
-    accent: Color(0xFF9E3B32),
-    accentSoft: Color(0xFFF3E4E1),
-    link: Color(0xFF1F5C8B),
-    success: Color(0xFF2F6B4F),
-    warning: Color(0xFF8A5A12),
-    danger: Color(0xFF8C2B2B),
+    surfaceAlt: Color(0xFFF1F1EC),
+    ink: Color(0xFF101010),
+    inkSecondary: Color(0xFF565650),
+    inkTertiary: Color(0xFF6F6F67),
+    line: Color(0xFFE4E4DE),
+    accent: Color(0xFF0F766E),
+    accentSoft: Color(0xFFE6F2F0),
+    link: Color(0xFF0B6B63),
+    success: Color(0xFF167A4A),
+    warning: Color(0xFF8A5200),
+    danger: Color(0xFFA52A2A),
     info: Color(0xFF3A5A78),
-    unknown: Color(0xFF6B6862),
-    shadow: Color(0x1F000000),
-    mediaBackdrop: Color(0xFF1F1D1A),
-    onMedia: Color(0xFFF3EFE7),
+    unknown: Color(0xFF6B6B64),
+    shadow: Color(0x1A000000),
+    mediaBackdrop: Color(0xFF101010),
+    onMedia: Color(0xFFF5F5F0),
   );
 
   static const AppColors dark = AppColors(
-    paper: Color(0xFF141312),
-    surface: Color(0xFF1C1B19),
-    surfaceAlt: Color(0xFF232120),
-    ink: Color(0xFFEDE9E2),
-    inkSecondary: Color(0xFFB4AEA3),
-    inkTertiary: Color(0xFF9A9488),
-    line: Color(0xFF3A3530),
-    accent: Color(0xFFD4736A),
-    accentSoft: Color(0xFF31201E),
-    link: Color(0xFF7FB0D8),
-    success: Color(0xFF7FB79A),
-    warning: Color(0xFFD6A45C),
-    danger: Color(0xFFD98A86),
-    info: Color(0xFF8FAEC7),
-    unknown: Color(0xFF9A948A),
+    paper: Color(0xFF0C0C0D),
+    surface: Color(0xFF151516),
+    surfaceAlt: Color(0xFF1D1D1F),
+    ink: Color(0xFFF3F3EF),
+    inkSecondary: Color(0xFFC3C3BA),
+    inkTertiary: Color(0xFFA3A39A),
+    line: Color(0xFF2B2B2D),
+    accent: Color(0xFF5EEAD4),
+    accentSoft: Color(0xFF12312E),
+    link: Color(0xFF7DE8D8),
+    success: Color(0xFF6EE7A8),
+    warning: Color(0xFFF6C177),
+    danger: Color(0xFFFCA5A5),
+    info: Color(0xFF9DB7CE),
+    unknown: Color(0xFFA3A39A),
     shadow: Color(0x80000000),
-    mediaBackdrop: Color(0xFF0F0E0D),
-    onMedia: Color(0xFFEDE9E2),
+    mediaBackdrop: Color(0xFF050505),
+    onMedia: Color(0xFFF3F3EF),
   );
 
   @override

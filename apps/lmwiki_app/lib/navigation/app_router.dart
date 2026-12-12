@@ -15,6 +15,7 @@ import '../features/editor/local_editor_page.dart';
 import '../features/community/user_profile_page.dart';
 import '../features/explore/explore_page.dart';
 import '../features/home/home_page.dart';
+import '../features/me/me_page.dart';
 import '../features/settings/about_page.dart';
 import '../features/settings/diagnostics_page.dart';
 import '../features/settings/settings_page.dart';
@@ -72,7 +73,11 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
               GoRoute(
                 path: AppRoutes.explore,
                 builder: (BuildContext context, GoRouterState state) =>
-                    ExplorePage(initialQuery: state.uri.queryParameters['q']),
+                    ExplorePage(
+                      initialQuery: state.uri.queryParameters['q'],
+                      initialFocus:
+                          state.uri.queryParameters['focus'] == '1',
+                    ),
               ),
             ],
           ),
@@ -105,28 +110,45 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
           StatefulShellBranch(
             routes: <RouteBase>[
               GoRoute(
-                path: AppRoutes.settings,
+                path: AppRoutes.me,
                 builder: (BuildContext context, GoRouterState state) =>
-                    const SettingsPage(),
-                routes: <RouteBase>[
-                  GoRoute(
-                    path: 'about',
-                    builder: (BuildContext context, GoRouterState state) =>
-                        const AboutPage(),
-                  ),
-                  GoRoute(
-                    path: 'storage',
-                    builder: (BuildContext context, GoRouterState state) =>
-                        const StoragePage(),
-                  ),
-                  GoRoute(
-                    path: 'diagnostics',
-                    builder: (BuildContext context, GoRouterState state) =>
-                        const DiagnosticsPage(),
-                  ),
-                ],
+                    const MePage(),
               ),
             ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            AppTransitions.article(
+              key: state.pageKey,
+              child: const SettingsPage(),
+            ),
+        routes: <RouteBase>[
+          GoRoute(
+            path: 'about',
+            pageBuilder: (BuildContext context, GoRouterState state) =>
+                AppTransitions.article(
+                  key: state.pageKey,
+                  child: const AboutPage(),
+                ),
+          ),
+          GoRoute(
+            path: 'storage',
+            pageBuilder: (BuildContext context, GoRouterState state) =>
+                AppTransitions.article(
+                  key: state.pageKey,
+                  child: const StoragePage(),
+                ),
+          ),
+          GoRoute(
+            path: 'diagnostics',
+            pageBuilder: (BuildContext context, GoRouterState state) =>
+                AppTransitions.article(
+                  key: state.pageKey,
+                  child: const DiagnosticsPage(),
+                ),
           ),
         ],
       ),

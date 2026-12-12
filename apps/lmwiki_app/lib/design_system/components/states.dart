@@ -29,7 +29,7 @@ class OfflineBanner extends StatelessWidget {
         child: Container(
           height: AppSpacing.offlineBar,
           width: double.infinity,
-          color: context.colors.surfaceAlt,
+          color: context.colors.accentSoft,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
           alignment: Alignment.centerLeft,
           child: Row(
@@ -37,14 +37,14 @@ class OfflineBanner extends StatelessWidget {
               Icon(
                 Icons.cloud_off_outlined,
                 size: 15,
-                color: context.colors.inkSecondary,
+                color: context.colors.accent,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   text,
                   style: context.text.caption.copyWith(
-                    color: context.colors.inkSecondary,
+                    color: context.colors.ink,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -163,35 +163,44 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    final colors = context.colors;
+    return Align(
+      alignment: Alignment.topLeft,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xxl,
-          vertical: AppSpacing.xxxl,
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.xxxl,
+          AppSpacing.page,
+          AppSpacing.xxl,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Icon(icon, size: 32, color: context.colors.inkTertiary),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              title,
-              style: context.text.subheading,
-              textAlign: TextAlign.center,
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.surfaceAlt,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 18, color: colors.inkSecondary),
             ),
+            const SizedBox(height: AppSpacing.lg),
+            Text(title, style: context.text.subheading),
             if (hint != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: AppSpacing.xs),
               Text(
                 hint!,
                 style: context.text.caption.copyWith(
-                  color: context.colors.inkSecondary,
+                  color: colors.inkSecondary,
                 ),
-                textAlign: TextAlign.center,
               ),
             ],
             if (actionLabel != null && onAction != null) ...<Widget>[
               const SizedBox(height: AppSpacing.lg),
-              OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
+              FilledButton(onPressed: onAction, child: Text(actionLabel!)),
             ],
             if (secondaryActionLabel != null && onSecondaryAction != null)
               TextButton(

@@ -171,17 +171,17 @@ class _BlockView extends StatelessWidget {
     switch (block) {
       case final HeadingBlock heading:
         final base = switch (heading.level) {
-          1 => context.text.title,
-          2 => context.text.heading,
-          _ => context.text.subheading,
+          1 => context.text.heading,
+          2 => context.text.heading.copyWith(fontSize: 18),
+          _ => context.text.subheading.copyWith(fontWeight: FontWeight.w600),
         };
         final style = base.copyWith(fontSize: base.fontSize! * scale);
         return KeyedSubtree(
           key: anchorKey,
           child: Padding(
             padding: EdgeInsets.only(
-              top: heading.level <= 2 ? AppSpacing.xxxl : AppSpacing.xxl,
-              bottom: AppSpacing.md,
+              top: heading.level <= 2 ? AppSpacing.xxl : AppSpacing.xl,
+              bottom: AppSpacing.sm,
             ),
             child: _InlineText(
               inlines: heading.inlines,
@@ -220,15 +220,11 @@ class _BlockView extends StatelessWidget {
         final isError = quote.variant.contains('error');
         return Container(
           margin: const EdgeInsets.only(bottom: AppSpacing.paragraph),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
+          padding: const EdgeInsets.only(left: AppSpacing.lg),
           decoration: BoxDecoration(
-            color: colors.surfaceAlt,
             border: Border(
               left: BorderSide(
-                color: isError ? colors.danger : colors.line,
+                color: isError ? colors.danger : colors.accent,
                 width: 2,
               ),
             ),
@@ -770,24 +766,27 @@ class _TableView extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         child: Table(
           defaultColumnWidth: const IntrinsicColumnWidth(),
-          border: TableBorder.all(color: context.colors.line),
+          border: TableBorder(
+            horizontalInside: BorderSide(color: context.colors.line),
+            bottom: BorderSide(color: context.colors.line),
+          ),
           children: <TableRow>[
             for (var rowIndex = 0; rowIndex < block.rows.length; rowIndex++)
               TableRow(
-                decoration: rowIndex < block.headerRows
-                    ? BoxDecoration(color: context.colors.surfaceAlt)
-                    : null,
                 children: <Widget>[
                   for (final cell in block.rows[rowIndex])
                     Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
+                        horizontal: AppSpacing.sm,
                         vertical: AppSpacing.sm,
                       ),
                       child: _InlineText(
                         inlines: cell,
                         style: rowIndex < block.headerRows
-                            ? bodyStyle.copyWith(fontWeight: FontWeight.w600)
+                            ? context.text.micro.copyWith(
+                                color: context.colors.inkTertiary,
+                                fontWeight: FontWeight.w600,
+                              )
                             : bodyStyle,
                         onInternalLink: onInternalLink,
                         onExternalLink: onExternalLink,

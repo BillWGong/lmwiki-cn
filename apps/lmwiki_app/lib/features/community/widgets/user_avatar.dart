@@ -24,10 +24,15 @@ class UserAvatar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // 页面有时只给出 userid（头像 img 地址缺失或被裁剪）；官方头像接口
     // 允许用 userid 直接取图。用户名仍绝不用于拼接地址。
-    final raw = user.avatarUrl ??
-        (user.userId == null
-            ? null
-            : 'https://www.wikidot.com/avatar.php?userid=${user.userId}&size=small');
+    //
+    // 官方 `avatar.php` 的 `size=small` 只有 16px，`medium/large` 会 403；
+    // 不传 size 时返回 100×100，因此大尺寸头像使用默认地址，避免小图放大。
+    final raw = user.userId != null && size >= 48
+        ? 'https://www.wikidot.com/avatar.php?userid=${user.userId}'
+        : user.avatarUrl ??
+            (user.userId == null
+                ? null
+                : 'https://www.wikidot.com/avatar.php?userid=${user.userId}&size=small');
     final uri = raw == null ? null : Uri.tryParse(raw);
     if (uri == null || !MediaPolicy.isAllowed(uri)) {
       return _InitialAvatar(user: user, size: size);

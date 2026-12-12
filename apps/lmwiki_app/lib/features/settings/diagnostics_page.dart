@@ -11,6 +11,7 @@ import '../../core/sync_status.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/components/app_detail_scaffold.dart';
 
 class DiagnosticsPage extends ConsumerWidget {
   const DiagnosticsPage({super.key});
@@ -22,9 +23,10 @@ class DiagnosticsPage extends ConsumerWidget {
     final stats = repository?.stats() ?? const <String, Object?>{};
     final media = ref.watch(mediaLoaderProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('诊断信息')),
-      body: ListView(
+    return AppDetailScaffold(
+      title: '诊断信息',
+      fallbackLocation: '/settings',
+      child: ListView(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.page,
           vertical: AppSpacing.xl,

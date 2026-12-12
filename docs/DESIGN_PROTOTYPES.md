@@ -2,8 +2,8 @@
 
 > 三套可运行的高保真方向，用于负责人在正式 UI 迁移前选择视觉方向。
 > 入口：`prototypes/index.html`。
-> 评审结论：以 Direction C 为基础深化，当前唯一评审方向为 **Direction C+**，
-> 入口 `prototypes/cplus/index.html`；正式 UI 尚未迁移。
+> 评审结论：以 Direction C 为基础深化，**Direction C+ 已于 2026-12-12 批准为正式设计基线**，
+> 并在 P5.1-07 完成正式 Flutter 展示层迁移（ADR 0022）。原型入口保留为设计参考。
 
 ## 1. 预览方式
 

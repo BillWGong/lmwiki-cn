@@ -44,7 +44,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await _pump(tester, _env());
-    await tapNav(tester, '动态');
+    await tapNav(tester, '社区');
     expect(find.text('最近创建'), findsOneWidget);
     expect(find.text('最近编辑'), findsOneWidget);
     expect(find.text('最新发现'), findsOneWidget);
@@ -59,8 +59,8 @@ void main() {
     await tapNav(tester, '收藏');
     expect(find.text('收藏'), findsWidgets);
     expect(find.text('历史'), findsOneWidget);
-    expect(find.text('已缓存'), findsOneWidget);
-    await tester.tap(find.text('已缓存'));
+    expect(find.text('离线'), findsOneWidget);
+    await tester.tap(find.text('离线'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.textContaining('KANG虚拟机'), findsWidgets);
@@ -71,7 +71,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await _pump(tester, _env());
-    await tapNav(tester, '我的');
+    await openSettings(tester);
     await tester.dragUntilVisible(
       find.text('行距'),
       find.byType(ListView).last,

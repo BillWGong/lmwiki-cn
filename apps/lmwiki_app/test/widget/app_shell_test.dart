@@ -56,11 +56,11 @@ void main() {
     final environment = _seededEnvironment();
     await _pumpApp(tester, environment);
 
-    for (final label in <String>['首页', '探索', '动态', '收藏', '我的']) {
+    for (final label in <String>['首页', '探索', '社区', '收藏', '我的']) {
       expect(find.text(label), findsWidgets, reason: '缺少入口 $label');
     }
 
-    await tapNav(tester, '动态');
+    await tapNav(tester, '社区');
     expect(find.text('最近创建'), findsOneWidget);
     expect(find.text('论坛动态'), findsOneWidget);
 

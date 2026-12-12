@@ -24,7 +24,7 @@ class ArticleRow extends StatelessWidget {
     this.snippet,
     this.extraBadges = const <StatusVisual>[],
     this.trailing,
-    this.showHairline = true,
+    this.showHairline = false,
   });
 
   final String title;
@@ -68,7 +68,7 @@ class ArticleRow extends StatelessWidget {
                 minHeight: AppSpacing.listRowMin,
               ),
               padding: const EdgeInsets.symmetric(
-                vertical: AppSpacing.lg,
+                vertical: AppSpacing.md,
                 horizontal: AppSpacing.page,
               ),
               child: Row(
@@ -80,9 +80,10 @@ class ArticleRow extends StatelessWidget {
                       children: <Widget>[
                         Text(
                           title,
-                          style: context.text.subheading,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                          style: context.text.bodySmall.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: context.colors.ink,
+                          ),
                         ),
                         if (badges.isNotEmpty) ...<Widget>[
                           const SizedBox(height: AppSpacing.xs),
@@ -92,10 +93,10 @@ class ArticleRow extends StatelessWidget {
                           const SizedBox(height: AppSpacing.xs),
                           Text(
                             snippet!,
-                            style: context.text.bodySmall.copyWith(
+                            style: context.text.caption.copyWith(
                               color: context.colors.inkSecondary,
                             ),
-                            maxLines: 2,
+                            maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],

@@ -8,7 +8,7 @@ import '../../core/link_launcher.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
-import '../../design_system/components/foundation.dart';
+import '../../design_system/components/app_detail_scaffold.dart';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
@@ -16,12 +16,13 @@ class AboutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Scaffold(
-      appBar: AppBar(title: const Text('关于')),
-      body: ListView(
+    return AppDetailScaffold(
+      title: '关于',
+      fallbackLocation: '/me',
+      child: ListView(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.page,
-          vertical: AppSpacing.xl,
+          vertical: AppSpacing.lg,
         ),
         children: <Widget>[
           Text(AppInfo.name, style: context.text.title),
@@ -36,8 +37,6 @@ class AboutPage extends StatelessWidget {
             style: context.text.caption.copyWith(color: colors.inkTertiary),
           ),
           const SizedBox(height: AppSpacing.xxl),
-          const Hairline(),
-          const SizedBox(height: AppSpacing.lg),
           Text('非官方声明', style: context.text.subheading),
           const SizedBox(height: AppSpacing.sm),
           Text(

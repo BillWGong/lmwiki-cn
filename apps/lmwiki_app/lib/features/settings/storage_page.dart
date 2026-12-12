@@ -11,6 +11,7 @@ import '../../core/sync_status.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/components/app_detail_scaffold.dart';
 import '../bookmarks/library_controller.dart';
 
 class StoragePage extends ConsumerWidget {
@@ -26,9 +27,10 @@ class StoragePage extends ConsumerWidget {
     final history = _asInt(stats?['history']);
     final bytes = _asInt(stats?['cacheBytes']);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('存储与缓存')),
-      body: ListView(
+    return AppDetailScaffold(
+      title: '存储与缓存',
+      fallbackLocation: '/settings',
+      child: ListView(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.page,
           vertical: AppSpacing.xl,

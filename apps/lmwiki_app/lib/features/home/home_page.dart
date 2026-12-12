@@ -1,6 +1,7 @@
-/// 首页：应用框架 + 真实的本地数据与同步状态。
+/// 首页：Direction C+ 的内容优先布局。
 ///
-/// Phase 3 只提供框架；精选、最新发现等栏目属于 Phase 4，不在此假装已实现。
+/// 数据全部来自本地索引与公开首页模块；不制造推荐数据，不伪造封面。
+/// 词条标题完整保留，长标题自然换行。
 library;
 
 import 'package:flutter/material.dart';
@@ -15,8 +16,10 @@ import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/foundation.dart';
 import '../../design_system/components/states.dart';
+import '../../design_system/status_visual.dart';
 import '../../navigation/routes.dart';
 import '../community/site_link.dart';
+import '../community/widgets/user_avatar.dart';
 import 'home_controller.dart';
 
 class HomePage extends ConsumerWidget {
@@ -29,53 +32,159 @@ class HomePage extends ConsumerWidget {
     final hasIndex = sync.value?.hasIndex ?? false;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('LMWiki CN'),
-        actions: <Widget>[
-          TextButton(
-            onPressed: hasIndex
-                ? () async {
-                    final repository = await ref.read(
-                      repositoryProvider.future,
-                    );
-                    final entry = repository.randomArticle();
-                    if (entry == null || !context.mounted) return;
-                    context.push(AppRoutes.article(entry.slug));
-                  }
-                : null,
-            child: const Text('随机看看'),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-        ],
-      ),
-      body: bootstrap.when(
-        loading: () => const _InitializingView(),
-        error: (Object error, StackTrace stackTrace) => ErrorInline(
-          error: error,
-          onRetry: () => ref.read(bootstrapProvider.notifier).retry(),
-        ),
-        data: (_) => sync.when(
-          loading: () => const SkeletonRows(rows: 3),
+      body: SafeArea(
+        bottom: false,
+        child: bootstrap.when(
+          loading: () => const _InitializingView(),
           error: (Object error, StackTrace stackTrace) => ErrorInline(
             error: error,
-            onRetry: () => ref.invalidate(syncStatusProvider),
+            onRetry: () => ref.read(bootstrapProvider.notifier).retry(),
           ),
-          data: (SyncStatus status) => RefreshIndicator(
-            onRefresh: () async {
-              await ref
-                  .read(syncStatusProvider.notifier)
-                  .syncNow(incremental: true);
-              await ref.read(homeFeedProvider.notifier).refresh();
-            },
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: AppSpacing.huge),
-              children: <Widget>[
-                _SyncHint(status: status),
-                const _HomeFeedSection(),
-              ],
+          data: (_) => sync.when(
+            loading: () => const _HomeSkeleton(),
+            error: (Object error, StackTrace stackTrace) => ErrorInline(
+              error: error,
+              onRetry: () => ref.invalidate(syncStatusProvider),
+            ),
+            data: (SyncStatus status) => RefreshIndicator(
+              color: context.colors.accent,
+              onRefresh: () async {
+                await ref
+                    .read(syncStatusProvider.notifier)
+                    .syncNow(incremental: true);
+                await ref.read(homeFeedProvider.notifier).refresh();
+              },
+              child: ListView(
+                key: const PageStorageKey<String>('home'),
+                padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+                children: <Widget>[
+                  _HomeHeader(
+                    onSearch: () => context.go(AppRoutes.exploreSearch()),
+                    onRandom: hasIndex
+                        ? () async {
+                            final repository = await ref.read(
+                              repositoryProvider.future,
+                            );
+                            final entry = repository.randomArticle();
+                            if (entry == null || !context.mounted) return;
+                            context.push(AppRoutes.article(entry.slug));
+                          }
+                        : null,
+                  ),
+                  _SyncHint(status: status),
+                  const _HomeFeedSection(),
+                ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({required this.onSearch, required this.onRandom});
+
+  final VoidCallback onSearch;
+  final VoidCallback? onRandom;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.sm,
+        AppSpacing.page,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  border: Border.all(color: colors.ink),
+                ),
+                child: Text(
+                  'LM',
+                  style: context.text.micro.copyWith(
+                    fontFamily: 'monospace',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 9,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                'LMWiki CN',
+                style: context.text.subheading.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Padding(
+            padding: const EdgeInsets.only(left: 34),
+            child: Text(
+              '失传媒体中文维基 · 非官方客户端',
+              style: context.text.micro.copyWith(color: colors.inkTertiary),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Semantics(
+            button: true,
+            label: '搜索词条、标签或正文',
+            excludeSemantics: true,
+            child: InkWell(
+              onTap: onSearch,
+              borderRadius: AppRadius.borderM,
+              child: Container(
+                height: 46,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  border: Border.all(color: colors.line),
+                  borderRadius: AppRadius.borderM,
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      Icons.search,
+                      size: 20,
+                      color: colors.inkTertiary,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        '搜索词条、标签或别名',
+                        style: context.text.bodySmall.copyWith(
+                          color: colors.inkTertiary,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '搜索',
+                      style: context.text.caption.copyWith(
+                        color: colors.accent,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -108,7 +217,21 @@ class _InitializingView extends StatelessWidget {
   }
 }
 
-/// 只在首次使用、同步中或同步失败时占用空间；日常首页不展示本地数据面板。
+class _HomeSkeleton extends StatelessWidget {
+  const _HomeSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+      children: const <Widget>[
+        SizedBox(height: AppSpacing.lg),
+        SkeletonRows(rows: 5),
+      ],
+    );
+  }
+}
+
 class _SyncHint extends ConsumerWidget {
   const _SyncHint({required this.status});
 
@@ -121,7 +244,7 @@ class _SyncHint extends ConsumerWidget {
         error: status.error!,
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.page,
-          AppSpacing.lg,
+          AppSpacing.md,
           AppSpacing.page,
           0,
         ),
@@ -136,16 +259,14 @@ class _SyncHint extends ConsumerWidget {
           AppSpacing.page,
           0,
         ),
-        child: _FirstRunCard(
-          onStart: () => ref.read(syncStatusProvider.notifier).syncNow(),
-        ),
+        child: _FirstRun(onStart: () => ref.read(syncStatusProvider.notifier).syncNow()),
       );
     }
     if (status.busy) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.page,
-          AppSpacing.lg,
+          AppSpacing.md,
           AppSpacing.page,
           0,
         ),
@@ -174,42 +295,31 @@ class _SyncHint extends ConsumerWidget {
   }
 }
 
-class _FirstRunCard extends StatelessWidget {
-  const _FirstRunCard({required this.onStart});
+class _FirstRun extends StatelessWidget {
+  const _FirstRun({required this.onStart});
 
   final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: context.colors.surfaceAlt,
-        border: Border.all(color: context.colors.line),
-        borderRadius: AppRadius.borderM,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text('还没有词条目录', style: context.text.subheading),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            '同步一次后即可搜索标题与标签；打开过的词条会保存在本机，方便离线阅读。',
-            style: context.text.bodySmall.copyWith(
-              color: context.colors.inkSecondary,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text('还没有词条目录', style: context.text.subheading),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          '同步一次后即可搜索标题与标签；打开过的词条会保存在本机，方便离线阅读。',
+          style: context.text.bodySmall.copyWith(
+            color: context.colors.inkSecondary,
           ),
-          const SizedBox(height: AppSpacing.md),
-          FilledButton(onPressed: onStart, child: const Text('开始同步')),
-        ],
-      ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        FilledButton(onPressed: onStart, child: const Text('开始同步')),
+      ],
     );
   }
 }
 
-/// 首页模块：统计、最新发现、最近创建、最近编辑、全站通告。
-///
-/// 模块缺失时整块隐藏（HO-3）；离线或请求失败不阻塞阅读入口。
 class _HomeFeedSection extends ConsumerWidget {
   const _HomeFeedSection();
 
@@ -217,22 +327,9 @@ class _HomeFeedSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final feed = ref.watch(homeFeedProvider);
     return feed.when(
-      loading: () => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            for (var index = 0; index < 2; index++)
-              Container(
-                height: 56,
-                margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: context.colors.surfaceAlt,
-                  borderRadius: AppRadius.borderM,
-                ),
-              ),
-          ],
-        ),
+      loading: () => const Padding(
+        padding: EdgeInsets.only(top: AppSpacing.lg),
+        child: SkeletonRows(rows: 3),
       ),
       error: (Object error, StackTrace stackTrace) => ErrorInline(
         error: error,
@@ -256,31 +353,21 @@ class _FeedUnavailable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        AppSpacing.section,
-        AppSpacing.page,
-        0,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text('暂时没有可显示的站点动态', style: context.text.subheading),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            '联网后下拉刷新即可。',
-            style: context.text.bodySmall.copyWith(
-              color: context.colors.inkSecondary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextButton(
-            onPressed: () => context.go(AppRoutes.bookmarksTab('cached')),
-            child: const Text('查看已缓存词条'),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        EmptyState(
+          icon: Icons.cloud_off,
+          title: '暂时没有可显示的站点动态',
+          hint: '联网后下拉刷新即可。',
+          actionLabel: '查看已缓存词条',
+          onAction: () => context.go(AppRoutes.bookmarksTab('cached')),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+          child: _RandomRow(),
+        ),
+      ],
     );
   }
 }
@@ -305,95 +392,64 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
   @override
   Widget build(BuildContext context) {
     final snapshot = widget.snapshot;
-    final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (snapshot.found.isNotEmpty) ...<Widget>[
           const SizedBox(height: AppSpacing.lg),
-          if (!snapshot.stats.isEmpty) ...<Widget>[
-            const SectionHeader(title: '站点概览'),
-            const SizedBox(height: AppSpacing.md),
-            Semantics(
-              button: true,
-              label: '查看全部词条',
-              child: InkWell(
-                onTap: () => context.go(AppRoutes.explore),
-                borderRadius: AppRadius.borderM,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                  child: Row(
-                    children: <Widget>[
-                      if (snapshot.stats.totalArticles != null)
-                        Expanded(
-                          child: _StatCell(
-                            label: '词条',
-                            value: snapshot.stats.totalArticles!,
-                          ),
-                        ),
-                      if (snapshot.stats.weeklyCreated != null)
-                        Expanded(
-                          child: _StatCell(
-                            label: '本周新增',
-                            value: snapshot.stats.weeklyCreated!,
-                          ),
-                        ),
-                      if (snapshot.stats.workingArticles != null)
-                        Expanded(
-                          child: _StatCell(
-                            label: '编辑中',
-                            value: snapshot.stats.workingArticles!,
-                          ),
-                        ),
-                    ],
-                  ),
+          _LeadStory(entry: snapshot.found.first),
+          for (final entry in snapshot.found.skip(1).take(2))
+            _FoundLine(entry: entry),
+          if (snapshot.found.length > 1)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.xxs,
+                AppSpacing.page,
+                0,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => _openActivity('found'),
+                  child: Text('更多发现 ${snapshot.found.length - 1}'),
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.section),
-          ],
-          if (snapshot.found.isNotEmpty) ...<Widget>[
-            SectionHeader(
-              title: '最新发现',
-              trailingLabel: _moreLabel(snapshot.found.length),
-              trailingSemanticLabel: '在动态中查看全部最新发现',
-              onTrailingTap: () => _openActivity('found'),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            for (final entry in snapshot.found.take(5)) _FoundRow(entry: entry),
-            const SizedBox(height: AppSpacing.section),
-          ],
-          if (snapshot.recentCreated.isNotEmpty) ...<Widget>[
-            SectionHeader(
+        ],
+        if (snapshot.recentCreated.isNotEmpty) ...<Widget>[
+          const SizedBox(height: AppSpacing.xl),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+            child: SectionHeader(
               title: '最近创建',
               trailingLabel: _moreLabel(snapshot.recentCreated.length),
               trailingSemanticLabel: '在动态中查看全部最近创建',
               onTrailingTap: () => _openActivity('created'),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            for (final entry in snapshot.recentCreated.take(5))
-              _SimpleArticleRow(
-                title: entry.title,
-                slug: entry.slug,
-                trailing: '',
-              ),
-            const SizedBox(height: AppSpacing.section),
-          ],
-          if (snapshot.recentEdits.isNotEmpty) ...<Widget>[
-            SectionHeader(
+          ),
+          for (final entry in snapshot.recentCreated.take(5))
+            _CreatedRow(entry: entry),
+        ],
+        if (snapshot.recentEdits.isNotEmpty) ...<Widget>[
+          const SizedBox(height: AppSpacing.xl),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+            child: SectionHeader(
               title: '最近编辑',
               trailingLabel: _moreLabel(snapshot.recentEdits.length),
               trailingSemanticLabel: '在动态中查看全部最近编辑',
               onTrailingTap: () => _openActivity('edits'),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            for (final entry in snapshot.recentEdits.take(5))
-              _RecentEditRow(entry: entry),
-            const SizedBox(height: AppSpacing.section),
-          ],
-          if (snapshot.notices.isNotEmpty) ...<Widget>[
-            SectionHeader(
+          ),
+          for (final entry in snapshot.recentEdits.take(5))
+            _EditRow(entry: entry),
+        ],
+        if (snapshot.notices.isNotEmpty) ...<Widget>[
+          const SizedBox(height: AppSpacing.xl),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+            child: SectionHeader(
               title: '全站通告',
               trailingLabel: snapshot.notices.length > 2
                   ? (_allNotices ? '收起' : '展开')
@@ -402,93 +458,137 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
               trailingChevron: false,
               onTrailingTap: () => setState(() => _allNotices = !_allNotices),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            for (final notice
-                in _allNotices ? snapshot.notices : snapshot.notices.take(2))
-              InkWell(
-                onTap: () => openSitePath(context, notice.url),
-                borderRadius: AppRadius.borderM,
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: colors.surfaceAlt,
-                    borderRadius: AppRadius.borderM,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(notice.title, style: context.text.bodySmall),
-                      if (notice.summary.isNotEmpty) ...<Widget>[
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          notice.summary,
-                          style: context.text.caption.copyWith(
-                            color: colors.inkSecondary,
-                          ),
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                      if (notice.author != null ||
-                          notice.publishedAt != null) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          <String>[
-                            if (notice.author != null) '由 ${notice.author} 发布',
-                            if (notice.publishedAt != null)
-                              _formatDay(notice.publishedAt!),
-                          ].join(' · '),
-                          style: context.text.micro.copyWith(
-                            color: colors.inkTertiary,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-          ],
+          ),
+          for (final notice
+              in _allNotices ? snapshot.notices : snapshot.notices.take(2))
+            _NoticeRow(notice: notice),
         ],
-      ),
-    );
-  }
-
-  static String _formatDay(DateTime time) {
-    final local = time.toLocal();
-    final month = local.month.toString().padLeft(2, '0');
-    final day = local.day.toString().padLeft(2, '0');
-    return '${local.year}-$month-$day';
-  }
-}
-
-class _StatCell extends StatelessWidget {
-  const _StatCell({required this.label, required this.value});
-
-  final String label;
-  final int value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          label,
-          style: context.text.micro.copyWith(color: context.colors.inkTertiary),
+        const SizedBox(height: AppSpacing.xl),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+          child: _RandomRow(),
         ),
-        const SizedBox(height: AppSpacing.xxs),
-        Text(
-          value.toString(),
-          style: context.text.title.copyWith(color: context.colors.ink),
-        ),
+        if (!snapshot.stats.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.xxl,
+              AppSpacing.page,
+              0,
+            ),
+            child: Text(
+              <String>[
+                if (snapshot.stats.totalArticles != null)
+                  '${snapshot.stats.totalArticles} 词条',
+                if (snapshot.stats.weeklyCreated != null)
+                  '${snapshot.stats.weeklyCreated} 本周新增',
+                if (snapshot.stats.workingArticles != null)
+                  '${snapshot.stats.workingArticles} 编写中',
+              ].join(' · '),
+              style: context.text.micro.copyWith(
+                color: context.colors.inkTertiary,
+              ),
+            ),
+          ),
       ],
     );
   }
 }
 
-class _FoundRow extends StatelessWidget {
-  const _FoundRow({required this.entry});
+class _LeadStory extends StatelessWidget {
+  const _LeadStory({required this.entry});
+
+  final HomeFoundEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final phrase = entry.phrase.isEmpty ? '发现' : entry.phrase;
+    final meta = <String>[
+      if (entry.dateLabel != null) entry.dateLabel!,
+      if (entry.actors.isNotEmpty) '由 ${entry.actors.join('、')} $phrase',
+    ].join(' · ');
+    return Semantics(
+      button: true,
+      label: '${entry.title}，最新发现',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: () => context.push(AppRoutes.article(entry.slug)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.md,
+            AppSpacing.page,
+            AppSpacing.md,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Container(
+                    width: 5,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: colors.accent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Text(
+                    '最新发现',
+                    style: context.text.micro.copyWith(
+                      color: colors.accent,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                  if (entry.dateLabel != null) ...<Widget>[
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      entry.dateLabel!,
+                      style: context.text.micro.copyWith(
+                        color: colors.inkTertiary,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(entry.title, style: context.text.title),
+              if (meta.isNotEmpty) ...<Widget>[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  meta,
+                  style: context.text.caption.copyWith(
+                    color: colors.inkSecondary,
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: <Widget>[
+                  Text(
+                    '阅读词条',
+                    style: context.text.caption.copyWith(
+                      color: colors.accent,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xxs),
+                  Icon(Icons.arrow_forward, size: 15, color: colors.accent),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FoundLine extends StatelessWidget {
+  const _FoundLine({required this.entry});
 
   final HomeFoundEntry entry;
 
@@ -498,63 +598,138 @@ class _FoundRow extends StatelessWidget {
     final meta = <String>[
       if (entry.dateLabel != null) entry.dateLabel!,
       if (entry.actors.isNotEmpty) '由 ${entry.actors.join('、')} $phrase',
-    ];
-    return _RowShell(
-      slug: entry.slug,
-      title: entry.title,
-      meta: meta.join(' · '),
+    ].join(' · ');
+    return InkWell(
+      onTap: () => context.push(AppRoutes.article(entry.slug)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.page,
+          vertical: AppSpacing.sm,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(entry.title, style: context.text.bodySmall),
+            if (meta.isNotEmpty) ...<Widget>[
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                meta,
+                style: context.text.micro.copyWith(
+                  color: context.colors.inkTertiary,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
 
-class _SimpleArticleRow extends StatelessWidget {
-  const _SimpleArticleRow({
-    required this.title,
-    required this.slug,
-    required this.trailing,
-  });
+class _CreatedRow extends StatelessWidget {
+  const _CreatedRow({required this.entry});
 
-  final String title;
-  final String slug;
-  final String trailing;
+  final HomeRecentCreated entry;
 
   @override
   Widget build(BuildContext context) {
-    return _RowShell(slug: slug, title: title, meta: trailing);
+    final mapped = const TagMapper().map(entry.tags);
+    final badges = articleBadges(
+      status: mapped.primaryStatus,
+      type: mapped.mediaType,
+      tags: entry.tags,
+      colors: context.colors,
+    ).take(2).toList(growable: false);
+    return InkWell(
+      onTap: () => context.push(AppRoutes.article(entry.slug)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.page,
+          vertical: AppSpacing.md,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            if (badges.isNotEmpty) ...<Widget>[
+              Wrap(
+                spacing: AppSpacing.sm,
+                children: <Widget>[
+                  for (final badge in badges) _MiniBadge(visual: badge),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xxs),
+            ],
+            Text(
+              entry.title,
+              style: context.text.bodySmall.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
-/// 最近编辑：保留作者 userId / 头像 / 主页链接，头像在 Phase 5 换成真实图片前用首字占位。
-class _RecentEditRow extends StatelessWidget {
-  const _RecentEditRow({required this.entry});
+class _MiniBadge extends StatelessWidget {
+  const _MiniBadge({required this.visual});
+
+  final StatusVisual visual;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          width: 5,
+          height: 5,
+          decoration: BoxDecoration(
+            color: visual.color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          visual.label,
+          style: context.text.micro.copyWith(color: visual.color),
+        ),
+      ],
+    );
+  }
+}
+
+class _EditRow extends StatelessWidget {
+  const _EditRow({required this.entry});
 
   final HomeRecentEdit entry;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final editor = entry.editor;
-    final initial = editor.name.isEmpty
-        ? '?'
-        : String.fromCharCode(editor.name.runes.first);
     final meta = <String>[
       if (entry.editedAt != null) _formatMinute(entry.editedAt!),
-      if (editor.name.isNotEmpty) editor.name,
     ].join(' · ');
     return InkWell(
       onTap: () => context.push(AppRoutes.article(entry.slug)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.page,
+          vertical: AppSpacing.md,
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            CircleAvatar(
-              radius: 14,
-              backgroundColor: colors.surfaceAlt,
-              child: Text(
-                initial,
-                style: context.text.micro.copyWith(color: colors.inkSecondary),
+            UserAvatar(
+              user: UserReference(
+                name: editor.name,
+                userId: editor.userId,
+                profileUrl: editor.profileUrl,
+                avatarUrl: editor.avatarUrl,
+                source: 'home_recent_edits',
               ),
+              size: 24,
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
@@ -563,19 +738,20 @@ class _RecentEditRow extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     entry.title,
-                    style: context.text.bodySmall.copyWith(color: colors.ink),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (meta.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      meta,
-                      style: context.text.micro.copyWith(
-                        color: colors.inkTertiary,
-                      ),
+                    style: context.text.bodySmall.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
-                  ],
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    <String>[
+                      if (editor.name.isNotEmpty) editor.name,
+                      if (meta.isNotEmpty) meta,
+                    ].join(' · '),
+                    style: context.text.micro.copyWith(
+                      color: context.colors.inkTertiary,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -587,49 +763,115 @@ class _RecentEditRow extends StatelessWidget {
 
   static String _formatMinute(DateTime time) {
     final local = time.toLocal();
-    final month = local.month.toString().padLeft(2, '0');
-    final day = local.day.toString().padLeft(2, '0');
     final hour = local.hour.toString().padLeft(2, '0');
     final minute = local.minute.toString().padLeft(2, '0');
-    return '$month-$day $hour:$minute';
+    return '${local.month}月${local.day}日 $hour:$minute';
   }
 }
 
-class _RowShell extends StatelessWidget {
-  const _RowShell({
-    required this.slug,
-    required this.title,
-    required this.meta,
-  });
+class _NoticeRow extends StatelessWidget {
+  const _NoticeRow({required this.notice});
 
-  final String slug;
-  final String title;
-  final String meta;
+  final HomeNotice notice;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () => context.push(AppRoutes.article(slug)),
+      onTap: () => openSitePath(context, notice.url),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.page,
+          vertical: AppSpacing.md,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(
-              title,
-              style: context.text.bodySmall.copyWith(color: context.colors.ink),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            if (meta.isNotEmpty) ...<Widget>[
+            Text(notice.title, style: context.text.bodySmall),
+            if (notice.summary.isNotEmpty) ...<Widget>[
               const SizedBox(height: AppSpacing.xxs),
               Text(
-                meta,
+                notice.summary,
+                style: context.text.caption.copyWith(
+                  color: context.colors.inkSecondary,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+            if (notice.author != null || notice.publishedAt != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                <String>[
+                  if (notice.author != null) '由 ${notice.author} 发布',
+                  if (notice.publishedAt != null) _formatDay(notice.publishedAt!),
+                ].join(' · '),
                 style: context.text.micro.copyWith(
                   color: context.colors.inkTertiary,
                 ),
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _formatDay(DateTime time) {
+    final local = time.toLocal();
+    return '${local.month}月${local.day}日';
+  }
+}
+
+class _RandomRow extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
+    return InkWell(
+      borderRadius: AppRadius.borderM,
+      onTap: () async {
+        final repository = await ref.read(repositoryProvider.future);
+        final entry = repository.randomArticle();
+        if (entry == null || !context.mounted) return;
+        context.push(AppRoutes.article(entry.slug));
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.md,
+        ),
+        decoration: BoxDecoration(
+          border: Border.all(color: colors.line),
+          borderRadius: AppRadius.borderM,
+        ),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.accentSoft,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.shuffle, size: 16, color: colors.accent),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('随机看看', style: context.text.bodySmall),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    '从全部词条中随机打开一篇',
+                    style: context.text.micro.copyWith(
+                      color: colors.inkTertiary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, size: 18, color: colors.inkTertiary),
           ],
         ),
       ),

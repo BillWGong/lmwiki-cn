@@ -476,9 +476,9 @@ void main() {
     );
   }, skip: !enabled);
 
-  testWidgets('动态', (WidgetTester tester) async {
+  testWidgets('社区动态', (WidgetTester tester) async {
     await _pump(tester, _environment());
-    await tapNav(tester, '动态');
+    await tapNav(tester, '社区');
     await tester.tap(find.text('最新发现'));
     await tester.pumpAndSettle();
     await expectLater(
@@ -504,7 +504,14 @@ void main() {
     await tapNav(tester, '我的');
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/10_settings.png'),
+      matchesGoldenFile('../../../../docs/screenshots/ux/10_me.png'),
+    );
+
+    await tester.tap(find.byTooltip('设置'));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('../../../../docs/screenshots/ux/11_settings.png'),
     );
 
     await tester.dragUntilVisible(
@@ -517,13 +524,13 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/11_storage.png'),
+      matchesGoldenFile('../../../../docs/screenshots/ux/12_storage.png'),
     );
   }, skip: !enabled);
 
   testWidgets('诊断信息', (WidgetTester tester) async {
     await _pump(tester, _environment());
-    await tapNav(tester, '我的');
+    await openSettings(tester);
     await tester.dragUntilVisible(
       find.text('诊断信息'),
       find.byType(ListView).last,
@@ -534,7 +541,7 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/12_diagnostics.png'),
+      matchesGoldenFile('../../../../docs/screenshots/ux/13_diagnostics.png'),
     );
   }, skip: !enabled);
 
