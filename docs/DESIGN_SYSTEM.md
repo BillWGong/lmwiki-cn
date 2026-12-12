@@ -309,3 +309,23 @@
 | 状态 | `StatusVisual`（文字+图标+颜色三件套） |
 
 禁止在 widget 里写魔法数字；所有值必须来自 token。
+
+## 10. Phase 5.1 重设计状态（2026-12-12）
+
+Phase 5 首轮 UI 未获得负责人认可。本轮不继续微调现有页面，而是先完成三套可运行高保真原型：
+
+- Direction A · Editorial Archive
+- Direction B · Community-first
+- Direction C · Modern Web / Hybrid
+
+入口：`prototypes/index.html`；截图：`docs/screenshots/phase5_1/`；说明：`docs/DESIGN_PROTOTYPES.md`。
+
+设计硬约束：
+
+- 原站完整标题必须保留；详情页不得截断；不得拆分/改写标题。
+- 作者信息在词条顶部，文末只保留来源与授权。
+- 链接、引用、状态、用户、媒体使用统一视觉语言。
+- 不用默认 Material 外观作为产品视觉基础；但保留触控区域、对比度、字体缩放与无障碍。
+- 原型选择前不迁移正式 UI；迁移后必须重跑 Phase 4 媒体/脚注/目录/收藏/离线回归。
+
+技术路线结论见 `docs/UI_TECH_EVALUATION.md`：推荐保留 Flutter，重建自定义设计体系；官方协作与媒体播放继续使用隔离 WebView。

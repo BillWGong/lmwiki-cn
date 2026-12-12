@@ -34,9 +34,11 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 - **Phase 4 已完成**：核心页面与阅读增强（P4-01…P4-13）经四轮人工复验，
   2026-12-12 阶段验收通过，稳定基线 `b7ddcb9`；未验证细项与非阻塞遗留见 Phase 6 backlog。
 - **Phase 4.5 研究已完成**：社区能力研究，产物见 `docs/COMMUNITY_RESEARCH.md` 与四份社区规格；账号与写入实验待授权。
-- **Phase 5 进行中（当前优先）**：只读社区 P5-01/P5-02/P5-03/P5-04 与 B 层网页入口 P5-15 已实现
-  （`code_done`，待 Android 真机验收）；依赖凭据/授权的 P5-05..P5-08、P5-10..P5-12、P5-14 为 `blocked`；
-  P5-09 依赖 P5-08，同为 `blocked`；原生论坛写入 P5-13 为 `deferred`（暂缓，非永久放弃）。
+- **Phase 5 进行中（当前优先）**：只读社区与 B 层网页入口已实现；Phase 5.1 已完成
+  已确认缺陷修复、官方网页协作容器 PoC、本地编辑器与三套设计原型，**等待负责人选择设计方向**。
+  依赖凭据/授权的 P5-05..P5-12、P5-14 为 `blocked`；P5-13 为 `deferred`。
+- **Phase 5.1 设计闸门**：正式 UI 迁移必须等负责人在 `prototypes/` 三套方向中选定；
+  未选定前不得重写正式展示层。设计任务书见 `docs/PHASE5_1_BRIEF.md`。
 - **Phase 6 未开始**：测试与发布审查；Phase 4 非阻塞遗留进入 `docs/TASKS.md` 第 7.1 节 backlog。
 
 未在 Android 真机验证的能力必须标注「未验证」；iOS 按 ADR 0010 延期，不作为 V1.0 条件。
@@ -115,12 +117,16 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 | `docs/UAT_PHASE4.md` | Phase 4 人工验收结果（83/97）、问题编号与修复、待复验清单 |
 | `docs/UX_AUDIT.md` | UI/UX 审查与两轮修复记录（含截图索引与待真机项） |
 | `docs/MEDIA_COMPATIBILITY.md` | 图片/视频/音频/嵌入组件的真实支持矩阵与边界 |
+| `docs/UAT_PHASE5.md` | Phase 5 人工验收（54/75）与 5.1 修复记录 |
+| `docs/PRODUCT_REDESIGN.md` | Phase 5.1 设计原则、标题规范与信息架构 |
+| `docs/UI_TECH_EVALUATION.md` | Flutter / Web-first / Hybrid 路线比较与推荐 |
+| `docs/DESIGN_PROTOTYPES.md` | 三套原型入口、截图与预览方式 |
 | `docs/COMMUNITY_RESEARCH.md` | Phase 4.5：Wikidot 社区能力研究与五态矩阵 |
 | `docs/AUTH_SPEC.md` | 账号认证、凭据、会话与私有分区 |
 | `docs/EDITOR_SPEC.md` | 源码编辑、预览、差异、冲突、标签、草稿 |
 | `docs/FORUM_SPEC.md` | 论坛与讨论区只读、举报与提醒适配 |
 | `docs/USER_PROFILE_SPEC.md` | 用户引用、公开资料、隐私边界 |
-| `docs/adr/` | 架构决策记录 0001–0019 |
+| `docs/adr/` | 架构决策记录 0001–0021 |
 
 ## 6. 研究脚本
 
