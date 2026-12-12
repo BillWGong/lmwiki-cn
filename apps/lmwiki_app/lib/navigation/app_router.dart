@@ -9,6 +9,9 @@ import '../features/activity/activity_page.dart';
 import '../features/article/article_page.dart';
 import '../features/bookmarks/bookmarks_page.dart';
 import '../features/community/forum_pages.dart';
+import '../features/community/official_web_entry.dart';
+import '../features/community/official_web_page.dart';
+import '../features/editor/local_editor_page.dart';
 import '../features/community/user_profile_page.dart';
 import '../features/explore/explore_page.dart';
 import '../features/home/home_page.dart';
@@ -171,6 +174,35 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
             },
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.official,
+        pageBuilder: (BuildContext context, GoRouterState state) {
+          final rawUrl = state.uri.queryParameters['url'];
+          final uri = rawUrl == null ? null : Uri.tryParse(rawUrl);
+          final title = state.uri.queryParameters['title'] ?? '官方页面';
+          if (uri == null || !isOfficialWebUri(uri)) {
+            return AppTransitions.article(
+              key: state.pageKey,
+              child: NotFoundPage(location: state.uri.toString()),
+            );
+          }
+          return AppTransitions.article(
+            key: state.pageKey,
+            child: OfficialWebPage(url: uri, title: title),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.editor,
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            AppTransitions.article(
+              key: state.pageKey,
+              child: LocalEditorPage(
+                slug: state.uri.queryParameters['slug'] ?? 'draft',
+                title: state.uri.queryParameters['title'] ?? '',
+              ),
+            ),
       ),
       GoRoute(
         path: AppRoutes.userPattern,

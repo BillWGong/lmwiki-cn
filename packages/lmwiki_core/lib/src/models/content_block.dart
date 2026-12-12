@@ -659,6 +659,23 @@ final class FootnoteItem {
   final int index;
   final List<InlineContent> inlines;
 
+  /// 展示用行内内容：去掉站点在脚注正文前输出的「N.」编号。
+  ///
+  /// 上游 HTML 的 `.footnote-footer` 自带一个指回正文的编号链接，
+  /// 客户端文末列表与弹层会另行渲染编号；这里只做展示归一化，
+  /// 不修改原始 JSON，也不影响正文引用编号。
+  List<InlineContent> get displayInlines {
+    if (inlines.isEmpty) return inlines;
+    final first = inlines.first;
+    if (first is! TextInline) return inlines;
+    final stripped = first.text.replaceFirst(RegExp(r'^\s*\d+\s*[.、．]\s*'), '');
+    if (stripped == first.text) return inlines;
+    return <InlineContent>[
+      if (stripped.isNotEmpty) TextInline(text: stripped, marks: first.marks),
+      ...inlines.skip(1),
+    ];
+  }
+
   JsonMap toJson() => <String, Object?>{
         'index': index,
         'inlines': inlines

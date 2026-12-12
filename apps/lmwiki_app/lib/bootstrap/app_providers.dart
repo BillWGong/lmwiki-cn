@@ -17,6 +17,7 @@ import '../core/app_settings.dart';
 import '../core/perf_trace.dart';
 import '../core/settings_store.dart';
 import '../features/article/media/media_loader.dart';
+import '../features/editor/local_draft_store.dart';
 import 'app_bootstrap.dart';
 import 'app_environment.dart';
 import 'app_services.dart';
@@ -69,6 +70,14 @@ final repositoryProvider = FutureProvider<LmWikiRepository>(
   name: 'repository',
   retry: (int retryCount, Object error) => null,
 );
+
+/// 本地编辑草稿（JSON 文件，不上传、不进 SQLite）。
+final localDraftStoreProvider = Provider<LocalDraftStore>((Ref ref) {
+  final environment = ref.watch(appEnvironmentProvider);
+  return LocalDraftStore(
+    File(p.join(environment.dataDirectory.path, 'edit_drafts.json')),
+  );
+}, name: 'localDraftStore');
 
 /// 社区只读服务（论坛、成员列表、公开用户资料）；只在内存缓存。
 final communityProvider = FutureProvider<CommunityService>(

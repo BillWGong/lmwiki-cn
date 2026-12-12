@@ -22,6 +22,8 @@ abstract final class AppRoutes {
   static const String forumCategoryPattern = '/forum/c/:id';
   static const String forumThreadPattern = '/forum/t/:id';
   static const String userPattern = '/user/:name';
+  static const String official = '/official';
+  static const String editor = '/editor';
 
   static String article(String slug) {
     final cleaned = slug.startsWith('/') ? slug.substring(1) : slug;
@@ -50,6 +52,16 @@ abstract final class AppRoutes {
       page <= 1 ? '/forum/c/$id' : '/forum/c/$id?page=$page';
 
   static String forumThread(int id) => '/forum/t/$id';
+
+  /// 官方协作容器（登录/编辑/回复/发新主题）。
+  static String officialPage({required String url, required String title}) =>
+      '$official?url=${Uri.encodeQueryComponent(url)}'
+      '&title=${Uri.encodeQueryComponent(title)}';
+
+  /// 本地编辑草稿（不依赖授权，不上传）。
+  static String editorPage({String slug = 'draft', String title = ''}) =>
+      '$editor?slug=${Uri.encodeQueryComponent(slug)}'
+      '&title=${Uri.encodeQueryComponent(title)}';
 
   /// 动态页的指定分类：`created` / `edits` / `found` / `forum`。
   static String activityCategory(String category) =>

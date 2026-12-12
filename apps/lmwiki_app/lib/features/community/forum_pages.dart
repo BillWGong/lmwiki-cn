@@ -23,6 +23,7 @@ import '../article/article_renderer.dart';
 import '../article/media/media_loader.dart';
 import 'forum_controllers.dart';
 import 'official_web_entry.dart';
+import 'site_link.dart';
 import 'widgets/user_mention.dart';
 
 /// 论坛板块列表。
@@ -44,6 +45,7 @@ class ForumHomePage extends ConsumerWidget {
         data: (ForumIndex index) => RefreshIndicator(
           onRefresh: () => ref.read(forumIndexProvider.notifier).refresh(),
           child: ListView(
+            key: const PageStorageKey<String>('forum-home'),
             padding: const EdgeInsets.only(bottom: AppSpacing.huge),
             children: <Widget>[
               if (offline) const _OfflineBanner(),
@@ -224,10 +226,10 @@ class ForumCategoryPageView extends ConsumerWidget {
           IconButton(
             tooltip: '在浏览器中发新主题',
             icon: const Icon(Icons.edit_outlined),
-            onPressed: () => openOfficialPage(
+            onPressed: () => openOfficialWeb(
               context,
               CommunityLinks.newThread(categoryId),
-              action: '发起新主题',
+              title: '发起新主题',
             ),
           ),
           const SizedBox(width: AppSpacing.xs),
@@ -243,6 +245,7 @@ class ForumCategoryPageView extends ConsumerWidget {
           onRefresh: () =>
               ref.read(forumCategoryProvider(args).notifier).refresh(),
           child: ListView(
+            key: PageStorageKey<String>('forum-category-$categoryId-$page'),
             padding: const EdgeInsets.only(bottom: AppSpacing.xl),
             children: <Widget>[
               if (offline) const _OfflineBanner(),
@@ -399,7 +402,7 @@ class ForumThreadPageView extends ConsumerWidget {
                 case 'reply':
                   final url = thread.value?.sourceUrl;
                   if (url != null) {
-                    openOfficialPage(context, Uri.parse(url), action: '回复');
+                    openOfficialWeb(context, Uri.parse(url), title: '回复');
                   }
                   break;
                 case 'rules':
@@ -430,6 +433,7 @@ class ForumThreadPageView extends ConsumerWidget {
           onRefresh: () =>
               ref.read(forumThreadProvider(threadId).notifier).refresh(),
           child: ListView(
+            key: const PageStorageKey<String>('forum-home'),
             padding: const EdgeInsets.only(bottom: AppSpacing.huge),
             children: <Widget>[
               if (offline) const _OfflineBanner(),
@@ -452,10 +456,10 @@ class ForumThreadPageView extends ConsumerWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: OutlinedButton.icon(
-                    onPressed: () => openOfficialPage(
+                    onPressed: () => openOfficialWeb(
                       context,
                       Uri.parse(data.sourceUrl),
-                      action: '回复',
+                      title: '回复',
                     ),
                     icon: const Icon(Icons.open_in_new, size: 16),
                     label: const Text('在浏览器中回复'),
@@ -639,7 +643,7 @@ class _PostView extends StatelessWidget {
             scale: settings.readingScale.factor,
             lineHeight: settings.readingLineHeight.factor,
             media: media,
-            onInternalLink: (String target) => _openSiteLink(context, target),
+            onInternalLink: (String target) => openSitePath(context, target),
             onExternalLink: (Uri uri) => openExternalLink(context, uri),
             onUserTap: (UserInline user) => context.push(
               AppRoutes.user(
@@ -664,25 +668,6 @@ class _PostView extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// 帖内站内链接：论坛链接进原生页，其余按词条打开。
-void _openSiteLink(BuildContext context, String href) {
-  final uri = Uri.tryParse(href);
-  final path = uri?.path ?? href;
-  final threadId = CommunityUrls.parseThreadPath(path);
-  if (threadId != null) {
-    context.push(AppRoutes.forumThread(threadId));
-    return;
-  }
-  final category = CommunityUrls.parseCategoryPath(path);
-  if (category != null) {
-    context.push(AppRoutes.forumCategory(category.id, page: category.page));
-    return;
-  }
-  if (path.startsWith('/')) {
-    context.push(AppRoutes.article(path));
   }
 }
 

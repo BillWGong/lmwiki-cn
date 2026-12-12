@@ -148,6 +148,11 @@ class SettingsPage extends ConsumerWidget {
                 onTap: () => context.push(AppRoutes.forum),
               ),
               _SettingRow(
+                label: '本地草稿编辑器',
+                value: '',
+                onTap: () => context.push(AppRoutes.editorPage()),
+              ),
+              _SettingRow(
                 label: '站规',
                 value: '',
                 onTap: () =>
@@ -188,10 +193,10 @@ class SettingsPage extends ConsumerWidget {
               _SettingRow(
                 label: '在 Wikidot 官方网页登录或管理账号',
                 value: '',
-                onTap: () => openOfficialPage(
+                onTap: () => openOfficialWeb(
                   context,
                   CommunityLinks.wikidotAccount(),
-                  action: '登录或管理账号',
+                  title: 'Wikidot 账号',
                 ),
               ),
               Padding(

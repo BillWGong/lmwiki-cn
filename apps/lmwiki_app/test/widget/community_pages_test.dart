@@ -263,19 +263,10 @@ void main() {
     expect(find.text('KANG虚拟机'), findsWidgets);
     expect(find.byType(Scrollable), findsWidgets);
 
-    expect(find.text('讨论（3）'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('编辑这个词条'), 200);
-    expect(find.text('讨论（3）'), findsOneWidget);
-    expect(find.text('编辑这个词条'), findsOneWidget);
-    expect(find.textContaining('编辑与源码保存在 Wikidot 官方页面完成'), findsOneWidget);
-    // 没有本地编辑器，不显示「保存」「发布」等无效按钮。
+    expect(find.text('讨论 3'), findsOneWidget);
+    expect(find.text('编辑'), findsOneWidget);
+    // 没有本地保存/发布按钮；编辑与回复只走官方页面。
     expect(find.text('保存'), findsNothing);
     expect(find.text('发布'), findsNothing);
-
-    await tester.tap(find.text('编辑这个词条'));
-    await tester.pumpAndSettle();
-    expect(find.text('将离开应用'), findsOneWidget);
-    expect(find.textContaining('/edit/true'), findsNothing);
-    expect(find.text('取消'), findsOneWidget);
   });
 }

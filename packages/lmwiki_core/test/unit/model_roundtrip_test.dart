@@ -243,4 +243,25 @@ void main() {
     expect(restored.primaryStatus, MediaStatus.partiallyFound);
     expect(restored.mediaType, MediaType.game);
   });
+
+  test('脚注展示去掉站点自带的重复编号', () {
+    final item = FootnoteItem(
+      index: 2,
+      inlines: <InlineContent>[
+        const TextInline(text: '2. '),
+        const TextInline(text: '参考资料'),
+      ],
+    );
+    expect(item.displayInlines, hasLength(1));
+    expect((item.displayInlines.single as TextInline).text, '参考资料');
+    // 原始数据保持不变，JSON 往返不受影响。
+    expect(item.toJson()['inlines'], hasLength(2));
+
+    final noNumber = FootnoteItem(
+      index: 3,
+      inlines: <InlineContent>[const TextInline(text: '没有编号')],
+    );
+    expect(noNumber.displayInlines.single, isA<TextInline>());
+    expect((noNumber.displayInlines.single as TextInline).text, '没有编号');
+  });
 }

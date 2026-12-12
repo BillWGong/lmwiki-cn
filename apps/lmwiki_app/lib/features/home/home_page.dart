@@ -16,6 +16,7 @@ import '../../design_system/app_typography.dart';
 import '../../design_system/components/foundation.dart';
 import '../../design_system/components/states.dart';
 import '../../navigation/routes.dart';
+import '../community/site_link.dart';
 import 'home_controller.dart';
 
 class HomePage extends ConsumerWidget {
@@ -405,7 +406,7 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
             for (final notice
                 in _allNotices ? snapshot.notices : snapshot.notices.take(2))
               InkWell(
-                onTap: () => context.push(AppRoutes.article(notice.slug)),
+                onTap: () => openSitePath(context, notice.url),
                 borderRadius: AppRadius.borderM,
                 child: Container(
                   margin: const EdgeInsets.only(bottom: AppSpacing.md),

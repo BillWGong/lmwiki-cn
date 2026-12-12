@@ -235,16 +235,16 @@ void main() {
     expect(_position(tester).pixels, closeTo(saved, 2));
   });
 
-  testWidgets('页脚展示创建者与最后编辑者署名', (WidgetTester tester) async {
+  testWidgets('词条顶部展示创建者与最后编辑者署名，文末保留来源', (WidgetTester tester) async {
     final container = await _container(_environment());
     await _pumpArticle(tester, container);
 
+    expect(find.textContaining('创建'), findsWidgets);
+    expect(find.textContaining('最近编辑'), findsWidgets);
+    expect(find.text('BillWGong'), findsWidgets);
+
     await tester.scrollUntilVisible(find.text('来源与授权'), 400);
     await tester.pumpAndSettle();
-
-    expect(find.text('创建者'), findsOneWidget);
-    expect(find.text('最后编辑'), findsOneWidget);
-    expect(find.text('BillWGong'), findsWidgets);
     expect(find.text('查看原文'), findsOneWidget);
   });
 }

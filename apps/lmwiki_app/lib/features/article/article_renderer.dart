@@ -336,7 +336,7 @@ class _BlockView extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
                                 _InlineText(
-                                  inlines: item.inlines,
+                                  inlines: item.displayInlines,
                                   style: context.text.caption.copyWith(
                                     color: colors.inkSecondary,
                                   ),

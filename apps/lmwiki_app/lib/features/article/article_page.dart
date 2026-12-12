@@ -22,6 +22,7 @@ import '../../design_system/components/states.dart';
 import '../../design_system/status_visual.dart';
 import '../../navigation/routes.dart';
 import '../community/official_web_entry.dart';
+import '../community/site_link.dart';
 import '../community/widgets/user_mention.dart';
 import 'article_controller.dart';
 import 'article_renderer.dart';
@@ -99,6 +100,14 @@ class ArticlePage extends ConsumerWidget {
                 }
               },
             ),
+          if (article.value case final FullArticleView view)
+            IconButton(
+              tooltip: '本地编辑草稿',
+              icon: const Icon(Icons.edit_note_outlined),
+              onPressed: () => context.push(
+                AppRoutes.editorPage(slug: view.slug, title: view.title),
+              ),
+            ),
           if (article.value is FullArticleView)
             IconButton(
               tooltip: '分享',
@@ -171,6 +180,8 @@ class _ArticleContentView extends ConsumerStatefulWidget {
 
 class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
   late ScrollController _scrollController;
+  final GlobalKey<_ArticleBodySectionState> _bodyKey =
+      GlobalKey<_ArticleBodySectionState>();
 
   @override
   void initState() {
@@ -254,23 +265,16 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.page,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(view.title, style: context.text.display),
-                          const SizedBox(height: AppSpacing.sm),
-                          BadgeRow(
-                            badges: articleBadges(
-                              status: _statusOf(view.tags),
-                              type: _typeOf(view.tags),
-                              tags: view.tags,
-                              colors: colors,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          Hairline(),
-                          const SizedBox(height: AppSpacing.xxl),
-                        ],
+                      child: _ArticleHeader(
+                        view: view,
+                        colors: colors,
+                        hasToc: view.blocks.any(
+                          (ContentBlock block) =>
+                              block is HeadingBlock &&
+                              block.level >= 2 &&
+                              block.level <= 4,
+                        ),
+                        onOpenToc: () => _bodyKey.currentState?.openToc(),
                       ),
                     ),
                     Padding(
@@ -278,14 +282,14 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
                         horizontal: AppSpacing.page,
                       ),
                       child: _ArticleBodySection(
+                        key: _bodyKey,
                         view: view,
                         settings: settings,
                         fontFamily: fontFamily,
                         scrollController: _scrollController,
                         media: widget.media,
-                        onInternalLink: (String target) {
-                          context.push('/article/${_encodeSlug(target)}');
-                        },
+                        onInternalLink: (String target) =>
+                            openSitePath(context, target),
                         onExternalLink: (Uri uri) =>
                             openExternalLink(context, uri),
                         onUserTap: (UserInline user) => context.push(
@@ -296,12 +300,6 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
                           ),
                         ),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.page,
-                      ),
-                      child: _CommunityActions(view: view),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(
@@ -318,9 +316,6 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
       ),
     );
   }
-
-  static String _encodeSlug(String slug) =>
-      slug.startsWith('/') ? slug.substring(1) : slug;
 
   /// 只有离线或内容可能过期时才提示来源版本，正常联网阅读不打扰。
   static String? _cacheNotice(FullArticleView view) {
@@ -344,94 +339,104 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
   }
 }
 
-/// 社区入口：词条讨论与官方网页编辑。
+/// 词条头部：完整标题、状态、作者与常用操作。
 ///
-/// 讨论为原生只读；编辑与源码保存在 Wikidot 官方页面完成，
-/// 不显示无作用的本地编辑按钮。
-class _CommunityActions extends StatelessWidget {
-  const _CommunityActions({required this.view});
+/// 标题始终使用原站完整标题，不拆分、不缩写；长标题通过排版换行呈现。
+/// 作者信息只在这里出现一次，文末只保留来源与授权。
+class _ArticleHeader extends StatelessWidget {
+  const _ArticleHeader({
+    required this.view,
+    required this.colors,
+    required this.hasToc,
+    required this.onOpenToc,
+  });
 
   final FullArticleView view;
+  final AppColors colors;
+  final bool hasToc;
+  final VoidCallback onOpenToc;
 
   @override
   Widget build(BuildContext context) {
     final discussion = _discussionUri();
     final edit = _editUri();
+    final metadata = view.metadata;
+    final hasCreated =
+        metadata.createdByRef != null ||
+        (metadata.createdBy?.trim().isNotEmpty ?? false);
+    final hasEdited =
+        metadata.lastEditedByRef != null ||
+        (metadata.lastEditedBy?.trim().isNotEmpty ?? false);
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const SizedBox(height: AppSpacing.xxl),
-        if (discussion != null)
-          InkWell(
-            onTap: () {
-              final threadId = CommunityUrls.parseThreadPath(discussion.path);
-              if (threadId == null) {
-                openExternalLink(context, discussion);
-                return;
-              }
-              context.push(AppRoutes.forumThread(threadId));
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-              child: Row(
-                children: <Widget>[
-                  Icon(
-                    Icons.forum_outlined,
-                    size: 20,
-                    color: context.colors.inkSecondary,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      view.discussionCount == null
-                          ? '讨论'
-                          : '讨论（${view.discussionCount}）',
-                      style: context.text.bodySmall,
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right,
-                    size: 18,
-                    color: context.colors.inkTertiary,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        if (edit != null)
-          InkWell(
-            onTap: () => openOfficialPage(context, edit, action: '编辑'),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-              child: Row(
-                children: <Widget>[
-                  Icon(
-                    Icons.edit_outlined,
-                    size: 20,
-                    color: context.colors.inkSecondary,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text('编辑这个词条', style: context.text.bodySmall),
-                  ),
-                  Icon(
-                    Icons.open_in_new,
-                    size: 16,
-                    color: context.colors.inkTertiary,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-          child: Text(
-            '编辑与源码保存在 Wikidot 官方页面完成。',
-            style: context.text.micro.copyWith(
-              color: context.colors.inkTertiary,
-            ),
+        Text(view.title, style: context.text.display),
+        const SizedBox(height: AppSpacing.sm),
+        BadgeRow(
+          badges: articleBadges(
+            status: _ArticleContentViewState._statusOf(view.tags),
+            type: _ArticleContentViewState._typeOf(view.tags),
+            tags: view.tags,
+            colors: colors,
           ),
         ),
+        if (hasCreated || hasEdited) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          if (hasCreated)
+            _AuthorLine(
+              label: '创建',
+              reference: metadata.createdByRef,
+              name: metadata.createdBy,
+              time: metadata.createdAt,
+            ),
+          if (hasEdited)
+            _AuthorLine(
+              label: '最近编辑',
+              reference: metadata.lastEditedByRef,
+              name: metadata.lastEditedBy,
+              time: metadata.lastEditedAt,
+            ),
+        ],
+        const SizedBox(height: AppSpacing.sm),
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          children: <Widget>[
+            if (hasToc)
+              _HeaderAction(
+                icon: Icons.toc_outlined,
+                label: '目录',
+                onTap: onOpenToc,
+              ),
+            if (discussion != null)
+              _HeaderAction(
+                icon: Icons.forum_outlined,
+                label: view.discussionCount == null
+                    ? '讨论'
+                    : '讨论 ${view.discussionCount}',
+                onTap: () {
+                  final threadId = CommunityUrls.parseThreadPath(
+                    discussion.path,
+                  );
+                  if (threadId == null) {
+                    openExternalLink(context, discussion);
+                    return;
+                  }
+                  context.push(AppRoutes.forumThread(threadId));
+                },
+              ),
+            if (edit != null)
+              _HeaderAction(
+                icon: Icons.edit_outlined,
+                label: '编辑',
+                onTap: () => openOfficialWeb(context, edit, title: '编辑词条'),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Hairline(),
+        const SizedBox(height: AppSpacing.xxl),
       ],
     );
   }
@@ -447,6 +452,84 @@ class _CommunityActions extends StatelessWidget {
     if (uri == null || !uri.hasScheme) return null;
     final path = uri.path.endsWith('/') ? uri.path : '${uri.path}/';
     return uri.replace(path: '${path}edit/true', query: null, fragment: null);
+  }
+}
+
+/// 作者行：头像 + 可点击用户名 + 时间。
+class _AuthorLine extends StatelessWidget {
+  const _AuthorLine({
+    required this.label,
+    required this.reference,
+    required this.name,
+    required this.time,
+  });
+
+  final String label;
+  final UserReference? reference;
+  final String? name;
+  final DateTime? time;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.text.micro.copyWith(
+      color: context.colors.inkTertiary,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
+      child: Row(
+        children: <Widget>[
+          Text('$label ', style: style),
+          if (reference != null)
+            Flexible(
+              child: UserMention(
+                user: reference!,
+                avatarSize: 18,
+                style: style.copyWith(color: context.colors.inkSecondary),
+              ),
+            )
+          else
+            Flexible(
+              child: Text(
+                name?.trim() ?? '',
+                style: style.copyWith(color: context.colors.inkSecondary),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          if (time != null) ...<Widget>[
+            const SizedBox(width: AppSpacing.xs),
+            Text(_SourceFooter._formatDate(time!), style: style),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: context.colors.inkSecondary,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+        minimumSize: const Size(0, AppSpacing.touchTarget),
+        visualDensity: VisualDensity.compact,
+      ),
+      icon: Icon(icon, size: 16),
+      label: Text(label, style: context.text.caption),
+    );
   }
 }
 
@@ -476,20 +559,6 @@ class _SourceFooter extends StatelessWidget {
           AppInfo.licenseNote,
           style: context.text.caption.copyWith(color: colors.inkTertiary),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        _CreditRow(
-          label: '创建者',
-          reference: view.metadata.createdByRef,
-          name: view.metadata.createdBy,
-          time: view.metadata.createdAt,
-        ),
-        const SizedBox(height: AppSpacing.xxs),
-        _CreditRow(
-          label: '最后编辑',
-          reference: view.metadata.lastEditedByRef,
-          name: view.metadata.lastEditedBy,
-          time: view.metadata.lastEditedAt,
-        ),
         const SizedBox(height: AppSpacing.md),
         Align(
           alignment: Alignment.centerLeft,
@@ -509,58 +578,6 @@ class _SourceFooter extends StatelessWidget {
     final month = local.month.toString().padLeft(2, '0');
     final day = local.day.toString().padLeft(2, '0');
     return '${local.year}-$month-$day';
-  }
-}
-
-/// 署名行：创建者 / 最后编辑者。有 `.printuser` 时显示头像并可进入资料页，
-/// 缺失时退回纯文本，不推测身份。
-class _CreditRow extends StatelessWidget {
-  const _CreditRow({
-    required this.label,
-    required this.reference,
-    required this.name,
-    required this.time,
-  });
-
-  final String label;
-  final UserReference? reference;
-  final String? name;
-  final DateTime? time;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasName = name != null && name!.trim().isNotEmpty;
-    if (reference == null && !hasName && time == null) {
-      return const SizedBox.shrink();
-    }
-    final style = context.text.caption.copyWith(
-      color: context.colors.inkSecondary,
-    );
-    return Row(
-      children: <Widget>[
-        Text(label, style: style),
-        const SizedBox(width: AppSpacing.xs),
-        if (reference != null)
-          Flexible(
-            child: UserMention(user: reference!, avatarSize: 18, style: style),
-          )
-        else if (hasName)
-          Expanded(
-            child: Text(
-              name!.trim(),
-              style: style,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          )
-        else
-          const Spacer(),
-        if (time != null) ...<Widget>[
-          const SizedBox(width: AppSpacing.xs),
-          Text(_SourceFooter._formatDate(time!), style: style),
-        ],
-      ],
-    );
   }
 }
 
@@ -689,6 +706,7 @@ class _ArticleSkeleton extends StatelessWidget {
 /// 正文区：目录锚点与脚注双向跳转（P4-03、P4-04）。
 class _ArticleBodySection extends StatefulWidget {
   const _ArticleBodySection({
+    super.key,
     required this.view,
     required this.settings,
     required this.fontFamily,
@@ -823,27 +841,6 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (_headings.length > 1)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: TextButton.icon(
-                onPressed: _openToc,
-                style: TextButton.styleFrom(
-                  foregroundColor: context.colors.inkSecondary,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                    vertical: AppSpacing.sm,
-                  ),
-                  minimumSize: const Size(0, AppSpacing.touchTarget),
-                  visualDensity: VisualDensity.compact,
-                ),
-                icon: const Icon(Icons.toc_outlined, size: 16),
-                label: Text('目录', style: context.text.caption),
-              ),
-            ),
-          ),
         ArticleBody(
           blocks: widget.view.blocks,
           fontFamily: widget.fontFamily,
@@ -863,6 +860,9 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
       ],
     );
   }
+
+  /// 由词条头部触发目录；目录数据在正文状态里维护。
+  void openToc() => _openToc();
 
   Future<void> _openToc() async {
     final picked = await showModalBottomSheet<int>(
@@ -1070,7 +1070,7 @@ class FootnoteSheet extends StatelessWidget {
                   vertical: AppSpacing.sm,
                 ),
                 child: ArticleInlineText(
-                  inlines: item.inlines,
+                  inlines: item.displayInlines,
                   style: context.text.bodySmall.copyWith(color: colors.ink),
                   onInternalLink: (String target) {
                     Navigator.of(context).pop();

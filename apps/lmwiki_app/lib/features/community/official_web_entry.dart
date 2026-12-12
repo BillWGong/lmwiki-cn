@@ -7,17 +7,39 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/link_launcher.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
+import '../../navigation/routes.dart';
 
 const Set<String> _officialHosts = <String>{
   'lostmedia.wikidot.com',
   'www.lostmedia.wikidot.com',
   'www.wikidot.com',
 };
+
+/// 是否为允许在官方协作容器中打开的主页面。
+bool isOfficialWebUri(Uri uri) =>
+    uri.scheme == 'https' &&
+    _officialHosts.contains(uri.host.toLowerCase()) &&
+    uri.userInfo.isEmpty;
+
+/// 在受控 WebView 中打开官方页面。
+///
+/// 只接受官方 HTTPS 地址；不合法时返回 null，不打开任何页面。
+Future<bool?> openOfficialWeb(
+  BuildContext context,
+  Uri uri, {
+  required String title,
+}) {
+  if (!isOfficialWebUri(uri)) return Future<bool?>.value(null);
+  return context.push<bool>(
+    AppRoutes.officialPage(url: uri.toString(), title: title),
+  );
+}
 
 /// 站内公开页面。
 abstract final class CommunityLinks {
@@ -30,7 +52,8 @@ abstract final class CommunityLinks {
   static Uri forumNotifications() =>
       Uri.parse('https://lostmedia.wikidot.com/guide:notification');
 
-  static Uri wikidotAccount() => Uri.parse('https://www.wikidot.com/');
+  static Uri wikidotAccount() =>
+      Uri.parse('https://www.wikidot.com/account/settings');
 
   static Uri newThread(int categoryId) =>
       Uri.parse('https://lostmedia.wikidot.com/forum:new-thread/c/$categoryId');
