@@ -340,6 +340,9 @@ void main() {
   }, skip: !enabled);
 
   testWidgets('收藏、我的与设置', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1236, 2745);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     final environment = _environment();
     final services = await AppBootstrap.ensureStarted(environment);
     services.repository.toggleBookmark('/long');

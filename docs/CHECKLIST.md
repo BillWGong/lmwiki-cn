@@ -601,6 +601,7 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 | `lmwiki_app` | 124 通过 + 26 skipped（新增 C+ 截图测试；设计系统 Golden 已按 C+ 重生成） |
 | analyze | app 与 core 均 0 issue |
 | 正式 Flutter 截图 | 22 张 412×915，位于 `docs/screenshots/phase5_1_ui/`（明暗核心页、论坛/主题、搜索、编辑器） |
+| 新旧设计对比 | 5 组（首页明/暗、词条、社区、收藏），位于 `docs/screenshots/phase5_1_ui/comparison_*.png`，左旧右新 |
 | 原型截图 | 54 张设计对比 + 39 张 C+ 原型，位于 `docs/screenshots/phase5_1/` |
 
 ### 13.2 功能与设计
