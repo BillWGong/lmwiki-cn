@@ -38,8 +38,13 @@
 
 ### 2. 受控播放器的安全边界
 
-- 只加载 `https://player.bilibili.com/player.html`；导航逐跳校验，非该主机的地址
-  一律 `prevent`，哔哩哔哩视频页交给系统浏览器。
+- 只加载官方播放器：
+  - `https://player.bilibili.com/player.html`；
+  - `https://www.bilibili.com/blackboard/*`——官方播放器在**移动 UA** 下会
+    自行跳转到 `blackboard/webplayer/mbplayer.html`（已实测 200），
+    不允许该路径会导致应用内白屏。
+- 导航逐跳校验；**非白名单导航只静默阻止，绝不在导航回调里打开系统浏览器**：
+  播放器内部的自动跳转不是用户意图。外链只能由界面上的「在哔哩哔哩观看」触发。
 - 不注入 JavaScript Bridge，不共享 Cookie / 账号 / Key；不读取浏览器存储。
 - 关闭文件访问（`setAllowFileAccess(false)`）、禁止混合内容。
 - `setMediaPlaybackRequiresUserGesture(true)`：必须用户点击才播放。

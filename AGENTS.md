@@ -58,8 +58,9 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 11. **个人信息最小化**：公开用户资料只做内存展示，不落库、不聚合、不建画像；
     头像用官方 `avatar.php`，不采集真实姓名、联系方式、位置、生日（ADR 0014）。
 12. **网页入口不接管会话**：浏览器中的登录态不等于 App 登录；不读取 Cookie/令牌、不注入脚本、不代提交。
-13. **媒体播放**：只有官方站外播放器（`player.bilibili.com/player.html`）可在受控 WebView 中加载；
-    WebView 不承载正文、不注入 Bridge、不共享凭据，导航逐跳校验（ADR 0018）。
+13. **媒体播放**：只有官方站外播放器（`player.bilibili.com/player.html` 与移动端
+    `www.bilibili.com/blackboard/*`）可在受控 WebView 中加载；WebView 不承载正文、
+    不注入 Bridge、不共享凭据，导航逐跳校验，且不在导航回调里打开浏览器（ADR 0018）。
 
 ## 4. 工程约束
 

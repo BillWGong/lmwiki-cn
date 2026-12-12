@@ -755,66 +755,13 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
       return;
     }
     final count = _footnoteRefCounts[index] ?? 1;
-    final locate = await showModalBottomSheet<bool>(
-      context: context,
-      showDragHandle: true,
-      sheetAnimationStyle: AnimationStyle(
-        duration: AppMotion.resolve(context, AppMotion.drawer),
-        reverseDuration: AppMotion.resolve(context, AppMotion.fast),
-      ),
-      builder: (BuildContext sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.xs,
-              AppSpacing.page,
-              AppSpacing.lg,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text('脚注 $index', style: sheetContext.text.subheading),
-                const SizedBox(height: AppSpacing.sm),
-                ArticleInlineText(
-                  inlines: item.inlines,
-                  style: sheetContext.text.bodySmall.copyWith(
-                    color: sheetContext.colors.ink,
-                  ),
-                  onInternalLink: (String target) {
-                    Navigator.of(sheetContext).pop();
-                    widget.onInternalLink(target);
-                  },
-                  onExternalLink: (Uri uri) {
-                    Navigator.of(sheetContext).pop();
-                    widget.onExternalLink(uri);
-                  },
-                ),
-                if (count > 1) ...<Widget>[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    '正文中引用 $count 处',
-                    style: sheetContext.text.micro.copyWith(
-                      color: sheetContext.colors.inkTertiary,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                TextButton(
-                  onPressed: () => Navigator.of(sheetContext).pop(true),
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(0, AppSpacing.touchTarget),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  child: const Text('在文末定位'),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    final locate = await showFootnoteSheet(
+      context,
+      index: index,
+      item: item,
+      referenceCount: count,
+      onInternalLink: widget.onInternalLink,
+      onExternalLink: widget.onExternalLink,
     );
     if (locate == true && mounted) _jumpToFootnote(index);
   }
@@ -881,4 +828,132 @@ Future<void> _shareArticle(ArticleView view) async {
   await SharePlus.instance.share(
     ShareParams(text: articleShareText(view), subject: view.title),
   );
+}
+
+/// 脚注弹层：短脚注自适应高度，长脚注在弹层内滚动。
+///
+/// 宽度跟随屏幕安全区；最大高度为可用高度的 75%，操作区固定在底部，
+/// 不会被长文本或系统大字号挤出屏幕。
+Future<bool?> showFootnoteSheet(
+  BuildContext context, {
+  required int index,
+  required FootnoteItem item,
+  required int referenceCount,
+  required ValueChanged<String> onInternalLink,
+  required ValueChanged<Uri> onExternalLink,
+}) {
+  return showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    sheetAnimationStyle: AnimationStyle(
+      duration: AppMotion.resolve(context, AppMotion.drawer),
+      reverseDuration: AppMotion.resolve(context, AppMotion.fast),
+    ),
+    builder: (BuildContext sheetContext) => FootnoteSheet(
+      index: index,
+      item: item,
+      referenceCount: referenceCount,
+      onInternalLink: onInternalLink,
+      onExternalLink: onExternalLink,
+    ),
+  );
+}
+
+class FootnoteSheet extends StatelessWidget {
+  const FootnoteSheet({
+    super.key,
+    required this.index,
+    required this.item,
+    required this.referenceCount,
+    required this.onInternalLink,
+    required this.onExternalLink,
+  });
+
+  final int index;
+  final FootnoteItem item;
+  final int referenceCount;
+  final ValueChanged<String> onInternalLink;
+  final ValueChanged<Uri> onExternalLink;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.75;
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: double.infinity,
+          maxHeight: maxHeight,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.xs,
+                AppSpacing.page,
+                AppSpacing.xs,
+              ),
+              child: Text('脚注 $index', style: context.text.subheading),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.page,
+                  vertical: AppSpacing.sm,
+                ),
+                child: ArticleInlineText(
+                  inlines: item.inlines,
+                  style: context.text.bodySmall.copyWith(color: colors.ink),
+                  onInternalLink: (String target) {
+                    Navigator.of(context).pop();
+                    onInternalLink(target);
+                  },
+                  onExternalLink: (Uri uri) {
+                    Navigator.of(context).pop();
+                    onExternalLink(uri);
+                  },
+                ),
+              ),
+            ),
+            if (referenceCount > 1)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.page,
+                ),
+                child: Text(
+                  '正文中引用 $referenceCount 处',
+                  style: context.text.micro.copyWith(color: colors.inkTertiary),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.sm,
+                AppSpacing.page,
+                AppSpacing.md,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, AppSpacing.touchTarget),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: const Text('在文末定位'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -62,6 +62,7 @@ class MediaEmbed extends StatefulWidget {
 class _MediaEmbedState extends State<MediaEmbed> with WidgetsBindingObserver {
   bool _active = false;
   bool _failed = false;
+  bool _loading = false;
   WebViewController? _controller;
 
   @override
@@ -76,6 +77,7 @@ class _MediaEmbedState extends State<MediaEmbed> with WidgetsBindingObserver {
     if (oldWidget.block.src != widget.block.src) {
       _active = false;
       _failed = false;
+      _loading = false;
       _controller = null;
     }
   }
@@ -139,15 +141,24 @@ class _MediaEmbedState extends State<MediaEmbed> with WidgetsBindingObserver {
     setState(() {
       _active = true;
       _failed = false;
+      _loading = true;
     });
     if (widget.playerBuilder == null) {
-      _controller ??= _createController(playback, _onPlayerError);
+      _controller ??= _createController(playback);
     }
   }
 
   void _onPlayerError() {
     if (!mounted) return;
-    setState(() => _failed = true);
+    setState(() {
+      _failed = true;
+      _loading = false;
+    });
+  }
+
+  void _onPlayerFinished() {
+    if (!mounted) return;
+    setState(() => _loading = false);
   }
 
   void _retry(EmbedPlayback playback) {
@@ -155,16 +166,14 @@ class _MediaEmbedState extends State<MediaEmbed> with WidgetsBindingObserver {
     setState(() {
       _failed = false;
       _active = true;
+      _loading = true;
     });
     if (widget.playerBuilder == null) {
-      _controller = _createController(playback, _onPlayerError);
+      _controller = _createController(playback);
     }
   }
 
-  WebViewController _createController(
-    EmbedPlayback playback,
-    VoidCallback onError,
-  ) {
+  WebViewController _createController(EmbedPlayback playback) {
     final controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0xFF000000))
@@ -173,22 +182,21 @@ class _MediaEmbedState extends State<MediaEmbed> with WidgetsBindingObserver {
           onNavigationRequest: (NavigationRequest request) {
             final uri = Uri.tryParse(request.url);
             if (uri == null) return NavigationDecision.prevent;
+            // 官方播放器（含移动端自动跳转的 mbplayer）正常加载。
             if (uri.scheme == 'https' &&
                 EmbedPolicy.isAllowedPlayerNavigation(uri)) {
               return NavigationDecision.navigate;
             }
             if (uri.scheme == 'about') return NavigationDecision.navigate;
-            // 播放器内的站外跳转交给系统浏览器，绝不在 WebView 内打开。
-            if (uri.scheme == 'https' &&
-                (uri.host == 'www.bilibili.com' ||
-                    uri.host == 'm.bilibili.com')) {
-              widget.onOpenExternal(uri);
-            }
+            // 其余导航一律阻止。**不在这里打开系统浏览器**：
+            // 播放器内部的自动跳转不是用户意图，静默拦截即可；
+            // 需要外链时由界面上的「在哔哩哔哩观看」明确触发。
             return NavigationDecision.prevent;
           },
+          onPageFinished: (String url) => _onPlayerFinished(),
           onWebResourceError: (WebResourceError error) {
             if (error.isForMainFrame == false) return;
-            onError();
+            _onPlayerError();
           },
         ),
       )
@@ -265,6 +273,7 @@ class _MediaEmbedState extends State<MediaEmbed> with WidgetsBindingObserver {
                         playback: playback,
                         controller: _controller,
                         builder: widget.playerBuilder,
+                        loading: _loading,
                         onFullscreen: () => _openFullscreen(playback),
                       )
                     : _EmbedPoster(
@@ -378,34 +387,42 @@ class _ActivePlayer extends StatelessWidget {
     required this.playback,
     required this.controller,
     required this.onFullscreen,
+    required this.loading,
     this.builder,
   });
 
   final EmbedPlayback playback;
   final WebViewController? controller;
   final VoidCallback onFullscreen;
+  final bool loading;
   final EmbedPlayerBuilder? builder;
 
   @override
   Widget build(BuildContext context) {
     final custom = builder;
-    if (custom != null) {
-      return Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          custom(context, playback),
-          _FullscreenButton(onPressed: onFullscreen),
-        ],
-      );
-    }
-    final web = controller;
-    if (web == null) {
-      return const ColoredBox(color: Color(0xFF000000));
-    }
+    final player = custom != null
+        ? custom(context, playback)
+        : (controller == null
+              ? const ColoredBox(color: Color(0xFF000000))
+              : WebViewWidget(controller: controller!));
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
-        WebViewWidget(controller: web),
+        player,
+        if (loading)
+          const ColoredBox(
+            color: Color(0xFF000000),
+            child: Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white70,
+                ),
+              ),
+            ),
+          ),
         _FullscreenButton(onPressed: onFullscreen),
       ],
     );
@@ -553,8 +570,7 @@ class EmbedFullscreenPage extends StatefulWidget {
   });
 
   final EmbedPlayback playback;
-  final WebViewController Function(EmbedPlayback, VoidCallback)
-  controllerFactory;
+  final WebViewController Function(EmbedPlayback) controllerFactory;
 
   @override
   State<EmbedFullscreenPage> createState() => _EmbedFullscreenPageState();
@@ -568,7 +584,7 @@ class _EmbedFullscreenPageState extends State<EmbedFullscreenPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _controller = widget.controllerFactory(widget.playback, () {});
+    _controller = widget.controllerFactory(widget.playback);
     _enterFullscreen();
   }
 

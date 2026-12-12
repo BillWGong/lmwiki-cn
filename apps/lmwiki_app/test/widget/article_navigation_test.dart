@@ -12,6 +12,7 @@ import 'package:lmwiki_app/bootstrap/app_providers.dart';
 import 'package:lmwiki_app/design_system/app_theme.dart';
 import 'package:lmwiki_app/features/article/article_controller.dart';
 import 'package:lmwiki_app/features/article/article_page.dart';
+import 'package:lmwiki_app/features/article/media/image_viewer.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
 
 import '../support/fake_media_loader.dart';
@@ -185,6 +186,36 @@ void main() {
 
     expect(find.text('返回引用'), findsNothing);
     expect(_position(tester).pixels, closeTo(before, 2));
+  });
+
+  testWidgets('词条图片加载后可进入全屏查看器', (WidgetTester tester) async {
+    final container = await _container(_environment());
+    await _pumpArticle(tester, container);
+
+    // 图片按可见区域懒加载：先滚动到图注，触发真正的加载。
+    await tester.scrollUntilVisible(
+      find.text('截图说明'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    final image = find.byType(Image);
+    expect(image, findsOneWidget);
+    await tester.ensureVisible(image);
+    await tester.pumpAndSettle();
+
+    await tester.tap(image);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(ImageViewerPage), findsOneWidget);
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(ImageViewerPage), findsNothing);
+    expect(find.byType(Image), findsWidgets);
   });
 
   testWidgets('离开后重新进入恢复阅读位置', (WidgetTester tester) async {

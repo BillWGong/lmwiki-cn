@@ -62,12 +62,20 @@ class MediaLoader {
   int _active = 0;
   int _bytesInCache = 0;
   int _requests = 0;
+  int _successes = 0;
+  int _failures = 0;
   DateTime? _lastStart;
   bool _closed = false;
   bool _draining = false;
 
   /// 本会话已发出的图片请求数（诊断用，不含缓存命中）。
   int get requestCount => _requests;
+
+  /// 本会话成功解码并缓存的图片数（诊断用）。
+  int get successCount => _successes;
+
+  /// 本会话失败次数（诊断用，不含取消）。
+  int get failureCount => _failures;
 
   /// 已缓存的图片张数。
   int get cachedCount => _cache.length;
@@ -138,8 +146,10 @@ class MediaLoader {
       _requests += 1;
       final bytes = await _fetch(task.url);
       _remember(key, bytes);
+      _successes += 1;
       if (!task.completer.isCompleted) task.completer.complete(bytes);
     } catch (error) {
+      _failures += 1;
       if (!task.completer.isCompleted) {
         task.completer.completeError(_asMediaError(error));
       }

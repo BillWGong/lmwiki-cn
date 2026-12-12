@@ -47,6 +47,10 @@ abstract final class EmbedPolicy {
   /// 官方站外播放器主机。
   static const Set<String> playerHosts = <String>{'player.bilibili.com'};
 
+  /// 官方播放器在移动端会自动跳转到这个页面（`player.html` 内联脚本）。
+  static const String mobilePlayerHost = 'www.bilibili.com';
+  static const String mobilePlayerPath = '/blackboard/';
+
   /// 原视频页面主机（外部浏览器打开，应用内不加载）。
   static const Set<String> videoPageHosts = <String>{
     'www.bilibili.com',
@@ -195,8 +199,14 @@ abstract final class EmbedPolicy {
   }
 
   /// 播放器地址是否仍在允许范围内（WebView 导航校验）。
+  ///
+  /// 移动端 UA 下，官方 `player.html` 会自行跳转到
+  /// `www.bilibili.com/blackboard/webplayer/mbplayer.html`；
+  /// 这是同一个官方播放器，必须允许，否则会在应用内白屏。
   static bool isAllowedPlayerNavigation(Uri uri) {
     if (uri.scheme != 'https') return false;
-    return playerHosts.contains(uri.host);
+    if (playerHosts.contains(uri.host)) return true;
+    return uri.host == mobilePlayerHost &&
+        uri.path.startsWith(mobilePlayerPath);
   }
 }

@@ -151,6 +151,15 @@ void main() {
       ),
       isTrue,
     );
+    // 移动端 UA 下官方播放器会自动跳到这个页面，必须允许，否则应用内白屏。
+    expect(
+      EmbedPolicy.isAllowedPlayerNavigation(
+        Uri.parse(
+          'https://www.bilibili.com/blackboard/webplayer/mbplayer.html?bvid=BV1m3oZBJEu6',
+        ),
+      ),
+      isTrue,
+    );
     expect(
       EmbedPolicy.isAllowedPlayerNavigation(
         Uri.parse('https://www.bilibili.com/video/BV1m3oZBJEu6'),
@@ -160,6 +169,12 @@ void main() {
     expect(
       EmbedPolicy.isAllowedPlayerNavigation(
         Uri.parse('http://player.bilibili.com/player.html'),
+      ),
+      isFalse,
+    );
+    expect(
+      EmbedPolicy.isAllowedPlayerNavigation(
+        Uri.parse('https://evil.example/blackboard/x'),
       ),
       isFalse,
     );

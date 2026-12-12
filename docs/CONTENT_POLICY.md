@@ -209,8 +209,9 @@ tier(page) =
 
 允许在正文中嵌入**平台官方站外播放器**，边界如下：
 
-- 只允许 `https://player.bilibili.com/player.html`；初始 URL 与后续导航逐跳校验，
-  非该主机的请求一律阻止，站外视频页交给系统浏览器。
+- 只允许 `https://player.bilibili.com/player.html` 与官方移动播放器
+  `https://www.bilibili.com/blackboard/*`；初始 URL 与后续导航逐跳校验，
+  其余请求一律阻止，且**不在导航回调里打开系统浏览器**（外链只由界面按钮触发）。
 - WebView 不承载词条正文、论坛、编辑或登录页面。
 - 不执行来自 Wiki 正文的脚本；只执行客户端自己的暂停脚本（页面后台/离开时）。
 - 不注入 JavaScript Bridge，不共享 Cookie、API Key 或 Wikidot 登录态。

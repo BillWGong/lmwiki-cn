@@ -77,6 +77,23 @@ void main() {
     expect(find.byTooltip('全屏播放'), findsOneWidget);
   });
 
+  testWidgets('点击播放不会打开外部浏览器', (WidgetTester tester) async {
+    Uri? opened;
+    await _pump(
+      tester,
+      _bilibili(),
+      onOpen: (Uri uri) => opened = uri,
+      playerBuilder: (BuildContext context, EmbedPlayback playback) =>
+          const ColoredBox(color: Colors.black),
+    );
+
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(opened, isNull, reason: '播放应在应用内进行，不得跳转浏览器');
+  });
+
   testWidgets('原视频入口打开哔哩哔哩页面', (WidgetTester tester) async {
     Uri? opened;
     await _pump(tester, _bilibili(), onOpen: (Uri uri) => opened = uri);

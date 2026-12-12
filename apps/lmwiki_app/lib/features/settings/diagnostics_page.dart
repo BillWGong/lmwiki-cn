@@ -20,6 +20,7 @@ class DiagnosticsPage extends ConsumerWidget {
     final status = ref.watch(syncStatusProvider).value;
     final repository = ref.watch(repositoryProvider).value;
     final stats = repository?.stats() ?? const <String, Object?>{};
+    final media = ref.watch(mediaLoaderProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('诊断信息')),
@@ -52,6 +53,13 @@ class DiagnosticsPage extends ConsumerWidget {
             ),
             _Row(label: '本次失败', value: '${status.report!.failed} 条'),
           ],
+          const SizedBox(height: AppSpacing.xl),
+          Text('图片加载', style: context.text.subheading),
+          const SizedBox(height: AppSpacing.sm),
+          _Row(label: '已请求', value: '${media.requestCount} 次'),
+          _Row(label: '成功', value: '${media.successCount} 张'),
+          _Row(label: '失败', value: '${media.failureCount} 次'),
+          _Row(label: '内存缓存', value: '${media.cachedCount} 张'),
           const SizedBox(height: AppSpacing.xl),
           Text('请求额度', style: context.text.subheading),
           const SizedBox(height: AppSpacing.sm),

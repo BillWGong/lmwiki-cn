@@ -21,7 +21,7 @@
 
 | 组件 | 上游结构 | 状态 | 说明 |
 | --- | --- | --- | --- |
-| 哔哩哔哩 | `iframe.iframe_video` → `//player.bilibili.com/player.html?bvid=` | 官方嵌入 | 海报 → 点击播放；强制 `autoplay=0`；逐跳导航校验；失败可重试 |
+| 哔哩哔哩 | `iframe.iframe_video` → `//player.bilibili.com/player.html?bvid=` | 官方嵌入 | 海报 → 点击播放；强制 `autoplay=0`；逐跳导航校验；失败可重试。移动 UA 下官方播放器会跳转到 `www.bilibili.com/blackboard/webplayer/mbplayer.html`，该路径同样在允许范围内 |
 | 哔哩哔哩（缺 ID / 非法 ID） | 同上但无合法 BV/av | 外链 | 只有存在合法原视频页时才显示入口 |
 | 其他视频平台 | 任意其他 iframe | 外链 | 仅当地址可规范化为 HTTPS 时提供「打开」 |
 
@@ -52,3 +52,13 @@
 - 哔哩哔哩播放器在 Android WebView 中的实际清晰度、全屏旋转与 TalkBack 表现。
 - GIF 动图在长文中的内存占用。
 - 音频组件地址在当前站点是否仍全部有效（本轮只做结构解析，未逐条请求）。
+
+## 7. 已知环境限制
+
+- 开发机所在网络对 `lostmedia.wdfiles.com` 的 80/443 连接会被直接重置，
+  主站 `lostmedia.wikidot.com` 正常（200）。因此本机无法验证真实图片加载；
+  真机若在同一网络，图片会全部失败，与客户端代码无关。
+- 图片失败的判断依据：诊断页「图片加载」中「已请求 > 0 且失败 > 0」= 网络/CDN；
+  「已请求 = 0」= 懒加载或页面问题。
+- 可选的真实验证：`LM_MEDIA_NETWORK=1 flutter test test/integration/media_network_test.dart`，
+  只请求 1 张附件，需在能访问 CDN 的网络运行。

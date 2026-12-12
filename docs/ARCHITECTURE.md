@@ -317,6 +317,8 @@ docs/                       规格与决策
 | WebView 渲染正文 | 安全与搜索需求冲突（ADR 0002） |
 | 自研分词模型 | 实验证明单字切分已足够（ADR 0003） |
 
-**唯一例外**：官方站外播放器（`player.bilibili.com/player.html`）在一个隔离、受控的
+**唯一例外**：官方站外播放器（`player.bilibili.com/player.html`，移动 UA 下会自动
+跳转到 `www.bilibili.com/blackboard/webplayer/mbplayer.html`）在一个隔离、受控的
 WebView 中加载，仅用于媒体播放，不承载正文、不注入 Bridge、不共享账号（ADR 0018）。
+
 
