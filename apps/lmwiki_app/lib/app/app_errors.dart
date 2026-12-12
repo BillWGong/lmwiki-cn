@@ -34,7 +34,7 @@ String userMessageFor(Object error) {
     RateLimitedError() => '访问过于频繁，请稍后再试。',
     BudgetExhaustedError() => '今天暂时无法加载更多内容，明天再试。',
     HttpStatusError(:final statusCode) => switch (statusCode) {
-      404 => '这个词条可能已被删除或改名。',
+      404 => '这个页面可能已被删除或改名。',
       >= 500 => '站点暂时不可用，请稍后再试。',
       _ => '未能取得内容，请稍后再试。',
     },

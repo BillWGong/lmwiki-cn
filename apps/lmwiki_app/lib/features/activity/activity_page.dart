@@ -15,6 +15,7 @@ import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/states.dart';
 import '../../navigation/routes.dart';
+import '../community/widgets/user_mention.dart';
 import '../home/home_controller.dart';
 import 'forum_feed_controller.dart';
 
@@ -83,6 +84,12 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               onPressed: () =>
                   setState(() => _onlySubscribed = !_onlySubscribed),
             ),
+          if (_tab == 3)
+            TextButton(
+              onPressed: () => context.push(AppRoutes.forum),
+              child: const Text('浏览论坛'),
+            ),
+          const SizedBox(width: AppSpacing.xs),
         ],
       ),
       body: Column(
@@ -181,11 +188,18 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
         final item = snapshot.recentEdits[index];
         return _ActivityRow(
           title: item.title,
-          meta: <String>[
-            if (item.editedAt != null) _formatTime(item.editedAt!),
-            item.editor.name,
-          ].join(' · '),
-          leading: _Avatar(initial: _initialOf(item.editor.name)),
+          meta: item.editedAt == null ? '' : _formatTime(item.editedAt!),
+          footer: UserMention(
+            user: UserReference(
+              name: item.editor.name,
+              userId: item.editor.userId,
+              profileUrl: item.editor.profileUrl,
+              avatarUrl: item.editor.avatarUrl,
+              source: 'home_recent_edits',
+            ),
+            avatarSize: 18,
+            style: context.text.micro,
+          ),
           onTap: () => context.push(AppRoutes.article(item.slug)),
         );
       },
@@ -209,9 +223,6 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
       },
     );
   }
-
-  static String _initialOf(String name) =>
-      name.isEmpty ? '?' : String.fromCharCode(name.runes.first);
 
   static String _formatTime(DateTime time) {
     final local = time.toLocal();
@@ -284,6 +295,13 @@ class _ForumTab extends ConsumerWidget {
               ].join(' · '),
               onTap: () {
                 final uri = Uri.tryParse(item.url);
+                final threadId = uri == null
+                    ? null
+                    : CommunityUrls.parseThreadPath(uri.path);
+                if (threadId != null) {
+                  context.push(AppRoutes.forumThread(threadId));
+                  return;
+                }
                 if (uri != null) openExternalLink(context, uri);
               },
             );
@@ -306,13 +324,15 @@ class _ActivityRow extends StatelessWidget {
     required this.title,
     required this.meta,
     required this.onTap,
-    this.leading,
+    this.footer,
   });
 
   final String title;
   final String meta;
   final VoidCallback onTap;
-  final Widget? leading;
+
+  /// 作者等可点击的身份信息，放在标题下方。
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -326,10 +346,6 @@ class _ActivityRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            if (leading != null) ...<Widget>[
-              leading!,
-              const SizedBox(width: AppSpacing.sm),
-            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -349,29 +365,15 @@ class _ActivityRow extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (footer != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.xs),
+                    footer!,
+                  ],
                 ],
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.initial});
-
-  final String initial;
-
-  @override
-  Widget build(BuildContext context) {
-    return CircleAvatar(
-      radius: 14,
-      backgroundColor: context.colors.surfaceAlt,
-      child: Text(
-        initial,
-        style: context.text.micro.copyWith(color: context.colors.inkSecondary),
       ),
     );
   }

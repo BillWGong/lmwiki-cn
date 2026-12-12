@@ -70,6 +70,16 @@ final repositoryProvider = FutureProvider<LmWikiRepository>(
   retry: (int retryCount, Object error) => null,
 );
 
+/// 社区只读服务（论坛、成员列表、公开用户资料）；只在内存缓存。
+final communityProvider = FutureProvider<CommunityService>(
+  (Ref ref) async {
+    final services = await ref.watch(bootstrapProvider.future);
+    return services.community;
+  },
+  name: 'community',
+  retry: (int retryCount, Object error) => null,
+);
+
 /// 网络可用性（由实际请求结果驱动，不做主动探测）。
 final networkStatusProvider = NotifierProvider<NetworkStatusController, bool>(
   NetworkStatusController.new,

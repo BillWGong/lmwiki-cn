@@ -9,12 +9,14 @@ import '../../app/app_errors.dart';
 import '../../app/app_info.dart';
 import '../../bootstrap/app_providers.dart';
 import '../../core/app_settings.dart';
+import '../../core/link_launcher.dart';
 import '../../core/sync_status.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/foundation.dart';
 import '../../navigation/routes.dart';
+import '../community/official_web_entry.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -130,6 +132,77 @@ class SettingsPage extends ConsumerWidget {
                 ),
                 child: Text(
                   '订阅标签只用于筛选动态，不会发送通知。',
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkTertiary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          _Section(
+            title: '社区',
+            children: <Widget>[
+              _SettingRow(
+                label: '浏览论坛',
+                value: '',
+                onTap: () => context.push(AppRoutes.forum),
+              ),
+              _SettingRow(
+                label: '站规',
+                value: '',
+                onTap: () =>
+                    openExternalLink(context, CommunityLinks.siteRules()),
+              ),
+              _SettingRow(
+                label: '联系站务',
+                value: '',
+                onTap: () => openExternalLink(context, CommunityLinks.staff()),
+              ),
+              _SettingRow(
+                label: '论坛回复提醒',
+                value: '',
+                onTap: () => openExternalLink(
+                  context,
+                  CommunityLinks.forumNotifications(),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  0,
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                ),
+                child: Text(
+                  '回复提醒由站外通知服务与 Wikidot 私信提供，应用内不发送通知。',
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkTertiary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          _Section(
+            title: '账号',
+            children: <Widget>[
+              _SettingRow(
+                label: '在 Wikidot 官方网页登录或管理账号',
+                value: '',
+                onTap: () => openOfficialPage(
+                  context,
+                  CommunityLinks.wikidotAccount(),
+                  action: '登录或管理账号',
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  0,
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                ),
+                child: Text(
+                  '应用不保存 Wikidot 密码；浏览器中的登录状态不会同步到应用。',
                   style: context.text.caption.copyWith(
                     color: context.colors.inkTertiary,
                   ),

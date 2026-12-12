@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import '../features/activity/activity_page.dart';
 import '../features/article/article_page.dart';
 import '../features/bookmarks/bookmarks_page.dart';
+import '../features/community/forum_pages.dart';
+import '../features/community/user_profile_page.dart';
 import '../features/explore/explore_page.dart';
 import '../features/home/home_page.dart';
 import '../features/settings/about_page.dart';
@@ -132,6 +134,55 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
           return AppTransitions.article(
             key: state.pageKey,
             child: ArticlePage(slug: '/$slug'),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.forum,
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            AppTransitions.article(
+              key: state.pageKey,
+              child: const ForumHomePage(),
+            ),
+        routes: <RouteBase>[
+          GoRoute(
+            path: 'c/:id',
+            pageBuilder: (BuildContext context, GoRouterState state) {
+              final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+              final page =
+                  int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 1;
+              return AppTransitions.article(
+                key: state.pageKey,
+                child: ForumCategoryPageView(
+                  categoryId: id,
+                  page: page < 1 ? 1 : page,
+                ),
+              );
+            },
+          ),
+          GoRoute(
+            path: 't/:id',
+            pageBuilder: (BuildContext context, GoRouterState state) {
+              final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+              return AppTransitions.article(
+                key: state.pageKey,
+                child: ForumThreadPageView(threadId: id),
+              );
+            },
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.userPattern,
+        pageBuilder: (BuildContext context, GoRouterState state) {
+          final name = state.pathParameters['name'] ?? '';
+          return AppTransitions.article(
+            key: state.pageKey,
+            child: UserProfilePage(
+              name: name,
+              profileUrl: state.uri.queryParameters['url'],
+              avatarUrl: state.uri.queryParameters['avatar'],
+            ),
           );
         },
       ),

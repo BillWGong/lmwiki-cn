@@ -20,6 +20,9 @@ import '../../design_system/components/badges.dart';
 import '../../design_system/components/foundation.dart';
 import '../../design_system/components/states.dart';
 import '../../design_system/status_visual.dart';
+import '../../navigation/routes.dart';
+import '../community/official_web_entry.dart';
+import '../community/widgets/user_mention.dart';
 import 'article_controller.dart';
 import 'article_renderer.dart';
 import 'media/media_loader.dart';
@@ -285,7 +288,20 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
                         },
                         onExternalLink: (Uri uri) =>
                             openExternalLink(context, uri),
+                        onUserTap: (UserInline user) => context.push(
+                          AppRoutes.user(
+                            name: user.name,
+                            profileUrl: user.profileUrl,
+                            avatarUrl: user.avatarUrl,
+                          ),
+                        ),
                       ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.page,
+                      ),
+                      child: _CommunityActions(view: view),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(
@@ -328,6 +344,112 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
   }
 }
 
+/// 社区入口：词条讨论与官方网页编辑。
+///
+/// 讨论为原生只读；编辑与源码保存在 Wikidot 官方页面完成，
+/// 不显示无作用的本地编辑按钮。
+class _CommunityActions extends StatelessWidget {
+  const _CommunityActions({required this.view});
+
+  final FullArticleView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final discussion = _discussionUri();
+    final edit = _editUri();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: AppSpacing.xxl),
+        if (discussion != null)
+          InkWell(
+            onTap: () {
+              final threadId = CommunityUrls.parseThreadPath(discussion.path);
+              if (threadId == null) {
+                openExternalLink(context, discussion);
+                return;
+              }
+              context.push(AppRoutes.forumThread(threadId));
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.forum_outlined,
+                    size: 20,
+                    color: context.colors.inkSecondary,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      view.discussionCount == null
+                          ? '讨论'
+                          : '讨论（${view.discussionCount}）',
+                      style: context.text.bodySmall,
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: context.colors.inkTertiary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        if (edit != null)
+          InkWell(
+            onTap: () => openOfficialPage(context, edit, action: '编辑'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.edit_outlined,
+                    size: 20,
+                    color: context.colors.inkSecondary,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text('编辑这个词条', style: context.text.bodySmall),
+                  ),
+                  Icon(
+                    Icons.open_in_new,
+                    size: 16,
+                    color: context.colors.inkTertiary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          child: Text(
+            '编辑与源码保存在 Wikidot 官方页面完成。',
+            style: context.text.micro.copyWith(
+              color: context.colors.inkTertiary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Uri? _discussionUri() {
+    final raw = view.discussionUrl;
+    if (raw == null || raw.isEmpty) return null;
+    return Uri.tryParse(raw);
+  }
+
+  Uri? _editUri() {
+    final uri = Uri.tryParse(view.sourceUrl);
+    if (uri == null || !uri.hasScheme) return null;
+    final path = uri.path.endsWith('/') ? uri.path : '${uri.path}/';
+    return uri.replace(path: '${path}edit/true', query: null, fragment: null);
+  }
+}
+
 /// 来源与授权：固定展示，不可隐藏（`docs/CONTENT_POLICY.md` 第 2 节）。
 class _SourceFooter extends StatelessWidget {
   const _SourceFooter({required this.view});
@@ -355,24 +477,19 @@ class _SourceFooter extends StatelessWidget {
           style: context.text.caption.copyWith(color: colors.inkTertiary),
         ),
         const SizedBox(height: AppSpacing.sm),
-        if (_creditLine('创建者', view.metadata.createdBy, view.metadata.createdAt)
-            case final String created)
-          Text(
-            created,
-            style: context.text.caption.copyWith(color: colors.inkSecondary),
-          ),
-        if (_creditLine(
-              '最后编辑',
-              view.metadata.lastEditedBy,
-              view.metadata.lastEditedAt,
-            )
-            case final String edited) ...<Widget>[
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            edited,
-            style: context.text.caption.copyWith(color: colors.inkSecondary),
-          ),
-        ],
+        _CreditRow(
+          label: '创建者',
+          reference: view.metadata.createdByRef,
+          name: view.metadata.createdBy,
+          time: view.metadata.createdAt,
+        ),
+        const SizedBox(height: AppSpacing.xxs),
+        _CreditRow(
+          label: '最后编辑',
+          reference: view.metadata.lastEditedByRef,
+          name: view.metadata.lastEditedBy,
+          time: view.metadata.lastEditedAt,
+        ),
         const SizedBox(height: AppSpacing.md),
         Align(
           alignment: Alignment.centerLeft,
@@ -387,21 +504,63 @@ class _SourceFooter extends StatelessWidget {
     );
   }
 
-  /// 署名行：创建者 / 最后编辑者，缺字段时不编造。
-  static String? _creditLine(String label, String? name, DateTime? time) {
-    final parts = <String>[
-      if (name != null && name.trim().isNotEmpty) name.trim(),
-      if (time != null) _formatDate(time),
-    ];
-    if (parts.isEmpty) return null;
-    return '$label ${parts.join(' · ')}';
-  }
-
   static String _formatDate(DateTime time) {
     final local = time.toLocal();
     final month = local.month.toString().padLeft(2, '0');
     final day = local.day.toString().padLeft(2, '0');
     return '${local.year}-$month-$day';
+  }
+}
+
+/// 署名行：创建者 / 最后编辑者。有 `.printuser` 时显示头像并可进入资料页，
+/// 缺失时退回纯文本，不推测身份。
+class _CreditRow extends StatelessWidget {
+  const _CreditRow({
+    required this.label,
+    required this.reference,
+    required this.name,
+    required this.time,
+  });
+
+  final String label;
+  final UserReference? reference;
+  final String? name;
+  final DateTime? time;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasName = name != null && name!.trim().isNotEmpty;
+    if (reference == null && !hasName && time == null) {
+      return const SizedBox.shrink();
+    }
+    final style = context.text.caption.copyWith(
+      color: context.colors.inkSecondary,
+    );
+    return Row(
+      children: <Widget>[
+        Text(label, style: style),
+        const SizedBox(width: AppSpacing.xs),
+        if (reference != null)
+          Flexible(
+            child: UserMention(user: reference!, avatarSize: 18, style: style),
+          )
+        else if (hasName)
+          Expanded(
+            child: Text(
+              name!.trim(),
+              style: style,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          )
+        else
+          const Spacer(),
+        if (time != null) ...<Widget>[
+          const SizedBox(width: AppSpacing.xs),
+          Text(_SourceFooter._formatDate(time!), style: style),
+        ],
+      ],
+    );
   }
 }
 
@@ -537,6 +696,7 @@ class _ArticleBodySection extends StatefulWidget {
     required this.onInternalLink,
     required this.onExternalLink,
     required this.media,
+    this.onUserTap,
   });
 
   final FullArticleView view;
@@ -546,6 +706,7 @@ class _ArticleBodySection extends StatefulWidget {
   final ValueChanged<String> onInternalLink;
   final ValueChanged<Uri> onExternalLink;
   final MediaLoader media;
+  final ValueChanged<UserInline>? onUserTap;
 
   @override
   State<_ArticleBodySection> createState() => _ArticleBodySectionState();
@@ -696,6 +857,7 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
           onFootnoteReturn: _returnToReference,
           onInternalLink: widget.onInternalLink,
           onExternalLink: widget.onExternalLink,
+          onUserTap: widget.onUserTap,
           media: widget.media,
         ),
       ],

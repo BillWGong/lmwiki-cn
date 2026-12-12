@@ -17,10 +17,39 @@ abstract final class AppRoutes {
 
   static const String articlePattern = '/article/:slug';
 
+  /// 社区只读页（P5-01..P5-03）。
+  static const String forum = '/forum';
+  static const String forumCategoryPattern = '/forum/c/:id';
+  static const String forumThreadPattern = '/forum/t/:id';
+  static const String userPattern = '/user/:name';
+
   static String article(String slug) {
     final cleaned = slug.startsWith('/') ? slug.substring(1) : slug;
     return '/article/$cleaned';
   }
+
+  /// 用户资料页。
+  ///
+  /// `profileUrl` 与 `avatarUrl` 直接来自上游 DOM，不按用户名拼接。
+  static String user({
+    required String name,
+    String? profileUrl,
+    String? avatarUrl,
+  }) {
+    final query = <String>[
+      if (profileUrl != null && profileUrl.isNotEmpty)
+        'url=${Uri.encodeQueryComponent(profileUrl)}',
+      if (avatarUrl != null && avatarUrl.isNotEmpty)
+        'avatar=${Uri.encodeQueryComponent(avatarUrl)}',
+    ];
+    final path = '/user/${Uri.encodeComponent(name)}';
+    return query.isEmpty ? path : '$path?${query.join('&')}';
+  }
+
+  static String forumCategory(int id, {int page = 1}) =>
+      page <= 1 ? '/forum/c/$id' : '/forum/c/$id?page=$page';
+
+  static String forumThread(int id) => '/forum/t/$id';
 
   /// 动态页的指定分类：`created` / `edits` / `found` / `forum`。
   static String activityCategory(String category) =>

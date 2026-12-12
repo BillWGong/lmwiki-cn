@@ -82,6 +82,8 @@ ArticleDocument sampleDocument({
   required String title,
   List<ContentBlock>? blocks,
   List<String> tags = const <String>['原创'],
+  String? discussionUrl,
+  int? discussionCount,
 }) {
   final normalized = slug.startsWith('/') ? slug : '/$slug';
   return ArticleDocument(
@@ -120,7 +122,7 @@ ArticleDocument sampleDocument({
       createdBy: 'BillWGong',
       lastEditedAt: DateTime.utc(2026, 12, 6),
       lastEditedBy: 'BillWGong',
-    ),
+    ).copyWith(discussionUrl: discussionUrl, discussionCount: discussionCount),
     fetchedAt: DateTime.utc(2026, 12, 11, 12),
     contentHash: 'hash-$slug',
   );

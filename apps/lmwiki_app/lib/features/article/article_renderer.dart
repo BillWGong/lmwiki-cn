@@ -39,11 +39,15 @@ class ArticleBody extends StatelessWidget {
     this.onFootnoteReturn,
     this.media,
     this.embedPlayerBuilder,
+    this.onUserTap,
   });
 
   final List<ContentBlock> blocks;
   final ValueChanged<String> onInternalLink;
   final ValueChanged<Uri> onExternalLink;
+
+  /// 点击正文中的用户提及（有官方主页地址时才可点击）。
+  final ValueChanged<UserInline>? onUserTap;
   final ReadingFontFamily fontFamily;
   final double scale;
   final double lineHeight;
@@ -74,28 +78,31 @@ class ArticleBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _FootnoteTapScope(
-      onTap: onFootnoteTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          for (var index = 0; index < blocks.length; index++)
-            _BlockView(
-              block: blocks[index],
-              onInternalLink: onInternalLink,
-              onExternalLink: onExternalLink,
-              fontFamily: fontFamily,
-              scale: scale,
-              lineHeight: lineHeight,
-              anchorKey: headingKeys[index],
-              footnoteKeys: footnoteKeys,
-              footnoteRefCounts: footnoteRefCounts,
-              activeFootnote: activeFootnote,
-              onFootnoteReturn: onFootnoteReturn,
-              media: media,
-              embedPlayerBuilder: embedPlayerBuilder,
-            ),
-        ],
+    return _UserTapScope(
+      onTap: onUserTap,
+      child: _FootnoteTapScope(
+        onTap: onFootnoteTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (var index = 0; index < blocks.length; index++)
+              _BlockView(
+                block: blocks[index],
+                onInternalLink: onInternalLink,
+                onExternalLink: onExternalLink,
+                fontFamily: fontFamily,
+                scale: scale,
+                lineHeight: lineHeight,
+                anchorKey: headingKeys[index],
+                footnoteKeys: footnoteKeys,
+                footnoteRefCounts: footnoteRefCounts,
+                activeFootnote: activeFootnote,
+                onFootnoteReturn: onFootnoteReturn,
+                media: media,
+                embedPlayerBuilder: embedPlayerBuilder,
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -444,6 +451,7 @@ class _InlineTextState extends State<_InlineText> {
     _disposeRecognizers();
     final colors = context.colors;
     final onFootnoteTap = _FootnoteTapScope.of(context);
+    final onUserTap = _UserTapScope.of(context);
     final spans = <InlineSpan>[];
     for (final inline in widget.inlines) {
       switch (inline) {
@@ -455,12 +463,31 @@ class _InlineTextState extends State<_InlineText> {
             ),
           );
         case UserInline():
-          spans.add(
-            TextSpan(
-              text: inline.name,
-              style: widget.style.copyWith(color: colors.inkSecondary),
-            ),
-          );
+          if (inline.hasProfileLink && onUserTap != null) {
+            late final TapGestureRecognizer recognizer;
+            recognizer = TapGestureRecognizer()
+              ..onTap = () => onUserTap(inline);
+            _recognizers.add(recognizer);
+            spans.add(
+              TextSpan(
+                text: inline.name,
+                recognizer: recognizer,
+                style: widget.style.copyWith(
+                  color: colors.link,
+                  decoration: TextDecoration.underline,
+                  decorationColor: colors.link,
+                  decorationStyle: TextDecorationStyle.dotted,
+                ),
+              ),
+            );
+          } else {
+            spans.add(
+              TextSpan(
+                text: inline.name,
+                style: widget.style.copyWith(color: colors.inkSecondary),
+              ),
+            );
+          }
         case ImageInline():
           // 行内图片不自动下载：用文字占位，避免静默丢内容。
           spans.add(
@@ -566,6 +593,19 @@ class _InlineTextState extends State<_InlineText> {
     }
     return style;
   }
+}
+
+/// 把正文用户提及的点击回调传给深层行内文本。
+class _UserTapScope extends InheritedWidget {
+  const _UserTapScope({required this.onTap, required super.child});
+
+  final ValueChanged<UserInline>? onTap;
+
+  static ValueChanged<UserInline>? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_UserTapScope>()?.onTap;
+
+  @override
+  bool updateShouldNotify(_UserTapScope oldWidget) => oldWidget.onTap != onTap;
 }
 
 /// 把脚注引用点击回调传给深层行内文本，避免逐层透传。

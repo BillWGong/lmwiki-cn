@@ -16,6 +16,7 @@ final class AppServices {
     required this.scheduler,
     required this.sync,
     required this.repository,
+    required this.community,
     required this.openDuration,
   });
 
@@ -25,6 +26,9 @@ final class AppServices {
   final RequestScheduler scheduler;
   final SyncCoordinator sync;
   final LmWikiRepository repository;
+
+  /// 社区只读（论坛、成员列表、公开用户资料），只在内存缓存。
+  final CommunityService community;
 
   /// 打开数据库（含迁移）耗时，用于启动性能记录。
   final Duration openDuration;
@@ -57,6 +61,10 @@ final class AppServices {
       sync: sync,
       budget: budget,
     );
+    final community = CommunityService(
+      scheduler: scheduler,
+      baseUrl: environment.effectiveBaseUrl,
+    );
     return AppServices._(
       environment: environment,
       database: database,
@@ -64,6 +72,7 @@ final class AppServices {
       scheduler: scheduler,
       sync: sync,
       repository: repository,
+      community: community,
       openDuration: watch.elapsed,
     );
   }
