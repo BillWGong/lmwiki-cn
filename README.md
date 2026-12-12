@@ -1,6 +1,8 @@
 # LMWiki CN
 
-失传媒体中文维基（Lost Media CN Wiki）的第三方开源跨平台移动客户端，Flutter 实现，目标平台 Android / iOS。
+失传媒体中文维基（Lost Media CN Wiki）的第三方开源跨平台移动客户端，Flutter 实现。
+**平台策略 Android First**：Android 是 V1.0 唯一正式开发、测试与发布目标；
+macOS 仅作辅助开发调试；iOS 延期支持（见 [ADR 0010](docs/adr/0010-android-first.md)）。
 
 > **非官方项目**：本项目由社区独立开发，尚未获得站务的官方客户端身份或品牌授权。
 > 所有词条内容版权归原作者，正文以 CC BY-SA 4.0 授权，详见 [内容策略](docs/CONTENT_POLICY.md)。
@@ -11,10 +13,27 @@
 | --- | --- | --- |
 | Phase 0 | 技术调研与可行性验证 | 已完成 |
 | Phase 1 | 产品规格与技术架构 | 已完成（评审通过） |
-| Phase 2 | Dart 数据引擎 | 已完成 |
+| Phase 2 | Dart 数据引擎 | 已完成（98 项测试通过，1 项真实上游测试默认跳过） |
+| Phase 3 | Flutter 客户端基础框架 | 进行中（设计系统、五 Tab 导航、搜索/阅读/收藏/离线链路） |
 
-客户端 UI 尚未开始。当前可交付物是研究脚本、真实样本、实验报告、规格文档，
-以及可独立运行与测试的纯 Dart 数据引擎 `packages/lmwiki_core`。
+当前可交付物：研究脚本、真实样本、实验报告、规格文档、纯 Dart 数据引擎
+`packages/lmwiki_core`，以及 Flutter 客户端 `apps/lmwiki_app`。
+
+### 运行客户端（Android）
+
+```bash
+export PATH="$HOME/development/flutter-sdk/bin:$PATH"
+cd apps/lmwiki_app
+flutter pub get
+flutter build apk --debug
+adb install -r build/app/outputs/flutter-apk/app-debug.apk
+adb shell am start -n community.lmwiki.lmwiki_app/.MainActivity
+```
+
+- SQLite 由 `package:sqlite3` 的 build hooks 打包（含 FTS5），不依赖系统库。
+- macOS 仅用于开发调试：该平台通过 `hooks.user_defines` 使用系统 SQLite，
+  见 [ADR 0011](docs/adr/0011-sqlite-mobile-runtime.md)。
+- 客户端不预取全站正文：首启只同步轻量索引，正文按需获取。
 
 ## 文档导航
 
@@ -38,7 +57,7 @@
 | [内容策略](docs/CONTENT_POLICY.md) | 授权边界、分级强制、安全边界 |
 | [任务拆分](docs/TASKS.md) | Phase 2–6 的 37 项任务与依赖图 |
 | [检查清单](docs/CHECKLIST.md) | 阶段验收与交叉审查记录 |
-| [架构决策](docs/adr/) | ADR 0001–0009 |
+| [架构决策](docs/adr/) | ADR 0001–0011 |
 
 ## 关键结论
 

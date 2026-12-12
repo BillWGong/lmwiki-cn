@@ -4,7 +4,9 @@
 
 ## 1. 项目背景
 
-LMWiki CN 是失传媒体中文维基（Lost Media CN Wiki）的第三方开源跨平台移动客户端，使用 Flutter，优先 Android 与 iOS。
+LMWiki CN 是失传媒体中文维基（Lost Media CN Wiki）的第三方开源跨平台移动客户端，使用 Flutter。
+**平台策略为 Android First**：Android 是 V1.0 唯一正式开发、测试与发布目标；
+macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代码，不作为验收条件），见 `docs/adr/0010`。
 
 - 现有 Wiki 是唯一权威数据源，本项目不重建 Wiki、不迁移社区。
 - 本项目为独立社区项目，**尚未获得官方客户端身份或品牌授权**。任何界面文案、发布说明都不得暗示官方身份。
@@ -22,9 +24,10 @@ LMWiki CN 是失传媒体中文维基（Lost Media CN Wiki）的第三方开源�
 
 - **Phase 0 已完成**：调研与可行性验证，产物在 `research/` 与 `docs/RESEARCH.md`。
 - **Phase 1 已完成**：产品规格、架构、设计、数据模型、同步/搜索/渲染规格、任务拆分。
-- **Phase 2 进行中**：Dart 数据引擎（`packages/lmwiki_core`），按 `docs/TASKS.md` P2-01…P2-12 执行。
+- **Phase 2 已完成**：Dart 数据引擎（`packages/lmwiki_core`），验收见 `docs/CHECKLIST.md` 第 5 节。
+- **Phase 3 进行中**：Flutter 客户端基础框架（`apps/lmwiki_app`），按 `docs/TASKS.md` P3-01…P3-06 执行。
 
-在 `docs/CHECKLIST.md` 第 4 节的进入条件满足前，不要开始 Phase 2 编码。
+Phase 3 尚未完成的项不得在 `docs/TASKS.md` 中勾选；未在 Android 真机验证的能力必须标注「未验证」。
 **尚未实现的任何任务都不得在 `docs/TASKS.md` 中勾选。**
 
 ## 3. 开发原则
@@ -65,7 +68,7 @@ LMWiki CN 是失传媒体中文维基（Lost Media CN Wiki）的第三方开源�
 | `docs/CONTENT_POLICY.md` | 授权、分级、安全边界 |
 | `docs/TASKS.md` | Phase 2–6 任务与依赖 |
 | `docs/CHECKLIST.md` | 阶段验收与交叉审查记录 |
-| `docs/adr/` | 架构决策记录 0001–0009 |
+| `docs/adr/` | 架构决策记录 0001–0011 |
 
 ## 6. 研究脚本
 
@@ -91,3 +94,8 @@ LMWiki CN 是失传媒体中文维基（Lost Media CN Wiki）的第三方开源�
   召回 ≥0.97、精确 ≥0.96、重复 ≤0.25、结构保真度 =1.00、未支持块 =0。
 - 架构变更必须新增 ADR，写清依据、备选方案与取舍。
 - 修改分级规则必须同步更新 `docs/CONTENT_POLICY.md` 与测试请求计数断言。
+- **平台验收**：移动端能力只能在 Android 真机上判定；macOS 构建成功不等于移动端通过。
+- **SQLite 命名**：FTS5 external content 的内容表禁止使用 `<fts>_content` 命名
+  （与影子表冲突，系统 SQLite 会拒绝写入），见 `docs/adr/0011`。
+- 修改 schema 版本必须提供迁移与「旧库升级」回归测试，索引等派生数据在迁移后重建。
+- 客户端不得在页面内自行创建数据库、调度器或仓库；一律经 `AppBootstrap` 与 Riverpod。

@@ -158,3 +158,40 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 - [ ] 调试日志不含正文片段
 - [ ] 隐私说明：无账号、无遥测、无第三方统计 SDK
 - [ ] 第三方许可证清单完整
+
+## 7. Phase 3 验收（2026-12-12，进行中）
+
+环境：Flutter 3.47.7 / Dart 3.13.5、Android SDK 36、JDK 21、macOS。
+APK 可构建，但**验收时 Android 真机尚未连接**：所有移动端运行能力均记为「未验证」，
+不以 macOS 构建或桌面测试结果代替（ADR 0010）。
+
+### 7.1 代码与自动化验证（桌面）
+
+| 任务 | 结果 | 证据 |
+| --- | --- | --- |
+| P3-01 Tokens 与主题 | 通过 | `test/golden/goldens/gallery_light.png`、`gallery_dark.png` |
+| P3-02 路由与深链 | 通过 | `test/unit/deep_link_test.dart`；`test/widget/back_navigation_test.dart` |
+| P3-03 应用层状态 | 通过 | `test/unit/bootstrap_test.dart`（单实例、失败重试、重启保持）；`test/widget/search_debounce_test.dart` |
+| P3-04 通用组件 | 通过 | 黄金测试两张；`test/widget/app_shell_test.dart`（五入口、Tab 保持、深色、200% 字号） |
+| P3-05 本地设置 | 通过 | `test/widget/settings_flow_test.dart`（深色跨重启、存储页、关于页文案合规） |
+| P3-06 性能采样 | 采样已实现，基线待真机 | `lib/core/perf_trace.dart` 写 `perf.json`；`test/unit/perf_trace_test.dart` 3 项 |
+
+测试汇总：`lmwiki_core` 98 通过 + 1 skipped；`lmwiki_app` 52 通过；两端 `analyze` 0 issue。
+
+### 7.2 Android 真机验证矩阵
+
+| 能力 | 状态 | 说明 |
+| --- | --- | --- |
+| 首次启动 / 轻量索引同步 | 未验证 | 等待 ADB 设备 |
+| SQLite / FTS5 / unicode61 / trigram | 未验证 | `integration_test/sqlite_compat_test.dart` 待真机执行 |
+| 真实词条搜索与原生阅读 | 未验证 | `integration_test/app_flow_test.dart` 用预置索引与正文，不联网 |
+| 收藏 / 离线重读 / 重启持久化 | 未验证 | 同上 |
+| 明暗主题 / 系统返回 | 未验证 | 桌面 widget 测试已覆盖逻辑 |
+| 内容政策与缓存安全 | 未验证 | 受限词条无正文由 core 保证，真机复核待做 |
+| iOS | 未验证（按 ADR 0010 延期，不作为 Phase 3 条件） | 保留工程与跨平台代码 |
+
+### 7.3 进入 Phase 4 的条件
+
+- Android 真机跑通 7.2 全部项，并提供真实运行截图；
+- `docs/TASKS.md` P3-06 补上真机耗时后改为 `done`；
+- 本节 7.2 的状态全部改为「通过」或写明可接受的降级。

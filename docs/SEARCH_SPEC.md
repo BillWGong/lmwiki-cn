@@ -22,13 +22,14 @@
 
 ```sql
 -- 内容表（正文只存一份，FTS 通过 external content 引用）
-CREATE TABLE search_title_content(
+-- 注意：表名不能是 <fts>_content，那是 FTS5 的影子表名，系统 SQLite 会拒绝写入（ADR 0011）。
+CREATE TABLE search_title_source(
   id INTEGER PRIMARY KEY,          -- == article_index.id
   title TEXT NOT NULL,
   tags TEXT NOT NULL DEFAULT '',
   aliases TEXT NOT NULL DEFAULT ''
 );
-CREATE TABLE search_body_content(
+CREATE TABLE search_body_source(
   id INTEGER PRIMARY KEY,          -- == article_index.id
   body TEXT NOT NULL
 );
@@ -36,21 +37,21 @@ CREATE TABLE search_body_content(
 -- 1) 标题 + 标签 + 别名：全站，单字切分
 CREATE VIRTUAL TABLE search_title USING fts5(
   title, tags, aliases,
-  content='search_title_content', content_rowid='rowid',
+  content='search_title_source', content_rowid='rowid',
   tokenize='unicode61'
 );
 
 -- 2) 标题 trigram：解决英文中缀与任意子串
 CREATE VIRTUAL TABLE search_title_trigram USING fts5(
   title,
-  content='search_title_content', content_rowid='rowid',
+  content='search_title_source', content_rowid='rowid',
   tokenize='trigram'
 );
 
 -- 3) 正文：仅已缓存词条，单字切分
 CREATE VIRTUAL TABLE search_body USING fts5(
   body,
-  content='search_body_content', content_rowid='id',
+  content='search_body_source', content_rowid='id',
   tokenize='unicode61'
 );
 ```
@@ -61,6 +62,8 @@ CREATE VIRTUAL TABLE search_body USING fts5(
 输入：KANG虚拟机（发现的中国安卓端PC模拟器应用）
 写入：KANG 虚 拟 机 （ 发 现 的 中 国 安 卓 端 PC 模 拟 器 应 用 ）
 ```
+
+内容表主键统一为 `id`，与 `article_index.id` 一致（`content_rowid='id'`）。
 
 实测代价（505 万字符）：单字切分索引 25.2MB，trigram 37.9MB。
 标题 trigram 仅 1315 条，约 1MB，可接受。

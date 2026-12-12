@@ -162,9 +162,11 @@ GoRouter，路径即 slug，但**以 pageId 为真实参数**：
 ```
 
 - 深链只接受白名单域名与站内路径。
-- 若 slug 与 pageId 冲突（页面被重命名），以 pageId 为准并跳转新 slug。
+- 若 slug 与 pageId 冲突（页面被重命名），以 pageId 为准并跳转新 slug；
+  当前由 `LmWikiRepository.canonicalSlug(slug:pageId:)` 提供校正能力，
+  Phase 3 的 `/article/:slug?pid=` 只做参数校验，自动跳转在 P4-03 接入。
 
-## 9. 性能预算（V1.0 目标，待真机验证）
+## 9. 性能预算（V1.0 目标，Android 真机验证）
 
 | 指标 | 目标 |
 | --- | --- |
@@ -179,9 +181,14 @@ GoRouter，路径即 slug，但**以 pageId 为真实参数**：
 
 超出预算时优先降级：关闭正文全文索引 → 只索引标题与标签。
 
+Phase 3 已实现本地采样（`apps/lmwiki_app/lib/core/perf_trace.dart`），记录
+`first_frame`、`bootstrap`、`sync`、`search` 四项耗时，写入应用私有目录的 `perf.json`。
+该文件只在本地保留，不上报、不在普通界面展示；Android 真机基线待设备接入后补测。
+
 ## 10. 可观测性
 
 - 本地诊断日志（仅开发/测试构建）：请求次数、解析失败、未支持块类型。
+- 性能样本 `perf.json`：启动、首帧、同步、搜索耗时，仅本地。
 - 不采集用户行为，不上报个人信息。
 - 用户可在「我的 → 同步状态」查看：上次同步、变更数、失败数、缓存体积。
 
@@ -198,6 +205,18 @@ docs/                       规格与决策
 - `lmwiki_core` 通过 path 依赖被 app 引用。
 - 黄金样本放在 `packages/lmwiki_core/test/fixtures/`，由 `research/fixtures/` 同步而来（脚本拷贝，人工确认）。
 - CI（后续）：`dart analyze`、`dart test`、`flutter test`、解析回归。
+
+### 11.1 平台支持矩阵（ADR 0010）
+
+| 平台 | 定位 | 当前验证状态 |
+| --- | --- | --- |
+| Android | **唯一正式开发 / 测试 / 发布目标** | Phase 3 真机验收 |
+| macOS | 辅助开发调试（`flutter run -d macos`） | 可构建运行，不计入移动端验收 |
+| iOS | 延期，保留工程与跨平台代码 | 未验证（不装 Runtime、不配签名） |
+
+- 业务与数据层不得出现 Android 专属分支；平台差异用 Flutter 标准能力判断。
+- 移动端 SQLite 运行时策略见 ADR 0011：Android 打包预编译 libsqlite3（含 FTS5），
+  macOS 调试用系统 SQLite。
 
 ## 12. 不引入的东西
 

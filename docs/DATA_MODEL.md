@@ -374,9 +374,13 @@ FTS 与 trigram 表定义见 `docs/SEARCH_SPEC.md`。
 
 ### 5.2 迁移
 
-- Drift `schemaVersion` 单调递增，每次迁移必须可前向执行且幂等。
+- 手写 SQL（ADR 0008）；`PRAGMA user_version` 单调递增，每次迁移必须可前向执行且幂等。
 - 迁移脚本必须附带测试：用 vN-1 的样例库跑迁移，断言数据完整。
 - 破坏性变更（字段删除）走「新增列 → 双写 → 回填 → 删列」多版本流程。
+- **v2（2026-12-12）**：搜索内容表改名为 `search_title_source` /
+  `search_body_source`，避开 FTS5 影子表命名（`<fts>_content` 在系统 SQLite 上
+  禁止写入，见 ADR 0011）。迁移会重建搜索表，并从 `article_index` /
+  `article_document` 重建派生索引；收藏、历史、正文缓存不受影响。
 
 ### 5.3 序列化
 
