@@ -96,8 +96,8 @@ class MePage extends StatelessWidget {
                     FilledButton(
                       onPressed: () => openOfficialWeb(
                         context,
-                        CommunityLinks.wikidotAccount(),
-                        title: 'Wikidot 账号',
+                        CommunityLinks.wikidotLogin(),
+                        title: 'Wikidot 登录',
                       ),
                       child: const Text('登录 Wikidot'),
                     ),
@@ -132,11 +132,11 @@ class MePage extends StatelessWidget {
               onTap: () => context.push(AppRoutes.forum),
             ),
             _MenuRow(
-              label: 'Wikidot 账号与协作',
+              label: 'Wikidot 账号设置',
               onTap: () => openOfficialWeb(
                 context,
                 CommunityLinks.wikidotAccount(),
-                title: 'Wikidot 账号',
+                title: 'Wikidot 账号设置',
               ),
             ),
             _MenuRow(

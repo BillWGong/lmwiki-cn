@@ -185,7 +185,7 @@ class MediaLoader {
         final location = response.headers.value(HttpHeaders.locationHeader);
         await response.drain<void>();
         final next = location == null ? null : current.resolve(location);
-        if (next == null || !MediaPolicy.isAllowed(next)) {
+        if (next == null || !MediaPolicy.isAllowedRedirect(current, next)) {
           throw const MediaLoadError('图片地址已失效');
         }
         current = next;

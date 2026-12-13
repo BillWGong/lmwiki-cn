@@ -43,6 +43,9 @@ Future<bool?> openOfficialWeb(
 
 /// 站内公开页面。
 abstract final class CommunityLinks {
+  /// 失传媒体中文维基在 Wikidot 的站点 ID（用于官方登录回跳）。
+  static const int siteId = 4979479;
+
   static Uri siteRules() =>
       Uri.parse('https://lostmedia.wikidot.com/guide:site-rules');
 
@@ -52,6 +55,24 @@ abstract final class CommunityLinks {
   static Uri forumNotifications() =>
       Uri.parse('https://lostmedia.wikidot.com/guide:notification');
 
+  /// 官方登录表单直链。
+  ///
+  /// Wikidot 的 `/account` 与 `/account/settings` 在未登录时只是设置页说明，
+  /// 真正的登录表单在官方 flow 里：
+  /// `/default--flow/login__LoginPopupScreen?originSiteId=...`。
+  /// 页面由 Wikidot 自己渲染与提交，客户端不注入、不代填、不读取凭据。
+  static Uri wikidotLogin() => Uri.parse(
+    'https://www.wikidot.com/default--flow/login__LoginPopupScreen'
+    '?originSiteId=$siteId',
+  );
+
+  /// 官方创建账号表单（仍由 Wikidot 处理）。
+  static Uri wikidotCreateAccount() => Uri.parse(
+    'https://www.wikidot.com/default--flow/login__CreateAccountScreen'
+    '?originSiteId=$siteId',
+  );
+
+  /// 登录后的官方账号设置；未登录时由 Wikidot 自己提供登录入口。
   static Uri wikidotAccount() =>
       Uri.parse('https://www.wikidot.com/account/settings');
 

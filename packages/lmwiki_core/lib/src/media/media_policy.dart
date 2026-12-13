@@ -21,6 +21,14 @@ abstract final class MediaPolicy {
   /// Wikidot 官方头像接口（Phase 5 用户资料使用，正文暂不请求）。
   static const Set<String> _avatarHosts = <String>{'www.wikidot.com'};
 
+  /// 官方头像接口的固定 CDN 回源。
+  ///
+  /// `avatar.php` 会 302 到 Wikidot 自己的 CloudFront 发行版；这是官方头像链路
+  /// 的一部分，不是第三方图片源。只允许由 `avatar.php` 发起的这一跳。
+  static const Set<String> _avatarCdnHosts = <String>{
+    'd2qhngyckgiutd.cloudfront.net',
+  };
+
   static const Set<String> _filePrefixes = <String>{
     '/local--files/',
     '/local--resized-images/',
@@ -76,6 +84,19 @@ abstract final class MediaPolicy {
     return _filePrefixes.any(path.startsWith);
   }
 
+  /// 重定向目标是否仍属于允许的官方媒体链路。
+  ///
+  /// 头像是唯一允许跨主机的链路：`www.wikidot.com/avatar.php` →
+  /// Wikidot 的 CloudFront 头像文件。其余重定向仍必须落在原站附件白名单内。
+  static bool isAllowedRedirect(Uri from, Uri to) {
+    if (isAllowed(to)) return true;
+    if (to.scheme != 'https') return false;
+    final fromHost = from.host.toLowerCase();
+    final toHost = to.host.toLowerCase();
+    return _avatarHosts.contains(fromHost) &&
+        from.path == '/avatar.php' &&
+        _avatarCdnHosts.contains(toHost);
+  }
 }
 
 /// 图片门禁的语义类型（与 `ImageGate.kind` 的字符串值对应）。

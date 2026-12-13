@@ -30,6 +30,21 @@ void main() {
     );
   });
 
+  test('登录入口是 Wikidot 官方登录表单，而不是账号设置页', () {
+    final login = CommunityLinks.wikidotLogin();
+    expect(login.host, 'www.wikidot.com');
+    expect(login.path, '/default--flow/login__LoginPopupScreen');
+    expect(login.queryParameters['originSiteId'], '4979479');
+    expect(isOfficialWebUri(login), isTrue);
+
+    final create = CommunityLinks.wikidotCreateAccount();
+    expect(create.path, '/default--flow/login__CreateAccountScreen');
+    expect(create.queryParameters['originSiteId'], '4979479');
+
+    // 账号设置仍保留，但不再作为「登录」入口。
+    expect(CommunityLinks.wikidotAccount().path, '/account/settings');
+  });
+
   test('官方页面路由携带完整 URL 与标题', () {
     final location = AppRoutes.officialPage(
       url: 'https://lostmedia.wikidot.com/phigros/edit/true',

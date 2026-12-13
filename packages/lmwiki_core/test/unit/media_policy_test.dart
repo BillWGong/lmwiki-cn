@@ -79,6 +79,33 @@ void main() {
         isFalse,
       );
     });
+
+    test('头像接口可跳转到官方 CDN，其他跨域重定向仍被拒绝', () {
+      final avatar = Uri.parse('https://www.wikidot.com/avatar.php?userid=1');
+      expect(
+        MediaPolicy.isAllowedRedirect(
+          avatar,
+          Uri.parse('https://d2qhngyckgiutd.cloudfront.net/abc'),
+        ),
+        isTrue,
+      );
+      expect(
+        MediaPolicy.isAllowedRedirect(
+          avatar,
+          Uri.parse('https://evil.example/abc'),
+        ),
+        isFalse,
+      );
+      expect(
+        MediaPolicy.isAllowedRedirect(
+          Uri.parse(
+            'https://lostmedia.wdfiles.com/local--files/a/b.png',
+          ),
+          Uri.parse('https://d2qhngyckgiutd.cloudfront.net/abc'),
+        ),
+        isFalse,
+      );
+    });
   });
 
   group('长图组件', () {
