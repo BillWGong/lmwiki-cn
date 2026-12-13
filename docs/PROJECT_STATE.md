@@ -42,6 +42,7 @@
 - 动态：社区四类动态图标语义化；论坛 RSS 按帖子去重、按主题聚合。
 - 列表：首页「更多」打开原站完整列表（最新发现/最近创建/最近编辑/全站通告）。
 - 导航：一级页返回二次确认、Predictive Back、官方 WebView 历史优先；切 Tab/主题/尺寸不丢状态。
+- 动效与性能：六档性能模式、八项动效开关、设备能力读取、持续掉帧单向降档、设置页预览。
 - 署名：关于页与 README 统一 BillWGong。
 - 字体：内置拉丁/越南语子集，黑体/宋体回退链，OFL 许可。
 - APK：Universal 67.19 MB；ARM64 23.03 MB；签名与已安装版本兼容。
@@ -50,9 +51,10 @@
 
 - AUTH-05/PROFILE-01 已实现，但真实登录下的用户名/头像仍需负责人真机确认。
 - 首页「更多」目前打开官方完整列表，原生完整列表适配器尚未实现。
+- 搜索框、词条标题与头像的共享元素尚未实现；品牌刷新指示器仍为 Material 默认形态。
+- 真机帧耗时、温控降档与高刷新率切换未验证（PERF-01）。
 - 设置首页仍堆积部分技术说明，需要分级设置（SETTINGS-01）。
 - 应用用户数据被 Android 报告超过 100 MB，尚未定位来源（STORAGE-01）。
-- 动效体系未落地共享元素/性能分级（MOTION-01/PERF-01）。
 - 原站 Logo 未获书面许可，未替换（BRAND-01）。
 - Phase 5.5 后台未开始，等待服务器信息与授权（ADMIN-01）。
 
@@ -70,7 +72,7 @@
 ## 6. 质量快照（Phase 5.4.1 当前）
 
 - `lmwiki_core`：183 通过 + 2 skipped；`dart analyze` 0 issue。
-- `lmwiki_app`：153 通过 + 32 skipped；`flutter analyze` 0 issue。
+- `lmwiki_app`：169 通过 + 32 skipped；`flutter analyze` 0 issue。
 - 截图测试：21 项通过，`docs/screenshots/phase5_3/current/`（Phase 5.4 另建目录）。
 - 真机：Phase 5.3 ARM64 APK 已覆盖安装；Phase 5.4 改动尚未构建安装。
 
@@ -79,7 +81,8 @@
 1. ~~AUTH-05 / AUTH-06 / PROFILE-01~~ 已实现，待负责人真机验收。
 2. ~~NAV-02 / EXIT-01 / NETDIAG-01 / FEED-01 / FEED-02~~ 已实现，待负责人真机验收。
 3. ~~STATE-01 / BRAND-02~~ 已实现，待负责人真机验收。
-4. Phase 5.4.2：MotionConfig 共享元素、PerformanceProfile 六模式与帧预算。
+4. ~~Phase 5.4.2：MotionConfig、PerformanceProfile 六模式与帧预算~~ 已实现，真机待验。
 5. Phase 5.4.3：阅读器、图库、搜索高亮、分享、离线分类、APK/存储专项、设置分级。
 6. Phase 5.4.4：实验性横屏与响应式双栏。
-7. 全量回归、截图、APK 构建与推送；Phase 5.5 等待服务器信息。
+7. 搜索框/标题/头像共享元素与品牌刷新动画可在 5.4.3 视觉精修中补齐。
+8. 全量回归、截图、APK 构建与推送；Phase 5.5 等待服务器信息。

@@ -18,15 +18,17 @@
 
 ## 2. 自动识别（仅 API 可得信息）
 
-- 设备性能等级 / 低内存标识（Android API）。
-- 总内存与可用内存档位。
-- 屏幕刷新率（60/90/120Hz）。
-- 系统省电模式、减少动态效果。
-- 渲染帧耗时（本地采样，不做启动基准测试）。
-- 温控/降频状态（可得时）。
+实现（`core/motion_profile.dart`、`core/device_profile_reader.dart`、
+`android/.../MainActivity.kt`）：
+
+- `ActivityManager.isLowRamDevice`、`MemoryInfo.totalMem`。
+- `Display.refreshRate` 与设备支持的最高显示模式。
+- `PowerManager.isPowerSaveMode`、`currentThermalStatus`（API 29+）。
+- `FrameTiming` 持续掉帧监测：智能模式下单向降档，最多两级、10 分钟冷却。
+- 系统减少动态效果（Flutter `MediaQuery.disableAnimations`）。
 
 **不获取** IMEI、MAC、序列号、硬件指纹；不按设备型号硬编码结论。
-无法获取时正常降级，不阻塞启动。
+无法获取时按均衡档运行，不阻塞启动；平台通道缺失时静默降级。
 
 ## 3. 帧预算
 
@@ -67,3 +69,14 @@ Profile 模式下记录帧耗时、慢帧、列表滚动与页面切换；报告
 - 不在每次启动运行高负载基准测试。
 - 不以降低字体覆盖、安全策略或内容政策换取性能。
 - 性能结论必须附测量方法、设备与构建模式；Debug 与 Release 不混用。
+
+## 7. 当前实现与待验证
+
+- 设置入口：设置 → 性能与动效；支持六档模式、八项自定义开关、预览与恢复默认。
+- 智能匹配无法读取设备信息时按均衡档；低内存/省电/温控降为省电档；
+  高刷或 6GB 以上设备使用高性能档。
+- 高刷新率开关通过 Android `preferredDisplayModeId` 请求设备最高模式，
+  设备不允许时保持系统默认。
+- 自动化：`motion_profile_test` 覆盖档位解析与序列化；
+  `performance_settings_test` 覆盖模式切换、自定义与预览。
+- 真机帧耗时、慢帧与温控表现尚未由负责人验收；不得用测试环境数字代替。
