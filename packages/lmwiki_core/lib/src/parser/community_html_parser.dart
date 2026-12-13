@@ -261,8 +261,9 @@ final class CommunityHtmlParser {
 
   /// 公开用户主页。
   ///
-  /// 只读取：用户名、头像、Wikidot 注册时间、白名单内的公开介绍字段。
-  /// **不读取** Real name、Website、联系方式、位置、生日等字段。
+  /// 只读取：用户名、头像、Wikidot 注册时间、加入本站时间（另见成员列表）、
+  /// 公开介绍、国家/地区、个人网站、账户类型与 Karma 等级。
+  /// **不读取** Real name、联系方式、精确位置、生日等字段，也不做推断。
   UserProfile parseUserProfile(
     String html, {
     required Uri url,
@@ -295,6 +296,11 @@ final class CommunityHtmlParser {
 
     DateTime? registeredAt;
     String? introduction;
+    String? country;
+    String? websiteLabel;
+    String? websiteUrl;
+    String? accountType;
+    String? karmaLevel;
     for (final dl in root.querySelectorAll('dl')) {
       final terms =
           dl.children.where((Element e) => e.localName == 'dt').toList();
@@ -311,8 +317,29 @@ final class CommunityHtmlParser {
             label == '简介:') {
           final text = textOf(dd).trim();
           if (text.isNotEmpty) introduction = text;
+        } else if (label == 'country:' || label == 'country / region:') {
+          final text = textOf(dd).trim();
+          if (text.isNotEmpty && text.length <= 80) country = text;
+        } else if (label == 'website:') {
+          final link = dd.querySelector('a[href]');
+          final href = link?.attributes['href'];
+          final safe = _safeWebsite(href, base: url);
+          if (safe != null) {
+            websiteUrl = safe;
+            websiteLabel = textOf(link!).trim().isEmpty
+                ? safe
+                : textOf(link).trim();
+          }
+        } else if (label == 'account type:') {
+          final text = _directText(dd);
+          if (text.isNotEmpty && text.length <= 40) {
+            accountType = text.toLowerCase();
+          }
+        } else if (label == 'karma level:') {
+          final text = _directText(dd);
+          if (text.isNotEmpty && text.length <= 40) karmaLevel = text;
         }
-        // 其余字段（Real name / Website / 联系方式等）一律不读取。
+        // 其余字段（Real name / 联系方式 / 位置 / 生日等）一律不读取。
       }
     }
 
@@ -320,14 +347,35 @@ final class CommunityHtmlParser {
       ref: profileRef,
       registeredAt: registeredAt,
       introduction: introduction,
+      country: country,
+      websiteLabel: websiteLabel,
+      websiteUrl: websiteUrl,
+      accountType: accountType,
+      karmaLevel: karmaLevel,
       fetchedAt: fetchedAt,
       provenance: <String, String>{
         'name': 'user_info',
         if (registeredAt != null) 'registeredAt': 'user_info',
         if (introduction != null) 'introduction': 'user_info',
+        if (country != null) 'country': 'user_info',
+        if (websiteUrl != null) 'websiteUrl': 'user_info',
+        if (accountType != null) 'accountType': 'user_info',
+        if (karmaLevel != null) 'karmaLevel': 'user_info',
         if (profileRef.avatarUrl != null) 'avatarUrl': 'user_info',
       },
     );
+  }
+
+  /// 只接受 https、无用户信息且不超过 300 字符的公开网站。
+  static String? _safeWebsite(String? raw, {required Uri base}) {
+    if (raw == null) return null;
+    final uri = Uri.tryParse(raw.trim());
+    if (uri == null) return null;
+    final resolved = uri.hasScheme ? uri : base.resolveUri(uri);
+    if (resolved.scheme != 'https') return null;
+    if (resolved.host.isEmpty || resolved.userInfo.isNotEmpty) return null;
+    final value = resolved.toString();
+    return value.length <= 300 ? value : null;
   }
 
   /// 主题容器下「最外层」的帖子容器。

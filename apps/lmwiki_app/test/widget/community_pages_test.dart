@@ -138,7 +138,7 @@ void main() {
     await _pump(tester, _environment(transport));
     await tapNav(tester, '我的');
 
-    expect(find.text('未登录'), findsOneWidget);
+    expect(find.text('正在确认官方会话…'), findsOneWidget);
     expect(find.text('登录 Wikidot'), findsOneWidget);
     expect(find.text('论坛与讨论'), findsOneWidget);
     expect(find.text('站规与联系站务'), findsOneWidget);
@@ -174,7 +174,7 @@ void main() {
     expect(find.text('回复'), findsNothing);
   });
 
-  testWidgets('论坛作者可进入公开资料页，且不展示真实姓名与网站', (WidgetTester tester) async {
+  testWidgets('论坛作者可进入公开资料页，展示公开字段但不展示真实姓名', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 3300);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -193,11 +193,14 @@ void main() {
 
     expect(find.text('用户'), findsOneWidget);
     expect(find.text('H_W'), findsWidgets);
-    expect(find.textContaining('Wikidot 注册于 2022-06-28'), findsOneWidget);
+    expect(find.text('Wikidot 注册'), findsOneWidget);
+    expect(find.textContaining('2022-06-28'), findsOneWidget);
     expect(find.textContaining('本站成员'), findsOneWidget);
-    // 用户主页原 HTML 含 Real name / Website，客户端必须忽略。
+    // 用户主动公开的网站与 Karma 可展示；Real name 仍不读取。
+    expect(find.text('个人网站'), findsOneWidget);
+    expect(find.text('hw233.cn'), findsOneWidget);
+    expect(find.text('Karma 等级'), findsOneWidget);
     expect(find.textContaining('叫我HW'), findsNothing);
-    expect(find.textContaining('hw233.cn'), findsNothing);
   });
 
   testWidgets('用户名含空格时资料路由可正确解码，无主页地址不发起请求', (WidgetTester tester) async {

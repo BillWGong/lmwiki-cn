@@ -436,14 +436,61 @@ class _ThreadReplyBar extends StatelessWidget {
 }
 
 /// 主题正文与全部帖子。
-class ForumThreadPageView extends ConsumerWidget {
-  const ForumThreadPageView({super.key, required this.threadId});
+class ForumThreadPageView extends ConsumerStatefulWidget {
+  const ForumThreadPageView({
+    super.key,
+    required this.threadId,
+    this.anchorPostId,
+  });
 
   final int threadId;
 
+  /// `#post-123` 定位：从词条讨论、动态或搜索结果跳转时滚动到该帖。
+  final int? anchorPostId;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final thread = ref.watch(forumThreadProvider(threadId));
+  ConsumerState<ForumThreadPageView> createState() =>
+      _ForumThreadPageViewState();
+}
+
+class _ForumThreadPageViewState extends ConsumerState<ForumThreadPageView> {
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _anchorKey = GlobalKey();
+  bool _anchorScheduled = false;
+
+  @override
+  void didUpdateWidget(ForumThreadPageView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.threadId != widget.threadId ||
+        oldWidget.anchorPostId != widget.anchorPostId) {
+      _anchorScheduled = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scheduleAnchorScroll() {
+    if (_anchorScheduled || widget.anchorPostId == null) return;
+    _anchorScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final target = _anchorKey.currentContext;
+      if (target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 240),
+        alignment: 0.05,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final thread = ref.watch(forumThreadProvider(widget.threadId));
     final offline = ref.watch(networkStatusProvider);
     final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
     final media = ref.watch(mediaLoaderProvider);
@@ -493,28 +540,37 @@ class ForumThreadPageView extends ConsumerWidget {
               )
             : ErrorInline(
                 error: error,
-                onRetry: () => ref.invalidate(forumThreadProvider(threadId)),
+                onRetry: () =>
+                    ref.invalidate(forumThreadProvider(widget.threadId)),
               ),
-        data: (ForumThread data) => RefreshIndicator(
-          onRefresh: () =>
-              ref.read(forumThreadProvider(threadId).notifier).refresh(),
-          child: ListView(
-            key: const PageStorageKey<String>('forum-home'),
-            padding: const EdgeInsets.only(bottom: AppSpacing.huge),
-            children: <Widget>[
-              if (offline) const _OfflineBanner(),
-              _ThreadHeader(thread: data),
-              for (final post in _flatten(data.posts))
-                _PostView(
-                  post: post,
-                  thread: data,
-                  settings: settings,
-                  fontFamily: fontFamily,
-                  media: media,
-                ),
-            ],
-          ),
-        ),
+        data: (ForumThread data) {
+          _scheduleAnchorScroll();
+          return RefreshIndicator(
+            onRefresh: () => ref
+                .read(forumThreadProvider(widget.threadId).notifier)
+                .refresh(),
+            child: ListView(
+              controller: _scrollController,
+              key: PageStorageKey<String>('forum-thread-${widget.threadId}'),
+              padding: const EdgeInsets.only(bottom: AppSpacing.huge),
+              children: <Widget>[
+                if (offline) const _OfflineBanner(),
+                _ThreadHeader(thread: data),
+                for (final post in _flatten(data.posts))
+                  _PostView(
+                    key: post.post.id == widget.anchorPostId
+                        ? _anchorKey
+                        : null,
+                    post: post,
+                    thread: data,
+                    settings: settings,
+                    fontFamily: fontFamily,
+                    media: media,
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -616,6 +672,7 @@ class _ThreadHeader extends StatelessWidget {
 
 class _PostView extends StatelessWidget {
   const _PostView({
+    super.key,
     required this.post,
     required this.thread,
     required this.settings,
@@ -640,13 +697,26 @@ class _PostView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Divider(height: 1, color: context.colors.line),
-        Padding(
+        Container(
+          margin: EdgeInsets.only(
+            left: depth == 0 ? 0 : AppSpacing.page + (depth - 1) * 12,
+          ),
           padding: EdgeInsets.fromLTRB(
-            AppSpacing.page + depth * 12,
+            depth == 0 ? AppSpacing.page : 10,
             AppSpacing.row,
             AppSpacing.page,
             0,
           ),
+          decoration: depth == 0
+              ? null
+              : BoxDecoration(
+                  border: Border(
+                    left: BorderSide(
+                      color: context.colors.line,
+                      width: 1.5,
+                    ),
+                  ),
+                ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -671,6 +741,16 @@ class _PostView extends StatelessWidget {
                     ),
                 ],
               ),
+              if (data.parentId != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                  child: Text(
+                    '回复 #${data.parentId}',
+                    style: context.text.micro.copyWith(
+                      color: context.colors.inkTertiary,
+                    ),
+                  ),
+                ),
               if (post.depth > 5)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.xxs),

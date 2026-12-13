@@ -22,6 +22,7 @@ abstract final class AppRoutes {
   static const String forum = '/forum';
   static const String forumCategoryPattern = '/forum/c/:id';
   static const String forumThreadPattern = '/forum/t/:id';
+  static const String noticePattern = '/notice/:id';
   static const String userPattern = '/user/:name';
   static const String official = '/official';
   static const String editor = '/editor';
@@ -55,7 +56,12 @@ abstract final class AppRoutes {
   static String forumCategory(int id, {int page = 1}) =>
       page <= 1 ? '/forum/c/$id' : '/forum/c/$id?page=$page';
 
-  static String forumThread(int id) => '/forum/t/$id';
+  static String forumThread(int id, {int? postId}) => postId == null
+      ? '/forum/t/$id'
+      : '/forum/t/$id?post=$postId';
+
+  /// 全站通告：`id` 为 `notice:NN` 中的数字。
+  static String notice(String id) => '/notice/$id';
 
   /// 官方协作容器（登录/编辑/回复/发新主题）。
   static String officialPage({required String url, required String title}) =>

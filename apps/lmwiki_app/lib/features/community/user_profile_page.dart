@@ -81,12 +81,13 @@ class _ProfileBody extends StatelessWidget {
         ? <String>[
             '本站成员',
             if (profile.joinedSiteAt != null)
-              '自 ${_formatDate(profile.joinedSiteAt!)}',
+              '自 ${_formatDateTime(profile.joinedSiteAt!)}',
           ].join(' · ')
         : null;
-    final registeredLine = profile.registeredAt == null
-        ? null
-        : 'Wikidot 注册于 ${_formatDate(profile.registeredAt!)}';
+    final accountLine = <String>[
+      if (profile.accountType != null) _accountTypeLabel(profile.accountType!),
+      if (profile.karmaLevel != null) 'Karma 等级 ${profile.karmaLevel}',
+    ].join(' · ');
 
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
@@ -94,15 +95,15 @@ class _ProfileBody extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.page,
-            14,
+            18,
             AppSpacing.page,
-            AppSpacing.md,
+            AppSpacing.lg,
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
-              UserAvatar(user: ref, size: 76),
-              const SizedBox(width: AppSpacing.md),
+              UserAvatar(user: ref, size: 84),
+              const SizedBox(width: AppSpacing.lg),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,9 +112,31 @@ class _ProfileBody extends StatelessWidget {
                       ref.name,
                       style: context.text.title.copyWith(
                         fontSize: 24,
+                        height: 1.25,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                    if (profile.country != null) ...<Widget>[
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.public,
+                            size: 14,
+                            color: context.colors.inkTertiary,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              profile.country!,
+                              style: context.text.caption.copyWith(
+                                color: context.colors.inkSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     if (memberLine != null) ...<Widget>[
                       const SizedBox(height: AppSpacing.xs),
                       Text(
@@ -123,12 +146,12 @@ class _ProfileBody extends StatelessWidget {
                         ),
                       ),
                     ],
-                    if (registeredLine != null) ...<Widget>[
+                    if (accountLine.isNotEmpty) ...<Widget>[
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
-                        registeredLine,
-                        style: context.text.caption.copyWith(
-                          color: context.colors.inkSecondary,
+                        accountLine,
+                        style: context.text.micro.copyWith(
+                          color: context.colors.inkTertiary,
                         ),
                       ),
                     ],
@@ -143,9 +166,9 @@ class _ProfileBody extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.page,
-              0,
-              AppSpacing.page,
               AppSpacing.md,
+              AppSpacing.page,
+              0,
             ),
             child: Row(
               children: <Widget>[
@@ -168,19 +191,54 @@ class _ProfileBody extends StatelessWidget {
           ),
         if (profile.introduction != null &&
             profile.introduction!.trim().isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              0,
-              AppSpacing.page,
-              AppSpacing.lg,
-            ),
+          _Section(
+            title: '关于',
             child: Text(
               profile.introduction!.trim(),
               style: context.text.bodySmall.copyWith(
-                height: 1.7,
+                height: 1.75,
                 color: context.colors.inkSecondary,
               ),
+            ),
+          ),
+        if (profile.websiteUrl != null)
+          _Section(
+            title: '个人网站',
+            child: _LinkRow(
+              icon: Icons.link,
+              label: profile.websiteLabel ?? profile.websiteUrl!,
+              onTap: () => openExternalLink(
+                context,
+                Uri.parse(profile.websiteUrl!),
+              ),
+            ),
+          ),
+        if (profile.registeredAt != null ||
+            profile.joinedSiteAt != null ||
+            profile.accountType != null ||
+            profile.karmaLevel != null)
+          _Section(
+            title: '账户',
+            child: Column(
+              children: <Widget>[
+                if (profile.accountType != null)
+                  _InfoRow(
+                    label: '账户类型',
+                    value: _accountTypeLabel(profile.accountType!),
+                  ),
+                if (profile.karmaLevel != null)
+                  _InfoRow(label: 'Karma 等级', value: profile.karmaLevel!),
+                if (profile.registeredAt != null)
+                  _InfoRow(
+                    label: 'Wikidot 注册',
+                    value: _formatDateTime(profile.registeredAt!),
+                  ),
+                if (profile.joinedSiteAt != null)
+                  _InfoRow(
+                    label: '加入本站',
+                    value: _formatDateTime(profile.joinedSiteAt!),
+                  ),
+              ],
             ),
           ),
         if (profile.contributions.isNotEmpty)
@@ -193,33 +251,126 @@ class _ProfileBody extends StatelessWidget {
               ],
             ),
           ),
-        if (ref.hasProfileLink)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.md,
-              AppSpacing.page,
-              0,
-            ),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () =>
-                    openExternalLink(context, Uri.parse(ref.profileUrl!)),
-                icon: const Icon(Icons.open_in_new, size: 16),
-                label: const Text('查看 Wikidot 主页'),
-              ),
-            ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.xl,
+            AppSpacing.page,
+            0,
           ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              if (ref.hasProfileLink)
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      openExternalLink(context, Uri.parse(ref.profileUrl!)),
+                  icon: const Icon(Icons.open_in_new, size: 16),
+                  label: const Text('查看 Wikidot 主页'),
+                ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                '以上均为用户在 Wikidot 主动公开的资料；'
+                '应用不读取真实姓名、联系方式或位置，也不建立用户画像。',
+                style: context.text.micro.copyWith(
+                  color: context.colors.inkTertiary,
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
 
-  static String _formatDate(DateTime time) {
+  static String _accountTypeLabel(String raw) {
+    final value = raw.trim().toLowerCase();
+    return switch (value) {
+      'free' => '免费账户',
+      'pro' => 'Pro 账户',
+      _ => raw.trim(),
+    };
+  }
+
+  static String _formatDateTime(DateTime time) {
     final local = time.toLocal();
     final month = local.month.toString().padLeft(2, '0');
     final day = local.day.toString().padLeft(2, '0');
-    return '${local.year}-$month-$day';
+    final hour = local.hour.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '${local.year}-$month-$day $hour:$minute';
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SizedBox(
+            width: 92,
+            child: Text(
+              label,
+              style: context.text.caption.copyWith(
+                color: context.colors.inkTertiary,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(value, style: context.text.caption),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LinkRow extends StatelessWidget {
+  const _LinkRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: <Widget>[
+            Icon(icon, size: 16, color: context.colors.inkSecondary),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+              child: Text(
+                label,
+                style: context.text.bodySmall.copyWith(
+                  color: context.colors.accent,
+                ),
+              ),
+            ),
+            Icon(
+              Icons.open_in_new,
+              size: 14,
+              color: context.colors.inkTertiary,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

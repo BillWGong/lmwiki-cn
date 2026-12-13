@@ -9,6 +9,7 @@ import '../features/activity/activity_page.dart';
 import '../features/article/article_page.dart';
 import '../features/bookmarks/bookmarks_page.dart';
 import '../features/community/forum_pages.dart';
+import '../features/community/notice_page.dart';
 import '../features/community/official_web_entry.dart';
 import '../features/community/official_web_page.dart';
 import '../features/editor/local_editor_page.dart';
@@ -189,13 +190,32 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
             path: 't/:id',
             pageBuilder: (BuildContext context, GoRouterState state) {
               final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+              final post = int.tryParse(
+                state.uri.queryParameters['post'] ?? '',
+              );
               return AppTransitions.article(
                 key: state.pageKey,
-                child: ForumThreadPageView(threadId: id),
+                child: ForumThreadPageView(threadId: id, anchorPostId: post),
               );
             },
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.noticePattern,
+        pageBuilder: (BuildContext context, GoRouterState state) {
+          final id = state.pathParameters['id'] ?? '';
+          if (!RegExp(r'^\d{1,12}$').hasMatch(id)) {
+            return AppTransitions.article(
+              key: state.pageKey,
+              child: NotFoundPage(location: state.uri.toString()),
+            );
+          }
+          return AppTransitions.article(
+            key: state.pageKey,
+            child: NoticePage(slug: '/notice:$id'),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.official,

@@ -450,6 +450,43 @@ class SyncCoordinator {
     }
   }
 
+  /// 不受索引约束地读取一个公开站内页面（全站通告等特殊页面）。
+  ///
+  /// 与正文缓存的区别：不写入 article_index / article_document，
+  /// 每次打开只请求一次；受限标签同样在解析后拦截。
+  Future<ArticleOutcome> fetchStandalone(String slug) async {
+    var normalized = slug.startsWith('/') ? slug : '/$slug';
+    final alias = _db.resolveAlias(normalized);
+    if (alias != null) normalized = alias;
+    final entry = _db.findIndexBySlug(normalized);
+    try {
+      final document = await _articleAdapter.fetch(
+        normalized,
+        priority: RequestPriority.userInteractive,
+      );
+      final decision = _policy.evaluate(document.tags);
+      if (decision.restricted) {
+        return ArticleOutcome(
+          kind: ArticleOutcomeKind.restricted,
+          entry: entry,
+          reasons: decision.reasons,
+        );
+      }
+      return ArticleOutcome(
+        kind: ArticleOutcomeKind.fetched,
+        article: document,
+        entry: entry,
+      );
+    } on LmWikiError catch (error) {
+      return ArticleOutcome(
+        kind: ArticleOutcomeKind.degraded,
+        entry: entry,
+        message: error.code,
+        errorCode: error.code,
+      );
+    }
+  }
+
   /// 判断缓存是否需要验证：已知变更优先，其次水位与新鲜期。
   bool _needsRevalidate(ArticleIndexEntry entry, ArticleDocument document) {
     if (document.parserVersion != ArticleDocument.currentParserVersion) {

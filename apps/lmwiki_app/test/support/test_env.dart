@@ -123,7 +123,8 @@ ArticleDocument sampleDocument({
       lastEditedAt: DateTime.utc(2026, 12, 6),
       lastEditedBy: 'BillWGong',
     ).copyWith(discussionUrl: discussionUrl, discussionCount: discussionCount),
-    fetchedAt: DateTime.utc(2026, 12, 11, 12),
+    // 示例缓存视为刚刚抓取：避免 widget 测试意外触发在线验证。
+    fetchedAt: DateTime.now().toUtc(),
     contentHash: 'hash-$slug',
   );
 }

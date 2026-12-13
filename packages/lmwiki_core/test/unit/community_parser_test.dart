@@ -235,7 +235,7 @@ void main() {
       expect(members.joinedAt['h_w'], DateTime.utc(2024, 4, 27, 5, 20, 57));
     });
 
-    test('用户主页只读公开字段，不读取真实姓名与网站', () {
+    test('用户主页读取公开字段，不读取真实姓名与联系方式', () {
       final url = Uri.parse('https://www.wikidot.com/user:info/h-w');
       final profile = _parser.parseUserProfile(
         _read('user_info.html'),
@@ -248,14 +248,21 @@ void main() {
       expect(profile.ref.avatarUrl, contains('avatar.php'));
       expect(profile.registeredAt, DateTime.utc(2022, 6, 28, 4, 9, 36));
       expect(profile.introduction, isNull);
+      expect(profile.websiteUrl, 'https://hw233.cn');
+      expect(profile.websiteLabel, 'hw233.cn');
+      expect(profile.accountType, 'free');
+      expect(profile.karmaLevel, 'guru');
+      expect(profile.country, isNull);
 
       final json = profile.toJson().toString();
-      expect(json, isNot(contains('叫我HW')));
-      expect(json, isNot(contains('hw233.cn')));
+      expect(json, isNot(contains('叫我HW')), reason: 'Real name 不进入模型');
+      expect(profile.toJson()['websiteUrl'], 'https://hw233.cn');
 
       final restored = UserProfile.fromJson(profile.toJson());
       expect(restored.ref.name, 'H_W');
       expect(restored.registeredAt, profile.registeredAt);
+      expect(restored.websiteUrl, profile.websiteUrl);
+      expect(restored.karmaLevel, 'guru');
     });
   });
 

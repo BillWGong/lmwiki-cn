@@ -101,6 +101,11 @@ final class UserProfile {
     this.registeredAt,
     this.joinedSiteAt,
     this.introduction,
+    this.country,
+    this.websiteLabel,
+    this.websiteUrl,
+    this.accountType,
+    this.karmaLevel,
     this.isSiteMember,
     List<String> siteRoles = const <String>[],
     List<UserContribution> contributions = const <UserContribution>[],
@@ -119,8 +124,21 @@ final class UserProfile {
   /// 加入本站时间，来自 `/system:members` 第一页。
   final DateTime? joinedSiteAt;
 
-  /// 公开介绍文本；可能为空。不包含真实姓名、网站等字段。
+  /// 公开介绍文本；可能为空。不包含真实姓名、联系方式。
   final String? introduction;
+
+  /// 用户主动公开的国家或地区；只保存原文，不做推断。
+  final String? country;
+
+  /// 用户主动公开的个人网站（仅 https，且不含用户信息）。
+  final String? websiteLabel;
+  final String? websiteUrl;
+
+  /// 官方账户类型（如 `free` / `pro`），保留原文。
+  final String? accountType;
+
+  /// 官方 Karma 等级原文（如 `guru`），不做翻译或数值推断。
+  final String? karmaLevel;
 
   /// 未出现在成员列表第一页时为 null，不默认 false。
   final bool? isSiteMember;
@@ -145,6 +163,11 @@ final class UserProfile {
         registeredAt: registeredAt,
         joinedSiteAt: joinedSiteAt ?? this.joinedSiteAt,
         introduction: introduction,
+        country: country,
+        websiteLabel: websiteLabel,
+        websiteUrl: websiteUrl,
+        accountType: accountType,
+        karmaLevel: karmaLevel,
         isSiteMember: isSiteMember ?? this.isSiteMember,
         siteRoles: siteRoles ?? this.siteRoles,
         contributions: contributions ?? this.contributions,
@@ -157,6 +180,11 @@ final class UserProfile {
         'registeredAt': registeredAt?.toUtc().toIso8601String(),
         'joinedSiteAt': joinedSiteAt?.toUtc().toIso8601String(),
         'introduction': introduction,
+        'country': country,
+        'websiteLabel': websiteLabel,
+        'websiteUrl': websiteUrl,
+        'accountType': accountType,
+        'karmaLevel': karmaLevel,
         'isSiteMember': isSiteMember,
         'siteRoles': siteRoles,
         'contributions': contributions
@@ -175,6 +203,11 @@ final class UserProfile {
       registeredAt: readDateTime(json, 'registeredAt'),
       joinedSiteAt: readDateTime(json, 'joinedSiteAt'),
       introduction: readString(json, 'introduction'),
+      country: readString(json, 'country'),
+      websiteLabel: readString(json, 'websiteLabel'),
+      websiteUrl: readString(json, 'websiteUrl'),
+      accountType: readString(json, 'accountType'),
+      karmaLevel: readString(json, 'karmaLevel'),
       isSiteMember: readBool(json, 'isSiteMember'),
       siteRoles: readStringList(json, 'siteRoles'),
       contributions: readObjectList(json, 'contributions')

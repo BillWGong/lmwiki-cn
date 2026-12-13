@@ -37,6 +37,16 @@ void main() {
           builder: (BuildContext context, GoRouterState state) =>
               Scaffold(body: Text('CATEGORY ${state.pathParameters['id']}')),
         ),
+        GoRoute(
+          path: '/notice/:id',
+          builder: (BuildContext context, GoRouterState state) =>
+              Scaffold(body: Text('NOTICE ${state.pathParameters['id']}')),
+        ),
+        GoRoute(
+          path: '/official',
+          builder: (BuildContext context, GoRouterState state) =>
+              const Scaffold(body: Text('OFFICIAL')),
+        ),
       ],
     );
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
@@ -54,8 +64,39 @@ void main() {
     expect(find.text('CATEGORY 8005749'), findsOneWidget);
   });
 
-  testWidgets('普通站内路径仍按词条打开', (WidgetTester tester) async {
+  testWidgets('全站通告按通告页打开，而不是词条', (WidgetTester tester) async {
     await pump(tester, '/notice:56');
-    expect(find.text('ARTICLE notice:56'), findsOneWidget);
+    expect(find.text('NOTICE 56'), findsOneWidget);
+    expect(find.text('ARTICLE notice:56'), findsNothing);
+  });
+
+  testWidgets('未索引的站内页面交给官方网页，不误报词条不存在', (WidgetTester tester) async {
+    await pump(tester, '/some-new-page');
+    expect(find.text('OFFICIAL'), findsOneWidget);
+  });
+
+  group('链接分类', () {
+    test('通告、特殊页面、用户主页与论坛分别识别', () {
+      expect(SiteLink.parse('/notice:56').kind, SiteLinkKind.notice);
+      expect(SiteLink.parse('/notice').kind, SiteLinkKind.official);
+      expect(SiteLink.parse('/system:random').kind, SiteLinkKind.official);
+      expect(SiteLink.parse('/guide:tags').kind, SiteLinkKind.official);
+      expect(
+        SiteLink.parse('https://www.wikidot.com/user:info/h-w').kind,
+        SiteLinkKind.user,
+      );
+      expect(
+        SiteLink.parse('/forum/t-123#post-456').kind,
+        SiteLinkKind.thread,
+      );
+      expect(SiteLink.parse('/forum/t-123#post-456').postId, 456);
+      expect(
+        SiteLink.parse('https://evil.example/x').kind,
+        SiteLinkKind.external,
+      );
+      expect(SiteLink.parse('javascript:alert(1)').kind,
+          SiteLinkKind.unsupported);
+      expect(SiteLink.parse('/phigros').kind, SiteLinkKind.article);
+    });
   });
 }
