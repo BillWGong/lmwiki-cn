@@ -719,10 +719,10 @@ APK 明细（Phase 5.3）：
 
 | 产物 | 大小 | SHA-256 |
 | --- | --- | --- |
-| `app-release.apk`（Universal） | 67,189,604 B | `f48a5cd096d5ae3c9e220b5581b764210ce1fd7e23ff44907e42dcaf5c90bade` |
-| `app-arm64-v8a-release.apk` | 23,029,896 B | `da596c5d73965251912ea29999be31e00fa3fe1f8d2568766340b893502fe270` |
-| `app-armeabi-v7a-release.apk` | 20,759,240 B | `e7d3e5838e46caaabb7de264b297ef4e75839d70247aa4ddc4435b254f7ed264` |
-| `app-x86_64-release.apk` | 24,557,852 B | `b8750ddf0cca3ad229cddaecc71507d849054a565a3d3b56b0366af97e927bcc` |
+| `app-release.apk`（Universal） | 67,189,604 B | `bf355a9964744d9efd2bec976b69721ea60cbbcab55a604f4a6bdc1856547aec` |
+| `app-arm64-v8a-release.apk` | 23,029,896 B | `66930f835480f11ec44f8c4626d0bd33c03b67f4a26be107aea4121aa2e96040` |
+| `app-armeabi-v7a-release.apk` | 20,759,240 B | `47dad5a59d0e43339c8d27a4c3f79a0b11ae2741f5716e3336e368caa302d660` |
+| `app-x86_64-release.apk` | 24,557,852 B | `111dcb8e5b234df9c46899ec18068ec524d6eba540f325baf8a1d9c351418ff1` |
 
 - 所有产物 `applicationId=community.lmwiki.lmwiki_app`、`versionCode=1`、
   `versionName=0.1.0`；签名 SHA-256 `ec1815ed…ad6bf` 与已安装版本一致。
