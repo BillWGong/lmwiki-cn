@@ -110,7 +110,12 @@ class NetworkStatusController extends Notifier<bool> {
 
 class SettingsController extends AsyncNotifier<AppSettings> {
   @override
-  Future<AppSettings> build() => ref.watch(settingsStoreProvider).load();
+  Future<AppSettings> build() async {
+    final settings = await ref.watch(settingsStoreProvider).load();
+    // 设置先于页面加载完成时，立即把预算开关应用到运行中的账本。
+    unawaited(_applyBudget(settings));
+    return settings;
+  }
 
   Future<void> setTheme(ThemePreference theme) =>
       _update((AppSettings s) => s.copyWith(theme: theme));
@@ -130,6 +135,23 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setSubscribedTags(List<String> tags) =>
       _update((AppSettings s) => s.copyWith(subscribedTags: tags));
 
+  /// 每日请求总量限制。关闭后仍保留频率、并发与 429 保护，不清空账本。
+  Future<void> setDailyBudgetEnabled(bool enabled) async {
+    await _update((AppSettings s) => s.copyWith(dailyBudgetEnabled: enabled));
+    final current = state.value;
+    if (current != null) await _applyBudget(current);
+  }
+
+  Future<void> setWebOpenMode(WebOpenMode mode) =>
+      _update((AppSettings s) => s.copyWith(webOpenMode: mode));
+
+  /// 指定浏览器包名；null 表示跟随系统默认。
+  Future<void> setWebBrowserPackage(String? package) => _update(
+    (AppSettings s) => package == null
+        ? s.copyWith(clearWebBrowserPackage: true)
+        : s.copyWith(webBrowserPackage: package),
+  );
+
   /// 记录一次搜索词；去重并保留最近 6 条，只写本机设置文件。
   Future<void> recordSearch(String query) {
     final trimmed = query.trim();
@@ -139,6 +161,17 @@ class SettingsController extends AsyncNotifier<AppSettings> {
 
   Future<void> clearRecentSearches() =>
       _update((AppSettings s) => s.copyWith(recentSearches: const <String>[]));
+
+  Future<void> _applyBudget(AppSettings settings) async {
+    try {
+      final services = await ref.read(bootstrapProvider.future);
+      services.budget.setDailyLimit(
+        settings.dailyBudgetEnabled ? services.environment.dailyBudget : null,
+      );
+    } catch (_) {
+      // 初始化失败时由页面重试；预算默认值与 environment 一致。
+    }
+  }
 
   Future<void> _update(AppSettings Function(AppSettings) transform) async {
     final current = state.value ?? AppSettings.defaults;

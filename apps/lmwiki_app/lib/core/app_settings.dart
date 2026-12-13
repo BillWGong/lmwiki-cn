@@ -80,6 +80,28 @@ enum ReadingLineHeight {
   }
 }
 
+/// 网页打开方式（Phase 5.3）。
+///
+/// 只影响普通站外网页与官方协作页的承载方式；
+/// B 站官方播放器仍走独立受控 WebView（ADR 0018）。
+enum WebOpenMode {
+  inApp('in_app', '内置浏览器'),
+  customTabs('custom_tabs', '浏览器内嵌窗口'),
+  external('external', '外部浏览器');
+
+  const WebOpenMode(this.wire, this.label);
+
+  final String wire;
+  final String label;
+
+  static WebOpenMode fromWire(String? value) {
+    for (final mode in values) {
+      if (mode.wire == value) return mode;
+    }
+    return WebOpenMode.inApp;
+  }
+}
+
 final class AppSettings {
   const AppSettings({
     this.theme = ThemePreference.system,
@@ -89,6 +111,9 @@ final class AppSettings {
     this.cacheLimit = 200,
     this.subscribedTags = const <String>[],
     this.recentSearches = const <String>[],
+    this.dailyBudgetEnabled = true,
+    this.webOpenMode = WebOpenMode.inApp,
+    this.webBrowserPackage,
   });
 
   static const AppSettings defaults = AppSettings();
@@ -107,6 +132,15 @@ final class AppSettings {
   /// 最近搜索词（最多 6 条，只存本机）。
   final List<String> recentSearches;
 
+  /// 每日请求总量限制（默认开启 120 次）。关闭后仍保留频率保护与真实计数。
+  final bool dailyBudgetEnabled;
+
+  /// 普通网页的打开方式。
+  final WebOpenMode webOpenMode;
+
+  /// 用户指定的浏览器包名；null 表示系统默认。
+  final String? webBrowserPackage;
+
   AppSettings copyWith({
     ThemePreference? theme,
     ReadingFont? readingFont,
@@ -115,6 +149,10 @@ final class AppSettings {
     int? cacheLimit,
     List<String>? subscribedTags,
     List<String>? recentSearches,
+    bool? dailyBudgetEnabled,
+    WebOpenMode? webOpenMode,
+    String? webBrowserPackage,
+    bool clearWebBrowserPackage = false,
   }) {
     return AppSettings(
       theme: theme ?? this.theme,
@@ -124,6 +162,11 @@ final class AppSettings {
       cacheLimit: cacheLimit ?? this.cacheLimit,
       subscribedTags: subscribedTags ?? this.subscribedTags,
       recentSearches: recentSearches ?? this.recentSearches,
+      dailyBudgetEnabled: dailyBudgetEnabled ?? this.dailyBudgetEnabled,
+      webOpenMode: webOpenMode ?? this.webOpenMode,
+      webBrowserPackage: clearWebBrowserPackage
+          ? null
+          : (webBrowserPackage ?? this.webBrowserPackage),
     );
   }
 
@@ -147,6 +190,9 @@ final class AppSettings {
     'cacheLimit': cacheLimit,
     'subscribedTags': subscribedTags,
     'recentSearches': recentSearches,
+    'dailyBudgetEnabled': dailyBudgetEnabled,
+    'webOpenMode': webOpenMode.wire,
+    'webBrowserPackage': webBrowserPackage,
   };
 
   /// 容错解析：字段缺失或越界时退回默认值，不因一个坏字段丢弃全部设置。
@@ -173,6 +219,11 @@ final class AppSettings {
               .take(6)
               .toList(growable: false)
         : const <String>[];
+    final rawPackage = json['webBrowserPackage'];
+    final browserPackage = rawPackage is String &&
+            RegExp(r'^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$').hasMatch(rawPackage)
+        ? rawPackage
+        : null;
     return AppSettings(
       theme: ThemePreference.fromWire(json['theme'] as String?),
       readingFont: ReadingFont.fromWire(json['readingFont'] as String?),
@@ -183,6 +234,11 @@ final class AppSettings {
       cacheLimit: limit,
       subscribedTags: tags,
       recentSearches: searches,
+      dailyBudgetEnabled: json['dailyBudgetEnabled'] is bool
+          ? json['dailyBudgetEnabled']! as bool
+          : defaults.dailyBudgetEnabled,
+      webOpenMode: WebOpenMode.fromWire(json['webOpenMode'] as String?),
+      webBrowserPackage: browserPackage,
     );
   }
 }

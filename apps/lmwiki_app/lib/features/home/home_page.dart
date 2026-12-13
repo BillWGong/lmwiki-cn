@@ -388,6 +388,15 @@ class _BudgetLine extends StatelessWidget {
               ),
             ),
           ),
+          TextButton(
+            onPressed: () => context.push(AppRoutes.settings),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 30),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              visualDensity: VisualDensity.compact,
+            ),
+            child: const Text('网络设置'),
+          ),
         ],
       ),
     );
@@ -437,6 +446,16 @@ class _FeedOriginNotice extends StatelessWidget {
               ),
             ),
           ),
+          if (origin == HomeFeedOrigin.budget)
+            TextButton(
+              onPressed: () => context.push(AppRoutes.settings),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 30),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                visualDensity: VisualDensity.compact,
+              ),
+              child: const Text('网络设置'),
+            ),
         ],
       ),
     );

@@ -86,11 +86,14 @@ class DiagnosticsPage extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           _Row(
             label: '今日已用',
-            value: '${status?.budgetUsed ?? 0}/${status?.budgetLimit ?? 120}',
+            value: status?.budgetLimit == 0
+                ? '${status?.budgetUsed ?? 0} 次（不限总量）'
+                : '${status?.budgetUsed ?? 0}/${status?.budgetLimit ?? 120}',
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            '额度按实际发出的网络请求计算，重试同样计入；UTC 日期重置。',
+            '计数按实际发出的网络请求计算，重试同样计入；UTC 日期重置。'
+            '关闭每日总量限制后仍继续计数，请求间隔、并发与 429 保护不变。',
             style: context.text.caption.copyWith(
               color: context.colors.inkTertiary,
             ),

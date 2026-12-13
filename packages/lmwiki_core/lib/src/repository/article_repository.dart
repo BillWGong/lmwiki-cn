@@ -146,6 +146,9 @@ abstract interface class LmWikiRepository {
     bool offline = false,
   });
 
+  /// 读取不在索引中的公开站内页面（全站通告等），不落库。
+  Future<ArticleView> fetchPage(String slug);
+
   /// 深链接校正：`pageId` 优先于 `slug`（词条被重命名时以 pageId 为准）。
   ///
   /// 返回索引中的规范 slug（含前导 `/`）；都不存在时返回 null。
@@ -248,8 +251,17 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
     bool force = false,
     bool offline = false,
   }) async {
+    if (offline) return openArticle(slug, offline: true);
     return _viewOf(
-      await _sync.revalidate(slug, force: force, offline: offline),
+      await _sync.revalidate(slug, force: force),
+      fallbackSlug: slug,
+    );
+  }
+
+  @override
+  Future<ArticleView> fetchPage(String slug) async {
+    return _viewOf(
+      await _sync.fetchStandalone(slug),
       fallbackSlug: slug,
     );
   }
@@ -511,7 +523,8 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
         'cacheBytes': _db.fileSizeBytes,
         'budgetDay': _budget.currentDay,
         'budgetUsed': _budget.used,
-        'budgetLimit': _budget.dailyLimit,
+        'budgetLimit': _budget.dailyLimit ?? 0,
+        'budgetEnabled': _budget.enabled,
         'requestsThisSession': _scheduler.attempts,
         'queueLength': _scheduler.queueLength,
         'clock': _clock.now().toUtc().toIso8601String(),

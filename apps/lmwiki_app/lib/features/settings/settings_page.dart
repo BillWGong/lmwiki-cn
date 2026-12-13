@@ -11,6 +11,7 @@ import '../../bootstrap/app_providers.dart';
 import '../../core/app_settings.dart';
 import '../../core/link_launcher.dart';
 import '../../core/sync_status.dart';
+import '../../core/web_browser.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
@@ -98,6 +99,73 @@ class SettingsPage extends ConsumerWidget {
                             child: Text(
                               status?.busy ?? false ? '同步中…' : '立即同步',
                             ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  _Section(
+                    title: '高级设置 · 网络与同步',
+                    children: <Widget>[
+                      _SwitchRow(
+                        label: '每日请求限制',
+                        description: '默认每天 120 次。关闭后仍保留请求间隔、并发、'
+                            '失败退避与 429 处理；今日计数继续记录。',
+                        value: settings.dailyBudgetEnabled,
+                        onChanged: (bool value) async {
+                          try {
+                            await ref
+                                .read(settingsProvider.notifier)
+                                .setDailyBudgetEnabled(value);
+                          } catch (error) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(userMessageFor(error))),
+                            );
+                          }
+                        },
+                      ),
+                      _SettingRow(
+                        label: '网页打开方式',
+                        value: settings.webOpenMode.label,
+                        onTap: () async {
+                          final picked = await _pickWebOpenMode(
+                            context,
+                            settings.webOpenMode,
+                          );
+                          if (picked == null) return;
+                          await ref
+                              .read(settingsProvider.notifier)
+                              .setWebOpenMode(picked);
+                          if (!context.mounted) return;
+                          if (picked != WebOpenMode.inApp) {
+                            await _pickBrowser(context, ref, picked);
+                          }
+                        },
+                      ),
+                      _SettingRow(
+                        label: '浏览器',
+                        value: settings.webBrowserPackage == null
+                            ? '系统默认'
+                            : _shortPackage(settings.webBrowserPackage!),
+                        onTap: () => _pickBrowser(
+                          context,
+                          ref,
+                          settings.webOpenMode,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.page,
+                          0,
+                          AppSpacing.page,
+                          AppSpacing.lg,
+                        ),
+                        child: Text(
+                          'Custom Tabs 是浏览器提供的内嵌窗口，不是替换 Android '
+                          'System WebView 内核。外部浏览器的登录会话与内置浏览器独立。',
+                          style: context.text.caption.copyWith(
+                            color: context.colors.inkTertiary,
                           ),
                         ),
                       ),
@@ -352,6 +420,97 @@ class SettingsPage extends ConsumerWidget {
     }
   }
 
+  Future<WebOpenMode?> _pickWebOpenMode(
+    BuildContext context,
+    WebOpenMode current,
+  ) => _showChoices<WebOpenMode>(
+    context,
+    title: '网页打开方式',
+    options: WebOpenMode.values,
+    current: current,
+    labelOf: (WebOpenMode value) => value.label,
+  );
+
+  Future<void> _pickBrowser(
+    BuildContext context,
+    WidgetRef ref,
+    WebOpenMode mode,
+  ) async {
+    final service = ref.read(webBrowserServiceProvider);
+    final options = mode == WebOpenMode.customTabs
+        ? await service.customTabsBrowsers()
+        : await service.browsers();
+    if (!context.mounted) return;
+    if (options.isEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (BuildContext dialogContext) => AlertDialog(
+          title: const Text('没有检测到浏览器'),
+          content: Text(
+            mode == WebOpenMode.customTabs
+                ? '手机上暂时没有支持内嵌窗口（Custom Tabs）的浏览器，将使用系统默认方式。'
+                : '手机上暂时没有可处理网页的浏览器。',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('知道了'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      builder: (BuildContext sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('选择浏览器', style: sheetContext.text.heading),
+              ),
+            ),
+            ListTile(
+              title: const Text('系统默认'),
+              trailing: ref.read(settingsProvider).value?.webBrowserPackage ==
+                      null
+                  ? Icon(Icons.check, color: sheetContext.colors.accent)
+                  : null,
+              onTap: () => Navigator.of(sheetContext).pop(''),
+            ),
+            for (final option in options)
+              ListTile(
+                title: Text(option.label),
+                subtitle: option.isDefault
+                    ? const Text('系统默认浏览器')
+                    : Text(option.package),
+                trailing:
+                    ref.read(settingsProvider).value?.webBrowserPackage ==
+                        option.package
+                    ? Icon(Icons.check, color: sheetContext.colors.accent)
+                    : null,
+                onTap: () => Navigator.of(sheetContext).pop(option.package),
+              ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+        ),
+      ),
+    );
+    if (selected == null) return;
+    await ref
+        .read(settingsProvider.notifier)
+        .setWebBrowserPackage(selected.isEmpty ? null : selected);
+  }
+
+  static String _shortPackage(String package) {
+    final index = package.lastIndexOf('.');
+    return index < 0 ? package : package.substring(index + 1);
+  }
+
   Future<void> _editSubscriptions(
     BuildContext context,
     WidgetRef ref,
@@ -515,6 +674,63 @@ class _Section extends StatelessWidget {
         ),
         ...children,
       ],
+    );
+  }
+}
+
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.label,
+    required this.description,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final String description;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.colors.line)),
+      ),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.sm,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  label,
+                  style: context.text.caption.copyWith(fontSize: 13.5),
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  description,
+                  style: context.text.micro.copyWith(
+                    color: context.colors.inkTertiary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeThumbColor: context.colors.accent,
+          ),
+        ],
+      ),
     );
   }
 }

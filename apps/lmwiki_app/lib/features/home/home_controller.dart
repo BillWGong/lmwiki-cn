@@ -168,6 +168,8 @@ class HomeFeedController extends AsyncNotifier<HomeSnapshot?> {
     final stats = repository.stats();
     int asInt(Object? value) =>
         value is int ? value : (value is num ? value.toInt() : 0);
+    final enabled = stats['budgetEnabled'] != false;
+    if (!enabled) return 1 << 30;
     final used = asInt(stats['budgetUsed']);
     final limit = asInt(stats['budgetLimit']);
     if (limit <= 0) return 120;

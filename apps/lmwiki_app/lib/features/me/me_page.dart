@@ -1,27 +1,45 @@
-/// 我的：账号入口、阅读与本地数据、偏好与社区入口。
+/// 我的：官方账号会话、阅读与本地数据、偏好与社区入口。
 ///
-/// 账号状态只描述可确认的事实：应用没有原生登录态，因此始终显示未登录，
-/// 登录与账号管理交给 Wikidot 官方页面。
+/// 账号状态只描述官方页面可确认的事实，不是 App 原生登录态；
+/// 未确认、网络失败与已退出分别呈现，不伪造登录。
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lmwiki_core/lmwiki_core.dart';
 
 import '../../app/app_info.dart';
+import '../../bootstrap/app_providers.dart';
+import '../../core/app_settings.dart';
 import '../../core/link_launcher.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/foundation.dart';
 import '../../navigation/routes.dart';
+import '../community/official_session.dart';
 import '../community/official_web_entry.dart';
+import '../community/session_probe.dart';
+import '../community/widgets/user_avatar.dart';
 
-class MePage extends StatelessWidget {
+class MePage extends ConsumerWidget {
   const MePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
+    final session = ref.watch(officialSessionProvider);
+    final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
+    final isTest = ref.watch(appEnvironmentProvider).transportFactory != null;
+    void verify() =>
+        ref.read(officialSessionProvider.notifier).requestVerification();
+    Future<void> login() => openOfficialWeb(
+      context,
+      CommunityLinks.wikidotLogin(),
+      title: 'Wikidot 登录',
+    );
+
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -43,68 +61,31 @@ class MePage extends StatelessWidget {
                 AppSpacing.page,
                 AppSpacing.md,
               ),
-              child: Container(
-                padding: const EdgeInsets.only(left: AppSpacing.md),
-                decoration: BoxDecoration(
-                  border: Border(
-                    left: BorderSide(color: colors.accent, width: 2),
-                  ),
+              child: _AccountCard(
+                session: session,
+                settings: settings,
+                onLogin: login,
+                onVerify: verify,
+                onAccountSettings: () => openOfficialWeb(
+                  context,
+                  CommunityLinks.wikidotAccount(),
+                  title: 'Wikidot 账号设置',
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Container(
-                          width: 44,
-                          height: 44,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: colors.surfaceAlt,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.person_outline,
-                            size: 22,
-                            color: colors.inkSecondary,
-                          ),
+                onLogout: () => _confirmLogout(context),
+                onProfile: session.identity?.profileUrl == null
+                    ? null
+                    : () => context.push(
+                        AppRoutes.user(
+                          name: session.identity!.name,
+                          profileUrl: session.identity!.profileUrl,
+                          avatarUrl: session.identity!.avatarUrl,
                         ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                '未登录',
-                                style: context.text.subheading.copyWith(
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.xxs),
-                              Text(
-                                '登录后可参与讨论与编辑',
-                                style: context.text.micro.copyWith(
-                                  color: colors.inkSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    FilledButton(
-                      onPressed: () => openOfficialWeb(
-                        context,
-                        CommunityLinks.wikidotLogin(),
-                        title: 'Wikidot 登录',
                       ),
-                      child: const Text('登录 Wikidot'),
-                    ),
-                  ],
-                ),
               ),
             ),
+            if (!isTest && session.status == OfficialSessionStatus.unverified)
+              const SizedBox(height: 1, child: SessionProbe()),
+            const _GroupLabel('阅读'),
             const _GroupLabel('阅读'),
             _MenuRow(label: '收藏', onTap: () => context.go(AppRoutes.bookmarks)),
             _MenuRow(
@@ -180,6 +161,199 @@ class MePage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 官方账号卡片：状态、身份与官方入口分开，不伪造原生登录。
+class _AccountCard extends StatelessWidget {
+  const _AccountCard({
+    required this.session,
+    required this.settings,
+    required this.onLogin,
+    required this.onVerify,
+    required this.onAccountSettings,
+    required this.onLogout,
+    this.onProfile,
+  });
+
+  final OfficialSessionState session;
+  final AppSettings settings;
+  final VoidCallback onLogin;
+  final VoidCallback onVerify;
+  final VoidCallback onAccountSettings;
+  final VoidCallback onLogout;
+  final VoidCallback? onProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final identity = session.identity;
+    final signedIn = session.isSignedIn;
+    final title = switch (session.status) {
+      OfficialSessionStatus.signedIn => identity?.isUsable == true
+          ? identity!.name
+          : '已登录',
+      OfficialSessionStatus.signedOut => '未登录',
+      OfficialSessionStatus.expired => '官方会话已结束',
+      OfficialSessionStatus.unavailable => '暂时无法确认',
+      OfficialSessionStatus.unverified => '正在确认官方会话…',
+    };
+    final subtitle = switch (session.status) {
+      OfficialSessionStatus.signedIn => '官方网页会话已确认 · 与 App 原生 API 无关',
+      OfficialSessionStatus.signedOut => '登录后可参与讨论与编辑',
+      OfficialSessionStatus.expired => '会话已失效，需要重新登录 Wikidot',
+      OfficialSessionStatus.unavailable =>
+        session.message ?? '网络或官方页面暂时不可用，稍后重试',
+      OfficialSessionStatus.unverified => '通过官方账号页确认当前登录状态',
+    };
+    final externalBrowser = settings.webOpenMode != WebOpenMode.inApp;
+
+    return Container(
+      padding: const EdgeInsets.only(left: AppSpacing.md),
+      decoration: BoxDecoration(
+        border: Border(left: BorderSide(color: colors.accent, width: 2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              if (identity != null && identity.isUsable)
+                UserAvatar(
+                  user: UserReference(
+                    name: identity.name,
+                    profileUrl: identity.profileUrl,
+                    avatarUrl: identity.avatarUrl,
+                    source: 'official_session',
+                  ),
+                  size: 46,
+                )
+              else
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colors.surfaceAlt,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    signedIn ? Icons.verified_user_outlined : Icons.person_outline,
+                    size: 22,
+                    color: colors.inkSecondary,
+                  ),
+                ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      style: context.text.subheading.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      subtitle,
+                      style: context.text.micro.copyWith(
+                        color: session.status == OfficialSessionStatus.expired
+                            ? colors.danger
+                            : colors.inkSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              if (!signedIn)
+                FilledButton(onPressed: onLogin, child: const Text('登录 Wikidot')),
+              if (!signedIn && session.status != OfficialSessionStatus.unverified)
+                TextButton(
+                  onPressed: onVerify,
+                  child: const Text('验证已有会话'),
+                ),
+              if (signedIn && onProfile != null)
+                FilledButton(onPressed: onProfile, child: const Text('个人主页')),
+              if (signedIn)
+                OutlinedButton(
+                  onPressed: onAccountSettings,
+                  child: const Text('账号设置'),
+                ),
+              if (signedIn)
+                TextButton(
+                  onPressed: onLogout,
+                  style: TextButton.styleFrom(foregroundColor: colors.danger),
+                  child: const Text('退出登录'),
+                ),
+            ],
+          ),
+          if (externalBrowser) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Icon(
+                  Icons.info_outline,
+                  size: 14,
+                  color: colors.inkTertiary,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    '当前使用外部浏览器打开官方页面，App 无法读取其会话；'
+                    '切回内置浏览器后可验证。',
+                    style: context.text.micro.copyWith(
+                      color: colors.inkTertiary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 退出登录必须由官方页面完成：不调用未公开的 AJAX 退出接口。
+Future<void> _confirmLogout(BuildContext context) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (BuildContext dialogContext) => AlertDialog(
+      title: const Text('退出 Wikidot'),
+      content: const Text(
+        '退出需要在官方账号页完成。打开账号页后点击退出入口，'
+        '返回应用时会重新确认会话状态。',
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('打开账号页'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  await openOfficialWeb(
+    context,
+    CommunityLinks.wikidotAccount(),
+    title: '退出 Wikidot',
+  );
 }
 
 class _GroupLabel extends StatelessWidget {

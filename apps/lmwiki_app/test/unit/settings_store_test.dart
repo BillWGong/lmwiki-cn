@@ -27,6 +27,31 @@ void main() {
     expect(settings.readingScale, ReadingScale.standard);
     expect(settings.cacheLimit, 200);
     expect(settings.recentSearches, isEmpty);
+    expect(settings.dailyBudgetEnabled, isTrue);
+    expect(settings.webOpenMode, WebOpenMode.inApp);
+    expect(settings.webBrowserPackage, isNull);
+  });
+
+  test('每日预算开关与浏览器选择可持久化', () async {
+    const settings = AppSettings(
+      dailyBudgetEnabled: false,
+      webOpenMode: WebOpenMode.customTabs,
+      webBrowserPackage: 'com.android.chrome',
+    );
+    await store.save(settings);
+    final loaded = await store.load();
+    expect(loaded.dailyBudgetEnabled, isFalse);
+    expect(loaded.webOpenMode, WebOpenMode.customTabs);
+    expect(loaded.webBrowserPackage, 'com.android.chrome');
+  });
+
+  test('非法浏览器包名被拒绝，回退系统默认', () async {
+    await File('${directory.path}/settings.json').writeAsString(
+      '{"webOpenMode":"external","webBrowserPackage":"javascript:alert(1)"}',
+    );
+    final settings = await store.load();
+    expect(settings.webOpenMode, WebOpenMode.external);
+    expect(settings.webBrowserPackage, isNull);
   });
 
   test('最近搜索去重、保留 6 条并可持久化', () async {

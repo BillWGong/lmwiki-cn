@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lmwiki_app/design_system/app_colors.dart';
 import 'package:lmwiki_app/design_system/app_theme.dart';
@@ -25,20 +26,22 @@ void main() {
     addTearDown(mode.dispose);
 
     await tester.pumpWidget(
-      ValueListenableBuilder<ThemeMode>(
-        valueListenable: mode,
-        builder: (BuildContext context, ThemeMode value, Widget? child) {
-          return MaterialApp(
-            theme: AppTheme.light(serifBody: true),
-            darkTheme: AppTheme.dark(serifBody: true),
-            themeMode: value,
-            themeAnimationDuration: Duration.zero,
-            home: OfficialWebPage(
-              url: Uri.parse('https://lostmedia.wikidot.com/'),
-              title: '官方页面',
-            ),
-          );
-        },
+      ProviderScope(
+        child: ValueListenableBuilder<ThemeMode>(
+          valueListenable: mode,
+          builder: (BuildContext context, ThemeMode value, Widget? child) {
+            return MaterialApp(
+              theme: AppTheme.light(serifBody: true),
+              darkTheme: AppTheme.dark(serifBody: true),
+              themeMode: value,
+              themeAnimationDuration: Duration.zero,
+              home: OfficialWebPage(
+                url: Uri.parse('https://lostmedia.wikidot.com/'),
+                title: '官方页面',
+              ),
+            );
+          },
+        ),
       ),
     );
     await tester.pump();
@@ -71,11 +74,13 @@ void main() {
 
   testWidgets('官方页面加载失败只标记主框架错误，不隐藏页面状态', (WidgetTester tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light(serifBody: true),
-        home: OfficialWebPage(
-          url: Uri.parse('https://www.wikidot.com/account'),
-          title: '官方账号',
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.light(serifBody: true),
+          home: OfficialWebPage(
+            url: Uri.parse('https://www.wikidot.com/account'),
+            title: '官方账号',
+          ),
         ),
       ),
     );
@@ -92,6 +97,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(find.text('会话状态以官方页面为准'), findsOneWidget);
+    // 无法从页面取得可靠证据时保持「暂时无法确认」，不冒充已登录。
+    expect(find.text('暂时无法确认会话'), findsOneWidget);
   });
 }

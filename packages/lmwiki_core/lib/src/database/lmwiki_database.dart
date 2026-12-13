@@ -1370,6 +1370,14 @@ ON CONFLICT(old_slug) DO UPDATE SET new_slug = excluded.new_slug, observed_at = 
     });
   }
 
+  /// 只记录真实请求次数，不施加上限（用户关闭每日总量限制时使用）。
+  void recordBudgetUse(String day) {
+    _db.execute(
+      'INSERT INTO request_budget(day, used) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET used = used + 1',
+      <Object?>[day],
+    );
+  }
+
   // ------------------------------------------------------------ 诊断
 
   Map<String, Object?> diagnostics() {

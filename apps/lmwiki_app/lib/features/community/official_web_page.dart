@@ -14,6 +14,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
@@ -22,28 +23,28 @@ import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/app_top_bar.dart';
+import 'official_session.dart';
 import 'official_web_entry.dart';
 
-/// 官方页面的会话状态。只描述官方页面显示，不产生 App 原生登录态。
-enum OfficialSessionStatus { unknown, signedOut, signedIn }
-
-class OfficialWebPage extends StatefulWidget {
+class OfficialWebPage extends ConsumerStatefulWidget {
   const OfficialWebPage({super.key, required this.url, required this.title});
 
   final Uri url;
   final String title;
 
   @override
-  State<OfficialWebPage> createState() => _OfficialWebPageState();
+  ConsumerState<OfficialWebPage> createState() => _OfficialWebPageState();
 }
 
-class _OfficialWebPageState extends State<OfficialWebPage> {
+class _OfficialWebPageState extends ConsumerState<OfficialWebPage> {
   late final WebViewController _controller;
-  OfficialSessionStatus _status = OfficialSessionStatus.unknown;
   bool _loading = true;
   String? _error;
   int _progress = 0;
   Color? _backgroundColor;
+
+  /// 本次打开页面期间是否观察到「刚刚登录成功」，用于给出返回入口。
+  bool _signInObserved = false;
 
   @override
   void initState() {
@@ -82,7 +83,7 @@ class _OfficialWebPageState extends State<OfficialWebPage> {
           onPageFinished: (String url) {
             if (!mounted) return;
             setState(() => _loading = false);
-            unawaited(_checkSession(url));
+            unawaited(_checkSession());
           },
           onWebResourceError: (WebResourceError error) {
             if (error.isForMainFrame == false || !mounted) return;
@@ -120,40 +121,32 @@ class _OfficialWebPageState extends State<OfficialWebPage> {
     ).showSnackBar(SnackBar(content: Text('已阻止离开 Wikidot 官方页面：${uri.host}')));
   }
 
-  /// 只做一个布尔判断：官方页面是否明确显示「未登录」/「已登录」。
+  /// 只读取官方页面自身显示的登录状态。
   ///
-  /// 不读取用户名、Cookie、表单值或任何账号资料；结果仅用于提示，
-  /// 不代表客户端获得了原生登录态。
-  Future<void> _checkSession(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null || uri.host != 'www.wikidot.com') return;
-    if (!uri.path.startsWith('/account')) return;
+  /// 不读取用户名以外的账号资料、不读取表单值或 Cookie；
+  /// 脚本失败或没有标记时保持「无法确认」，不当作未登录。
+  Future<void> _checkSession() async {
     try {
-      final result = await _controller.runJavaScriptReturningResult('''
-(function () {
-  var text = (document.body && document.body.innerText) || '';
-  if (text.indexOf('To access account preferences') >= 0) return 'signed_out';
-  if (document.querySelector('a[href*="logout"], .login-status-sign-out')) {
-    return 'signed_in';
-  }
-  return 'unknown';
-})()
-''');
+      final raw = await _controller.runJavaScriptReturningResult(
+        sessionProbeScript,
+      );
       if (!mounted) return;
-      final value = result.toString().replaceAll('"', '');
-      final next = switch (value) {
-        'signed_in' => OfficialSessionStatus.signedIn,
-        'signed_out' => OfficialSessionStatus.signedOut,
-        _ => OfficialSessionStatus.unknown,
-      };
-      if (next != _status) setState(() => _status = next);
+      final result = SessionProbeResult.fromRaw(raw);
+      final before = ref.read(officialSessionProvider).status;
+      ref.read(officialSessionProvider.notifier).report(result);
+      if (result.status == OfficialSessionStatus.signedIn &&
+          before != OfficialSessionStatus.signedIn &&
+          mounted) {
+        setState(() => _signInObserved = true);
+      }
     } catch (_) {
-      // 检查失败不阻断页面使用，也不据此声称已登录。
+      // 检查失败不阻断页面使用，也不据此声称已登录或未登录。
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final session = ref.watch(officialSessionProvider);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -185,10 +178,15 @@ class _OfficialWebPageState extends State<OfficialWebPage> {
             ),
             _OfficialBar(
               host: widget.url.host,
-              status: _status,
+              status: session.status,
               progress: _progress,
               loading: _loading,
             ),
+            if (_signInObserved && session.isSignedIn)
+              _SignedInBanner(
+                name: session.identity?.name,
+                onReturn: () => Navigator.of(context).pop(),
+              ),
             Expanded(
               child: _error == null
                   ? WebViewWidget(controller: _controller)
@@ -212,12 +210,54 @@ class _OfficialWebPageState extends State<OfficialWebPage> {
                 ),
                 child: FilledButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('完成'),
+                  child: Text(session.isSignedIn ? '完成并返回' : '完成'),
                 ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 登录成功后的返回入口：官方网页已确认会话，明确提示可以回到 App。
+class _SignedInBanner extends StatelessWidget {
+  const _SignedInBanner({required this.onReturn, this.name});
+
+  final VoidCallback onReturn;
+  final String? name;
+
+  @override
+  Widget build(BuildContext context) {
+    final who = name == null || name!.trim().isEmpty ? '' : '，${name!.trim()}';
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.sm,
+        AppSpacing.page,
+        0,
+      ),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: context.colors.surfaceAlt,
+        border: Border.all(color: context.colors.line),
+        borderRadius: AppRadius.borderM,
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.check_circle_outline, size: 18, color: context.colors.success),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              '官方页面已确认登录$who',
+              style: context.text.caption.copyWith(
+                color: context.colors.inkSecondary,
+              ),
+            ),
+          ),
+          TextButton(onPressed: onReturn, child: const Text('返回应用')),
+        ],
       ),
     );
   }
@@ -285,12 +325,15 @@ class _OfficialBar extends StatelessWidget {
     final statusText = switch (status) {
       OfficialSessionStatus.signedIn => '官方页面显示已登录',
       OfficialSessionStatus.signedOut => '官方页面显示未登录',
-      OfficialSessionStatus.unknown => '会话状态以官方页面为准',
+      OfficialSessionStatus.expired => '官方会话已结束',
+      OfficialSessionStatus.unavailable => '暂时无法确认会话',
+      OfficialSessionStatus.unverified => '会话状态以官方页面为准',
     };
     final statusColor = switch (status) {
       OfficialSessionStatus.signedIn => context.colors.success,
       OfficialSessionStatus.signedOut => context.colors.inkTertiary,
-      OfficialSessionStatus.unknown => context.colors.inkSecondary,
+      OfficialSessionStatus.expired => context.colors.danger,
+      _ => context.colors.inkSecondary,
     };
     return Column(
       children: <Widget>[

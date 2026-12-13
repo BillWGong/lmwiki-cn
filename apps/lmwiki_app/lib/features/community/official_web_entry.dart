@@ -7,9 +7,13 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../bootstrap/app_providers.dart';
+import '../../core/app_settings.dart';
 import '../../core/link_launcher.dart';
+import '../../core/web_browser.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
@@ -30,15 +34,60 @@ bool isOfficialWebUri(Uri uri) =>
 /// 在受控 WebView 中打开官方页面。
 ///
 /// 只接受官方 HTTPS 地址；不合法时返回 null，不打开任何页面。
+/// 用户选择外部浏览器时，无法读取其会话状态，界面会保留「无法确认」。
 Future<bool?> openOfficialWeb(
   BuildContext context,
   Uri uri, {
   required String title,
-}) {
-  if (!isOfficialWebUri(uri)) return Future<bool?>.value(null);
-  return context.push<bool>(
-    AppRoutes.officialPage(url: uri.toString(), title: title),
-  );
+}) async {
+  if (!isOfficialWebUri(uri)) return null;
+  final settings = _settingsOf(context);
+  if (settings.webOpenMode == WebOpenMode.inApp) {
+    return context.push<bool>(
+      AppRoutes.officialPage(url: uri.toString(), title: title),
+    );
+  }
+  final opened = await _openWithBrowser(context, uri, settings);
+  if (!opened && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('没有找到可打开这个链接的浏览器。')),
+    );
+  }
+  return null;
+}
+
+AppSettings _settingsOf(BuildContext context) {
+  try {
+    final container = ProviderScope.containerOf(context, listen: false);
+    return container.read(settingsProvider).value ?? AppSettings.defaults;
+  } catch (_) {
+    return AppSettings.defaults;
+  }
+}
+
+/// 按设置交给 Custom Tabs 或外部浏览器；返回是否成功发起。
+Future<bool> _openWithBrowser(
+  BuildContext context,
+  Uri uri,
+  AppSettings settings,
+) async {
+  try {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final service = container.read(webBrowserServiceProvider);
+    return settings.webOpenMode == WebOpenMode.customTabs
+        ? await service.openCustomTab(uri, package: settings.webBrowserPackage)
+        : await service.openExternal(uri, package: settings.webBrowserPackage);
+  } catch (_) {
+    return false;
+  }
+}
+
+/// 官方会话检查使用的只读账号页。
+///
+/// 页面只用于显示登录状态；不提交表单、不读取 Cookie。
+abstract final class OfficialSessionProbeUrl {
+  static Uri get accountActivity =>
+      Uri.parse('https://www.wikidot.com/account/activity');
 }
 
 /// 站内公开页面。
