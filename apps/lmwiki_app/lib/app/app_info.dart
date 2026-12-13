@@ -17,6 +17,9 @@ abstract final class AppInfo {
   /// 构建标识（用户可见，不使用内部阶段编号）。
   static const String buildLabel = '公开测试版';
 
+  /// 开发者署名（永久产品原则 15）。
+  static const String developer = 'BillWGong';
+
   /// 非官方声明（关于页与首次运行展示）。
   static const String unofficialNotice =
       '本应用是社区志愿者开发的第三方客户端，与失传媒体中文维基的站点运营方没有隶属关系，'

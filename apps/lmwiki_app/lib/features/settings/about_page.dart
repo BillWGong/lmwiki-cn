@@ -44,6 +44,13 @@ class AboutPage extends StatelessWidget {
             style: context.text.bodySmall.copyWith(color: colors.inkSecondary),
           ),
           const SizedBox(height: AppSpacing.xxl),
+          Text('开发者', style: context.text.subheading),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '${AppInfo.developer} · 独立社区项目',
+            style: context.text.bodySmall.copyWith(color: colors.inkSecondary),
+          ),
+          const SizedBox(height: AppSpacing.xxl),
           Text('内容来源', style: context.text.subheading),
           const SizedBox(height: AppSpacing.sm),
           Text(

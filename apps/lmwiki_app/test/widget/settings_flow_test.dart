@@ -133,6 +133,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('非官方声明'), findsOneWidget);
+    expect(find.textContaining('BillWGong'), findsOneWidget);
     expect(find.text('内容来源'), findsOneWidget);
     expect(find.text('内容授权'), findsOneWidget);
     // 普通界面不出现实现细节。
