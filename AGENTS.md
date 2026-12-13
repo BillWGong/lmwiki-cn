@@ -2,6 +2,21 @@
 
 本文件面向在本仓库中工作的 AI 代理与人类贡献者，记录项目背景、开发原则、工程约束与当前阶段。
 
+## 0. 强制阅读（最高优先级）
+
+在以下时机，必须先重新读取本文件与 `docs/PROJECT_STATE.md`、`docs/USER_FEEDBACK.md`：
+
+1. 每次开始新会话。
+2. 每次上下文压缩或恢复后。
+3. 每次接收新任务。
+4. 每次进入新开发阶段。
+5. 每次准备修改架构、设计系统或数据模型。
+6. 当当前上下文与历史需求冲突时。
+
+这是本项目实际生效的项目级规则入口；不得只创建文档而不执行阅读。
+当前分支、HEAD、阶段与阻塞以 `docs/PROJECT_STATE.md` 和实际 `git log` 为准，
+不得使用过时的阶段基线。
+
 ## 1. 项目背景
 
 LMWiki CN 是失传媒体中文维基（Lost Media CN Wiki）的第三方开源跨平台移动客户端，使用 Flutter。
@@ -41,16 +56,17 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
   （首页、探索、社区、收藏、我的）与自定义设计系统；设置/词条/主题/用户/板块/官方容器
   隐藏一级导航。2026-12-12 真机退回后完成官方页面生命周期、首页预算降级与设计还原修复，
   见 ADR 0022、0023。
-- **Phase 5.2 进行中（当前优先）**：引入项目级设计 Skills，修复官方登录入口与头像 CDN，
+- **Phase 5.2 开发完成**：引入项目级设计 Skills，修复官方登录入口与头像 CDN，
   统一排查正文图片，重点精修首页/词条/社区三页；开发分支
-  `phase5.2/skill-driven-refinement`，稳定基线 `main` = `9893daa`。
-  Skills 安装与影响见 `docs/SKILLS.md`，设计诊断见 `docs/UX_AUDIT.md` 第 14 节。
-  真实账号登录、真实正文图片与三页真机观感仍待负责人验收。
-- **Phase 5.3 进行中（当前优先）**：功能完善、缓存一致性、多语言字体与 APK 优化；
-  开发分支 `phase5.3/product-quality`，基线 `fa3587b`。
-  官方会话状态、浏览器选择、每日预算开关、站内链接分类、嵌套回复、用户资料、
-  通告原生页与字体回退已实现；真机验收待负责人完成。
-  见 `docs/TASKS.md` 第 13 节、`docs/CHECKLIST.md` 第 15 节与 ADR 0025–0030。
+  `phase5.2/skill-driven-refinement` @ `fa3587b`。Skills 安装与影响见 `docs/SKILLS.md`。
+- **Phase 5.3 开发完成**：官方会话状态、浏览器选择、缓存先读后验、每日预算开关、
+  站内链接分类、通告原生页、嵌套回复、用户资料、多语言字体与 APK 拆分；
+  开发分支 `phase5.3/product-quality` @ `ab1227e`。真机验收由负责人完成。
+- **Phase 5.4 进行中（当前优先）**：持久化上下文、账号身份、用户主页、网络诊断、
+  动效与性能、设置分级、存储专项、搜索分享、实验性横屏；
+  开发分支 `phase5.4/client-polish`，基线 `ab1227e`。
+- **Phase 5.5 未开始**：独立后台管理平台（`docs/ADMIN_SYSTEM.md`），
+  等待服务器信息与授权；不代理正文、不接管 Wikidot 认证。
 - **Phase 6 未开始**：测试与发布审查；Phase 4 非阻塞遗留进入 `docs/TASKS.md` 第 7.1 节 backlog。
 
 未在 Android 真机验证的能力必须标注「未验证」；iOS 按 ADR 0010 延期，不作为 V1.0 条件。
@@ -88,6 +104,24 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 17. **链接先分类**：站内路径不得无条件当词条；通告、特殊页、用户主页与论坛
     分别路由，未索引页面交给官方网页（ADR 0030）。
 
+### 3.1 永久产品原则
+
+1. 完整保留原站词条标题，包括括号内描述、年份与媒体类型，不拆分、不缩写、不重写。
+2. 不伪造用户、图片、统计、回复、登录状态及其他真实业务数据。
+3. 普通用户界面不堆积 API、Cookie、TLS、429、WebView 内核等开发者术语。
+4. 界面上的说明必须有实际用户价值。
+5. 图标必须传递有效信息，不使用大量重复的纯装饰性图标。
+6. 所有页面遵循统一设计系统。
+7. 保留明暗主题、字体缩放及无障碍能力。
+8. 禁止擅自降低内容政策、网络安全或认证保护。
+9. 保持现有应用数据兼容。
+10. 不通过清除用户数据解决程序缺陷。
+11. Android 真机人工验收由负责人完成。
+12. 自动化测试通过不代表实际产品体验通过。
+13. 持续使用 Git 管理开发历史并推送至指定私有仓库。
+14. 不擅自合并 main、公开仓库或进入 Phase 6。
+15. 统一开发者署名 BillWGong。
+
 ## 4. 工程约束
 
 - 解析真实来源是**渲染后的 HTML**，不是 wikitext。匿名无法取得原始源代码。
@@ -105,8 +139,9 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
   只有原文 `bold` 标记可使用 `w600`，禁止把整段正文加粗来表达层级。
 - **探索页**：无查询时只展示本地索引入口（随机、最近搜索、订阅标签、类型/状态/年代）；
   不因探索页新增上游请求，受限内容在 SQL 层排除。
-- **截图目录**：当前版本在 `docs/screenshots/phase5_2/current/`，基线在 `before/`，
-  并排在 `compare/`；`docs/screenshots/ux/` 是历史截图，不得当作当前版本。
+- **截图目录**：Phase 5.3 当前版本在 `docs/screenshots/phase5_3/current/`；
+  Phase 5.2 在 `phase5_2/before|current|compare`；`ux/` 是历史截图，不得当作当前版本。
+  Phase 5.4 截图另建 `phase5_4/`，旧目录不覆盖。
 - `packages/lmwiki_core` 禁止 `import 'package:flutter/*'`。
 - **凭据边界**：API Key 只经 `core/data/auth` 读取并只写入 Keystore；SQLite 只存
   `accountRef`/`userName`/`userId`/`keyScope`/`verifiedAt`；禁止任何模块自行持有 Key。
@@ -147,10 +182,19 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 | 文档 | 内容 |
 | --- | --- |
 | `README.md` | 项目定位、目录结构、如何复现研究 |
+| `CHANGELOG.md` | 版本与阶段变更记录 |
+| `docs/PROJECT_STATE.md` | **当前分支、基线、完成情况、阻塞与下一步（必读）** |
+| `docs/USER_FEEDBACK.md` | **历次真机反馈、根因、修复、验收状态（必读）** |
+| `docs/PRODUCT.md` | 产品定位、用户、永久原则、文档地图 |
 | `docs/RESEARCH.md` | Phase 0 实验结论、能力矩阵、风险 |
 | `docs/PRODUCT_SPEC.md` | 五个 Tab 的信息架构、数据来源、验收 |
 | `docs/ARCHITECTURE.md` | 分层、模块、并发、错误、性能预算 |
 | `docs/DESIGN_SYSTEM.md` | Tokens、组件、线框、无障碍 |
+| `docs/MOTION_SYSTEM.md` | 动效 Token、场景、性能模式与减少动态 |
+| `docs/PERFORMANCE.md` | 性能分级、帧预算、自定义开关与测量 |
+| `docs/NETWORK.md` | 网络分层、端点注册表、诊断与镜像预留 |
+| `docs/PRIVACY.md` | 数据、日志、遥测、用户权利 |
+| `docs/ADMIN_SYSTEM.md` | Phase 5.5 后台平台、API、安全与部署 |
 | `docs/DATA_MODEL.md` | 实体、主键、迁移、生命周期 |
 | `docs/SYNC_SPEC.md` | Bootstrap / On-demand / 增量 / 预算 |
 | `docs/SEARCH_SPEC.md` | 索引、查询、排序、边界 |
@@ -171,7 +215,7 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 | `docs/FORUM_SPEC.md` | 论坛与讨论区只读、举报与提醒适配 |
 | `docs/USER_PROFILE_SPEC.md` | 用户引用、公开资料、隐私边界 |
 | `docs/SKILLS.md` | Phase 5.2 设计 Skills 的来源、版本、规则与实际影响 |
-| `docs/adr/` | 架构决策记录 0001–0024 |
+| `docs/adr/` | 架构决策记录 0001–0030 |
 
 ## 6. 研究脚本
 
