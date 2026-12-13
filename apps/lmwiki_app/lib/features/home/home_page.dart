@@ -22,6 +22,7 @@ import '../../design_system/components/states.dart';
 import '../../design_system/status_visual.dart';
 import '../../navigation/routes.dart';
 import '../community/site_link.dart';
+import '../community/official_web_entry.dart';
 import '../community/widgets/user_avatar.dart';
 import 'home_controller.dart';
 
@@ -525,12 +526,14 @@ class _HomeModules extends ConsumerStatefulWidget {
 }
 
 class _HomeModulesState extends ConsumerState<_HomeModules> {
-  bool _allNotices = false;
-
   String? _moreLabel(int total) => total > 5 ? '更多' : null;
 
-  void _openActivity(String category) =>
-      context.go(AppRoutes.activityCategory(category));
+  /// 首页模块只展示少量条目；「更多」打开原站完整列表，
+  /// 避免落到社区默认页后仍只看到同一份首页快照。
+  Future<void> _openFullList(String path, String title) {
+    final uri = Uri.parse('https://lostmedia.wikidot.com$path');
+    return openOfficialWeb(context, uri, title: title);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -545,7 +548,7 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
             child: _FoundSectionHeader(
               entry: snapshot.found.first,
               total: snapshot.found.length,
-              onOpenAll: () => _openActivity('found'),
+              onOpenAll: () => _openFullList('/list:found', '最新发现'),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -558,8 +561,11 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
             child: SectionHeader(
               title: '最近创建',
               trailingLabel: _moreLabel(snapshot.recentCreated.length),
-              trailingSemanticLabel: '在动态中查看全部最近创建',
-              onTrailingTap: () => _openActivity('created'),
+              trailingSemanticLabel: '查看完整最近创建列表',
+              onTrailingTap: () => _openFullList(
+                '/most-recently-created',
+                '最近创建',
+              ),
             ),
           ),
           for (final entry in snapshot.recentCreated.take(5))
@@ -572,8 +578,11 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
             child: SectionHeader(
               title: '最近编辑',
               trailingLabel: _moreLabel(snapshot.recentEdits.length),
-              trailingSemanticLabel: '在动态中查看全部最近编辑',
-              onTrailingTap: () => _openActivity('edits'),
+              trailingSemanticLabel: '查看完整最近编辑列表',
+              onTrailingTap: () => _openFullList(
+                '/system:recent-changes',
+                '最近编辑',
+              ),
             ),
           ),
           for (final entry in snapshot.recentEdits.take(5))
@@ -585,12 +594,9 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
             child: SectionHeader(
               title: '全站通告',
-              trailingLabel: snapshot.notices.length > 2
-                  ? (_allNotices ? '收起' : '展开')
-                  : null,
-              trailingSemanticLabel: '展开或收起全站通告',
-              trailingChevron: false,
-              onTrailingTap: () => setState(() => _allNotices = !_allNotices),
+              trailingLabel: '全部',
+              trailingSemanticLabel: '查看完整全站通告列表',
+              onTrailingTap: () => _openFullList('/notice', '全站通告'),
             ),
           ),
           Padding(
@@ -603,10 +609,7 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  for (final notice
-                      in _allNotices
-                          ? snapshot.notices
-                          : snapshot.notices.take(2))
+                  for (final notice in snapshot.notices.take(2))
                     _NoticeRow(notice: notice),
                 ],
               ),

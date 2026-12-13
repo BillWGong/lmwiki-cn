@@ -19,11 +19,11 @@ import '../../design_system/components/app_pressable.dart';
 import '../../design_system/components/foundation.dart';
 import '../../design_system/components/segmented_tabs.dart';
 import '../../design_system/components/states.dart';
+import '../../design_system/status_visual.dart';
 import '../../navigation/routes.dart';
 import '../community/forum_controllers.dart';
 import '../community/forum_pages.dart';
 import '../community/widgets/user_avatar.dart';
-import '../community/widgets/user_mention.dart';
 import '../home/home_controller.dart';
 import 'forum_feed_controller.dart';
 
@@ -155,12 +155,13 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
       itemBuilder: (BuildContext context, int index) {
         final item = items[index];
         final labels = officialTagLabels(item.tags);
+        final type = const TagMapper().map(item.tags).mediaType;
         return _ActivityRow(
           title: item.title,
           meta: <String>['新建', if (labels.isNotEmpty) labels.join(' · ')].join(
             ' · ',
           ),
-          leading: const _EventGlyph(icon: Icons.add, emphasized: true),
+          leading: _EventGlyph(icon: StatusVisual.mediaTypeIcon(type)),
           onTap: () => context.push(AppRoutes.article(item.slug)),
         );
       },
@@ -178,9 +179,10 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
           title: item.title,
           meta: <String>[
             '编辑',
+            if (item.editor.name.isNotEmpty) item.editor.name,
             if (item.editedAt != null) _formatTime(item.editedAt!),
           ].join(' · '),
-          footer: UserMention(
+          leading: UserAvatar(
             user: UserReference(
               name: item.editor.name,
               userId: item.editor.userId,
@@ -188,8 +190,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               avatarUrl: item.editor.avatarUrl,
               source: 'home_recent_edits',
             ),
-            avatarSize: 20,
-            style: context.text.micro,
+            size: 26,
           ),
           onTap: () => context.push(AppRoutes.article(item.slug)),
         );
@@ -210,7 +211,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
           meta: <String>[
             if (item.actors.isNotEmpty) '由 ${item.actors.join('、')} $phrase',
           ].join(' · '),
-          leading: const _EventGlyph(icon: Icons.explore_outlined),
+          leading: _FoundGlyph(phrase: phrase),
           trailing: item.dateLabel == null
               ? null
               : Text(
@@ -416,13 +417,24 @@ class _ForumTab extends ConsumerWidget {
           itemCount: snapshot.items.length,
           itemBuilder: (BuildContext context, int index) {
             final item = snapshot.items[index];
+            final author = item.author;
             return _ActivityRow(
               title: item.title,
               meta: <String>[
                 '讨论',
-                if (item.author != null) item.author!,
+                ?author,
+                if (item.replyCount > 1) '近期 ${item.replyCount} 条',
               ].join(' · '),
-              leading: const _EventGlyph(icon: Icons.forum_outlined),
+              subtitle: item.summary,
+              leading: author == null
+                  ? const _EventGlyph(icon: Icons.forum_outlined)
+                  : UserAvatar(
+                      user: UserReference(
+                        name: author,
+                        source: 'forum_feed',
+                      ),
+                      size: 26,
+                    ),
               trailing: item.publishedAt == null
                   ? null
                   : Text(
@@ -433,14 +445,16 @@ class _ForumTab extends ConsumerWidget {
                       ),
                     ),
               onTap: () {
-                final uri = Uri.tryParse(item.url);
-                final threadId = uri == null
-                    ? null
-                    : CommunityUrls.parseThreadPath(uri.path);
-                if (threadId != null) {
-                  context.push(AppRoutes.forumThread(threadId));
+                if (item.threadId != null) {
+                  context.push(
+                    AppRoutes.forumThread(
+                      item.threadId!,
+                      postId: item.postId,
+                    ),
+                  );
                   return;
                 }
+                final uri = Uri.tryParse(item.url);
                 if (uri != null) openExternalLink(context, uri);
               },
             );
@@ -623,22 +637,60 @@ class _PulseRow extends StatelessWidget {
   }
 }
 
+class _FoundGlyph extends StatelessWidget {
+  const _FoundGlyph({required this.phrase});
+
+  final String phrase;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final (IconData icon, Color color) = switch (phrase) {
+      final String value when value.contains('部分') => (
+        Icons.contrast,
+        colors.warning,
+      ),
+      final String value when value.contains('来源') => (
+        Icons.link,
+        colors.info,
+      ),
+      final String value when value.contains('线索') => (
+        Icons.search,
+        colors.warning,
+      ),
+      final String value when value.contains('不存在') => (
+        Icons.block,
+        colors.unknown,
+      ),
+      _ => (Icons.check_circle_outline, colors.success),
+    };
+    return Container(
+      width: 28,
+      height: 28,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: colors.surfaceAlt,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, size: 15, color: color),
+    );
+  }
+}
+
 class _ActivityRow extends StatelessWidget {
   const _ActivityRow({
     required this.title,
     required this.meta,
     required this.onTap,
-    this.footer,
     this.leading,
     this.trailing,
+    this.subtitle = '',
   });
 
   final String title;
   final String meta;
   final VoidCallback onTap;
-
-  /// 作者等可点击的身份信息，放在标题下方。
-  final Widget? footer;
+  final String subtitle;
 
   /// 事件类型图示；没有头像的动态使用它建立视觉节奏。
   final Widget? leading;
@@ -682,9 +734,17 @@ class _ActivityRow extends StatelessWidget {
                       ),
                     ),
                   ],
-                  if (footer != null) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xs),
-                    footer!,
+                  if (subtitle.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.micro.copyWith(
+                        color: context.colors.inkSecondary,
+                        height: 1.5,
+                      ),
+                    ),
                   ],
                 ],
               ),
@@ -701,10 +761,9 @@ class _ActivityRow extends StatelessWidget {
 }
 
 class _EventGlyph extends StatelessWidget {
-  const _EventGlyph({required this.icon, this.emphasized = false});
+  const _EventGlyph({required this.icon});
 
   final IconData icon;
-  final bool emphasized;
 
   @override
   Widget build(BuildContext context) {
@@ -714,13 +773,13 @@ class _EventGlyph extends StatelessWidget {
       height: 28,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: emphasized ? colors.accentSoft : colors.surfaceAlt,
+        color: colors.surfaceAlt,
         shape: BoxShape.circle,
       ),
       child: Icon(
         icon,
         size: 15,
-        color: emphasized ? colors.accent : colors.inkSecondary,
+        color: colors.inkSecondary,
       ),
     );
   }

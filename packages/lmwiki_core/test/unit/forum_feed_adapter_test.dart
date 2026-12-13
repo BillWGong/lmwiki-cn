@@ -33,7 +33,46 @@ void main() {
     expect(first.publishedAt, DateTime.utc(2026, 12, 10, 4, 30));
     expect(first.summary, contains('正文 摘要'));
     expect(first.summary, isNot(contains('<strong>')));
+    expect(first.threadId, 1);
+    expect(first.postId, 2);
+    expect(first.replyCount, 1);
     expect(snapshot.items.last.publishedAt, isNull);
+    expect(snapshot.items.last.threadId, 2);
+  });
+
+  test('同一主题聚合、重复帖子去重', () {
+    const repeated = '''<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>论坛</title>
+<item><title>Re: 求一部动画</title>
+  <link>https://lostmedia.wikidot.com/forum/t-1/#post-10</link>
+  <author>alice</author><pubDate>Wed, 10 Dec 2026 12:30:00 +0800</pubDate>
+  <description>最新回复</description></item>
+<item><title>Re: 求一部动画</title>
+  <link>https://lostmedia.wikidot.com/forum/t-1/#post-10</link>
+  <author>alice</author><pubDate>Wed, 10 Dec 2026 12:30:00 +0800</pubDate>
+  <description>重复条目</description></item>
+<item><title>Re: 求一部动画</title>
+  <link>https://lostmedia.wikidot.com/forum/t-1/#post-9</link>
+  <author>bob</author><pubDate>Wed, 10 Dec 2026 12:00:00 +0800</pubDate>
+  <description>较早回复</description></item>
+<item><title>另一个主题</title>
+  <link>https://lostmedia.wikidot.com/forum/t-2/#post-3</link>
+  <author>carol</author><pubDate>Wed, 10 Dec 2026 11:00:00 +0800</pubDate></item>
+</channel></rss>''';
+    final snapshot = const ForumFeedAdapter().parse(
+      repeated,
+      baseUrl: Uri.parse('https://lostmedia.wikidot.com/feed/forum/posts.xml'),
+      fetchedAt: DateTime.utc(2026, 12, 12),
+    );
+    expect(snapshot.items, hasLength(2), reason: '重复 post-10 只保留一条，同主题聚合');
+    final first = snapshot.items.first;
+    expect(first.threadId, 1);
+    expect(first.postId, 10);
+    expect(first.replyCount, 2);
+    expect(first.participants, <String>['alice', 'bob']);
+    expect(first.summary, contains('最新回复'));
+    expect(snapshot.items.last.threadId, 2);
+    expect(snapshot.items.last.replyCount, 1);
   });
 
   test('非 RSS 内容抛结构变化错误', () {

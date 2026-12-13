@@ -17,6 +17,10 @@ final class ForumFeedItem {
     this.author,
     this.publishedAt,
     this.summary = '',
+    this.threadId,
+    this.postId,
+    this.replyCount = 1,
+    this.participants = const <String>[],
   });
 
   final String title;
@@ -24,6 +28,18 @@ final class ForumFeedItem {
   final String? author;
   final DateTime? publishedAt;
   final String summary;
+
+  /// `t-` 后的主题编号；无法识别时为 null。
+  final int? threadId;
+
+  /// `#post-` 后的帖子编号；用于精确定位。
+  final int? postId;
+
+  /// 本主题在该 RSS 窗口内出现的动态条数（不是站点总回复数）。
+  final int replyCount;
+
+  /// 该主题在窗口内出现的参与者（按首次出现顺序，去重）。
+  final List<String> participants;
 }
 
 final class ForumFeedSnapshot {
@@ -59,29 +75,83 @@ class ForumFeedAdapter {
     if (document.findAllElements('channel').isEmpty) {
       throw const UpstreamStructureChangedError('论坛 RSS 缺少 channel');
     }
-    final items = <ForumFeedItem>[];
+    final raw = <ForumFeedItem>[];
+    final seenPosts = <String>{};
     for (final item in document.findAllElements('item')) {
       final title = _text(item, 'title');
       final link = _text(item, 'link');
       if (title.isEmpty || link.isEmpty) continue;
-      items.add(
+      final uri = Uri.tryParse(link);
+      final threadId = _threadIdOf(uri);
+      final postId = _postIdOf(uri);
+      // 同一帖子在 RSS 中重复出现时只保留一条。
+      final key = postId != null ? 'post:$postId' : 'url:$link';
+      if (!seenPosts.add(key)) continue;
+      raw.add(
         ForumFeedItem(
           title: title,
           url: link,
           author: _nonEmpty(_text(item, 'author')),
           publishedAt: _parseRfc822(_text(item, 'pubDate')),
           summary: _summaryOf(_text(item, 'description')),
+          threadId: threadId,
+          postId: postId,
         ),
       );
     }
-    if (items.isEmpty) {
+    if (raw.isEmpty) {
       throw const UpstreamStructureChangedError('论坛 RSS 没有条目');
     }
+
+    // 同一主题的多条活动聚合为一条，保留最新一条的标题/摘要/时间，
+    // 并给出 RSS 窗口内的动态条数与参与者；不声称是站点总回复数。
+    final grouped = <String, ForumFeedItem>{};
+    for (final item in raw) {
+      final key = item.threadId == null ? 'post:${item.url}' : 't:${item.threadId}';
+      final existing = grouped[key];
+      if (existing == null) {
+        grouped[key] = item;
+        continue;
+      }
+      final authors = <String>[
+        if (existing.author != null) existing.author!,
+        ...existing.participants,
+        if (item.author != null) item.author!,
+      ];
+      final unique = <String>[];
+      for (final name in authors) {
+        if (!unique.contains(name)) unique.add(name);
+      }
+      grouped[key] = ForumFeedItem(
+        title: existing.title,
+        url: existing.url,
+        author: existing.author,
+        publishedAt: existing.publishedAt,
+        summary: existing.summary,
+        threadId: existing.threadId,
+        postId: existing.postId,
+        replyCount: existing.replyCount + 1,
+        participants: List<String>.unmodifiable(unique),
+      );
+    }
+
     return ForumFeedSnapshot(
-      items: List<ForumFeedItem>.unmodifiable(items),
+      items: List<ForumFeedItem>.unmodifiable(grouped.values),
       fetchedAt: fetchedAt,
       sourceUrl: baseUrl.toString(),
     );
+  }
+
+  static int? _threadIdOf(Uri? uri) {
+    if (uri == null) return null;
+    final match = RegExp(r'^/forum/t-(\d+)').firstMatch(uri.path);
+    return match == null ? null : int.tryParse(match.group(1)!);
+  }
+
+  static int? _postIdOf(Uri? uri) {
+    if (uri == null) return null;
+    final match = RegExp(r'^post-(\d+)$').firstMatch(uri.fragment);
+    return match == null ? null : int.tryParse(match.group(1)!);
   }
 
   /// 取第一个同名子元素的纯文本；`link` 在 HTML 里是空元素，必须按 XML 解析。

@@ -19,6 +19,7 @@ import '../features/home/home_page.dart';
 import '../features/me/me_page.dart';
 import '../features/settings/about_page.dart';
 import '../features/settings/diagnostics_page.dart';
+import '../features/settings/network_diagnostics_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/settings/storage_page.dart';
 import 'app_shell.dart';
@@ -149,6 +150,14 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
                 AppTransitions.article(
                   key: state.pageKey,
                   child: const DiagnosticsPage(),
+                ),
+          ),
+          GoRoute(
+            path: 'network-diagnostics',
+            pageBuilder: (BuildContext context, GoRouterState state) =>
+                AppTransitions.article(
+                  key: state.pageKey,
+                  child: const NetworkDiagnosticsPage(),
                 ),
           ),
         ],

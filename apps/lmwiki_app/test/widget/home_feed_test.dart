@@ -13,7 +13,9 @@ import 'package:lmwiki_app/bootstrap/app_bootstrap.dart';
 import 'package:lmwiki_app/bootstrap/app_environment.dart';
 import 'package:lmwiki_app/bootstrap/app_providers.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
+import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
+import '../support/fake_webview_platform.dart';
 import '../support/memory_settings_store.dart';
 import '../support/test_env.dart';
 
@@ -104,10 +106,13 @@ void main() {
     expect(find.textContaining('多维爱眼体操'), findsWidgets);
   });
 
-  testWidgets('更多入口进入对应动态分类，并保留原模块内容', (WidgetTester tester) async {
+  testWidgets('更多入口打开原站完整列表，而不是社区默认页', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2600);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
+
+    final platform = FakeWebViewPlatform();
+    WebViewPlatform.instance = platform;
 
     final transport = _FixtureTransport(_homeHtml());
     await _pump(tester, _environment(homeModules: true, transport: transport));
@@ -116,19 +121,18 @@ void main() {
     expect(find.text('最近创建'), findsOneWidget);
     expect(find.text('最近编辑'), findsOneWidget);
     expect(more, findsWidgets);
-    await tester.ensureVisible(more.first);
+    await tester.ensureVisible(more.at(1));
     await tester.pump();
-    await tester.tap(more.first);
-    await tester.pumpAndSettle();
-    // 动态页会读取一次论坛首页用于「正在讨论」，等调度器的 1.2s 间隔结束。
-    await tester.pump(const Duration(milliseconds: 1400));
+    await tester.tap(more.at(1));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
-    // 跳转到动态页，而不是原地展开。
-    expect(find.text('动态'), findsWidgets);
-    expect(find.text('最近创建'), findsWidgets);
-    expect(find.text('最近编辑'), findsOneWidget);
-    expect(find.text('最新发现'), findsOneWidget);
-    expect(find.text('论坛动态'), findsOneWidget);
+    // 官方网页容器加载的是 /system:recent-changes，而不是社区默认动态页。
+    expect(find.text('最近编辑'), findsWidgets);
+    expect(
+      platform.lastController?.loadedRequest?.uri.path,
+      '/system:recent-changes',
+    );
   });
 
   testWidgets('离线时首页给出恢复提示，仍可随机阅读本地词条', (WidgetTester tester) async {

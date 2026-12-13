@@ -144,6 +144,12 @@ class SettingsPage extends ConsumerWidget {
                         },
                       ),
                       _SettingRow(
+                        label: '网络诊断',
+                        value: 'DNS · 连接 · 延迟',
+                        onTap: () =>
+                            context.push(AppRoutes.settingsNetworkDiagnostics),
+                      ),
+                      _SettingRow(
                         label: '浏览器',
                         value: settings.webBrowserPackage == null
                             ? '系统默认'

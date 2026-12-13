@@ -64,8 +64,14 @@ void main() {
     expect(find.text('来源与授权'), findsNothing);
     expect(find.text('找到 1 条'), findsOneWidget);
 
-    // 已在根 Tab：不拦截，交给系统退出应用。
+    // 已在根 Tab：EXIT-01 先确认再退出，取消后仍停留在原页面。
     final rootPopped = await tester.binding.handlePopRoute();
-    expect(rootPopped, isFalse);
+    await tester.pump();
+    expect(rootPopped, isTrue);
+    expect(find.text('退出应用？'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pump();
+    expect(find.text('退出应用？'), findsNothing);
+    expect(find.text('找到 1 条'), findsOneWidget);
   });
 }
