@@ -192,15 +192,17 @@ final class CommunityHtmlParser {
     final permalinkTemplate =
         document.querySelector('#post-options-permalink-template')?.text.trim();
     final posts = <ForumPost>[];
+    final seenPostIds = <int>{};
     if (container != null) {
-      for (final child in container.children) {
-        if (!child.classes.contains('post-container')) continue;
-        posts.add(_parsePostContainer(
+      for (final child in _directPostContainers(container)) {
+        final post = _parsePostContainer(
           child,
           threadId: expectedId,
           depth: 0,
           permalinkTemplate: permalinkTemplate,
-        ));
+          seenPostIds: seenPostIds,
+        );
+        if (post != null) posts.add(post);
       }
     }
     if (posts.isEmpty) {
@@ -328,21 +330,46 @@ final class CommunityHtmlParser {
     );
   }
 
-  ForumPost _parsePostContainer(
+  /// 主题容器下「最外层」的帖子容器。
+  ///
+  /// 真实主题页的回复容器既可能直接嵌在父 `.post-container` 里，
+  /// 也可能位于 `.post .content` 内部；不能只看直接子节点，也不能把所有
+  /// 后代都当作顶层帖，否则会重复或漏帖。
+  static List<Element> _directPostContainers(Element root) {
+    final result = <Element>[];
+    for (final element in root.querySelectorAll('.post-container')) {
+      Element? parent = element.parent;
+      var nestedInPost = false;
+      while (parent != null && parent != root) {
+        if (parent.classes.contains('post-container')) {
+          nestedInPost = true;
+          break;
+        }
+        parent = parent.parent;
+      }
+      if (!nestedInPost) result.add(element);
+    }
+    return result;
+  }
+
+  ForumPost? _parsePostContainer(
     Element container, {
     required int threadId,
     required int depth,
     String? permalinkTemplate,
+    int? parentId,
+    Set<int>? seenPostIds,
   }) {
     final post = firstByClass(container, 'post') ?? container;
     final idMatch = RegExp(r'(?:fpc|post)-(\d+)').firstMatch(
       '${container.id} ${post.id}',
     );
     final id = int.tryParse(idMatch?.group(1) ?? '') ?? 0;
+    // 上游偶发重复容器（滚动加载残留）时只保留第一份，避免同一帖子出现两次。
+    if (id > 0 && seenPostIds != null && !seenPostIds.add(id)) return null;
     final head = firstByClass(post, 'head');
     final content = firstByClass(post, 'content') ?? post;
-    final nested =
-        content.querySelectorAll('.post-container').toList(growable: false);
+    final nested = _directPostContainers(container);
 
     // 先克隆并移除嵌套帖子，避免它们的正文同时进入父帖块与子帖块。
     final contentClone = content.clone(true);
@@ -354,20 +381,24 @@ final class CommunityHtmlParser {
       contentClone.innerHtml,
       baseUrl: null,
     );
-    final children = nested
-        .map((Element child) => _parsePostContainer(
-              child,
-              threadId: threadId,
-              depth: depth + 1,
-              permalinkTemplate: permalinkTemplate,
-            ))
-        .toList(growable: false);
+    final children = <ForumPost>[];
+    for (final child in nested) {
+      final parsed = _parsePostContainer(
+        child,
+        threadId: threadId,
+        depth: depth + 1,
+        permalinkTemplate: permalinkTemplate,
+        parentId: id == 0 ? null : id,
+        seenPostIds: seenPostIds,
+      );
+      if (parsed != null) children.add(parsed);
+    }
 
     final titleElement = head?.querySelector('.title');
     return ForumPost(
       id: id,
       threadId: threadId,
-      parentId: depth == 0 ? null : _postIdOf(container.parent),
+      parentId: parentId,
       depth: depth,
       author: _userOf(head, 'post_author'),
       createdAt: _timeOf(head),
@@ -376,16 +407,6 @@ final class CommunityHtmlParser {
       permalink: _permalinkOf(permalinkTemplate, id),
       children: children,
     );
-  }
-
-  static int? _postIdOf(Element? element) {
-    Element? current = element;
-    while (current != null) {
-      final match = RegExp(r'fpc-(\d+)').firstMatch(current.id);
-      if (match != null) return int.tryParse(match.group(1)!);
-      current = current.parent;
-    }
-    return null;
   }
 
   static String? _permalinkOf(String? template, int postId) {

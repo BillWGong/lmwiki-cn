@@ -15,6 +15,24 @@ final Uri _site = Uri.parse('https://lostmedia.wikidot.com/');
 
 String _read(String name) => File('$_dir/$name').readAsStringSync();
 
+/// 粗略提取块内文本，用于断言父子帖正文没有互相包含。
+String _blockText(ContentBlock block) => switch (block) {
+  ParagraphBlock(:final inlines) || HeadingBlock(:final inlines) =>
+    inlines.map(_inlineText).join(),
+  ListBlock(:final items) =>
+    items.map((ListItem item) => item.inlines.map(_inlineText).join()).join('\n'),
+  QuoteBlock(:final blocks) => blocks.map(_blockText).join('\n'),
+  _ => '',
+};
+
+String _inlineText(InlineContent inline) => switch (inline) {
+  TextInline(:final text) => text,
+  LinkInline(:final text) => text,
+  UserInline(:final name) => name,
+  ImageInline(:final alt) => alt,
+  _ => '',
+};
+
 void main() {
   group('论坛首页', () {
     late ForumIndex index;
@@ -136,6 +154,70 @@ void main() {
       expect(thread.categoryTitle, contains('代码及维基使用求助'));
       expect(thread.startedBy?.name, 'Thyj_w');
       expect(thread.summary, '搜索结果显示是镜像链接');
+    });
+  });
+
+  group('嵌套回复', () {
+    late ForumThread thread;
+
+    setUpAll(() {
+      thread = _parser.parseThread(
+        _read('forum_thread_long.html'),
+        url: Uri.parse('https://lostmedia.wikidot.com/forum/t-18348085/'),
+        expectedId: 18348085,
+        fetchedAt: DateTime.utc(2026, 12, 12),
+      );
+    });
+
+    test('21 条帖子全部保留，嵌套回复不丢失', () {
+      expect(thread.posts, hasLength(6));
+      expect(thread.postCount, 21);
+      final ids = <int>[];
+      void walk(List<ForumPost> posts) {
+        for (final post in posts) {
+          ids.add(post.id);
+          walk(post.children);
+        }
+      }
+
+      walk(thread.posts);
+      expect(ids.toSet(), hasLength(21));
+      expect(ids, hasLength(21));
+    });
+
+    test('父子关系与层级来自真实 DOM', () {
+      final parent =
+          thread.posts.firstWhere((ForumPost post) => post.id == 9268702);
+      expect(parent.parentId, isNull);
+      expect(parent.depth, 0);
+      expect(parent.children.map((ForumPost child) => child.id), <int>[
+        9268969,
+        9269093,
+        9269112,
+        9269340,
+        9270544,
+        9270638,
+        9270761,
+      ]);
+      expect(
+        parent.children.every((ForumPost child) => child.parentId == 9268702),
+        isTrue,
+      );
+      expect(
+        parent.children.every((ForumPost child) => child.depth == 1),
+        isTrue,
+      );
+      expect(parent.children.first.author?.name, isNotEmpty);
+      expect(parent.children.first.blocks, isNotEmpty);
+    });
+
+    test('父帖正文不包含子帖正文', () {
+      final parent =
+          thread.posts.firstWhere((ForumPost post) => post.id == 9268702);
+      final parentText = parent.blocks.map(_blockText).join('\n');
+      final childText = parent.children.first.blocks.map(_blockText).join('\n');
+      expect(parentText, isNot(contains(childText)));
+      expect(parentText.trim(), isNotEmpty);
     });
   });
 
