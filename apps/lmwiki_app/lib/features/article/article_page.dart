@@ -597,7 +597,7 @@ class _HeaderAction extends StatelessWidget {
       onTap: onTap,
       semanticLabel: label,
       child: SizedBox(
-        height: 42,
+        height: 48,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[

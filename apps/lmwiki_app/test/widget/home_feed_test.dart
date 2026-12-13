@@ -120,6 +120,8 @@ void main() {
     await tester.pump();
     await tester.tap(more.first);
     await tester.pumpAndSettle();
+    // 动态页会读取一次论坛首页用于「正在讨论」，等调度器的 1.2s 间隔结束。
+    await tester.pump(const Duration(milliseconds: 1400));
 
     // 跳转到动态页，而不是原地展开。
     expect(find.text('动态'), findsWidgets);
