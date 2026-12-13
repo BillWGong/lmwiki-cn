@@ -17,21 +17,23 @@ String _read(String name) => File('$_dir/$name').readAsStringSync();
 
 /// 粗略提取块内文本，用于断言父子帖正文没有互相包含。
 String _blockText(ContentBlock block) => switch (block) {
-  ParagraphBlock(:final inlines) || HeadingBlock(:final inlines) =>
-    inlines.map(_inlineText).join(),
-  ListBlock(:final items) =>
-    items.map((ListItem item) => item.inlines.map(_inlineText).join()).join('\n'),
-  QuoteBlock(:final blocks) => blocks.map(_blockText).join('\n'),
-  _ => '',
-};
+      ParagraphBlock(:final inlines) ||
+      HeadingBlock(:final inlines) =>
+        inlines.map(_inlineText).join(),
+      ListBlock(:final items) => items
+          .map((ListItem item) => item.inlines.map(_inlineText).join())
+          .join('\n'),
+      QuoteBlock(:final blocks) => blocks.map(_blockText).join('\n'),
+      _ => '',
+    };
 
 String _inlineText(InlineContent inline) => switch (inline) {
-  TextInline(:final text) => text,
-  LinkInline(:final text) => text,
-  UserInline(:final name) => name,
-  ImageInline(:final alt) => alt,
-  _ => '',
-};
+      TextInline(:final text) => text,
+      LinkInline(:final text) => text,
+      UserInline(:final name) => name,
+      ImageInline(:final alt) => alt,
+      _ => '',
+    };
 
 void main() {
   group('论坛首页', () {
@@ -154,6 +156,23 @@ void main() {
       expect(thread.categoryTitle, contains('代码及维基使用求助'));
       expect(thread.startedBy?.name, 'Thyj_w');
       expect(thread.summary, '搜索结果显示是镜像链接');
+    });
+  });
+
+  group('零评论主题页', () {
+    test('存在主题容器但没有帖子时返回空列表，不抛结构变化错误', () {
+      final thread = _parser.parseThread(
+        _read('forum_thread_empty.html'),
+        url: Uri.parse(
+          'https://lostmedia.wikidot.com/forum/t-18558537/johnnykiddthepirates',
+        ),
+        expectedId: 18558537,
+        fetchedAt: DateTime.utc(2026, 12, 13),
+      );
+      expect(thread.posts, isEmpty);
+      expect(thread.postCount, 0);
+      expect(thread.title, contains('Johnny Kidd'));
+      expect(thread.sourceUrl, contains('/forum/t-18558537'));
     });
   });
 
@@ -281,6 +300,18 @@ void main() {
       expect(doc.metadata.createdByRef?.avatarUrl, contains('avatar.php'));
       expect(doc.metadata.createdBy, 'qiyuanjiyan');
       expect(doc.metadata.lastEditedByRef?.name, 'qiyuanjiyan');
+    });
+
+    test('零评论词条仍给出真实讨论地址，计数为 0', () {
+      final doc = const ArticleHtmlParser().parsePage(
+        _read('article_no_discussion.html'),
+        url: Uri.parse(
+          'https://lostmedia.wikidot.com/johnnykiddthepirates',
+        ),
+        fetchedAt: DateTime.utc(2026, 12, 13),
+      );
+      expect(doc.discussionUrl, contains('/forum/t-18558537'));
+      expect(doc.discussionCount, 0);
     });
 
     test('正文 printuser 保留主页与头像，不只是纯文本', () {

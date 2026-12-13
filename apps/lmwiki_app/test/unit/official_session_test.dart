@@ -85,24 +85,99 @@ void main() {
     expect(state().status, OfficialSessionStatus.signedIn);
     expect(state().identity?.name, 'H_W', reason: '保留上次已确认的身份');
 
-    notifier.report(
-      SessionProbeResult.fromRaw('{"state":"unknown"}'),
-    );
+    notifier.report(SessionProbeResult.fromRaw('{"state":"unknown"}'));
     expect(state().status, OfficialSessionStatus.unavailable);
     expect(state().identity?.name, 'H_W', reason: '无法确认不丢失已确认身份');
 
     notifier.report(
-      SessionProbeResult.fromRaw('{"state":"signed_out","evidence":"login-form"}'),
+      SessionProbeResult.fromRaw(
+        '{"state":"signed_out","evidence":"login-form"}',
+      ),
     );
     expect(state().status, OfficialSessionStatus.expired);
+    expect(state().identity?.name, 'H_W', reason: '保留上次确认的身份用于说明');
+    expect(state().identityCached, isTrue);
 
     notifier.requestVerification();
     expect(state().status, OfficialSessionStatus.unverified);
-    expect(state().identity, isNull);
+    expect(state().identity?.name, 'H_W', reason: '重新验证期间保留缓存身份');
 
     notifier.report(
-      SessionProbeResult.fromRaw('{"state":"signed_out","evidence":"login-form"}'),
+      SessionProbeResult.fromRaw(
+        '{"state":"signed_out","evidence":"login-form"}',
+      ),
     );
-    expect(state().status, OfficialSessionStatus.signedOut);
+    expect(state().status, OfficialSessionStatus.expired);
+    expect(state().identity?.name, 'H_W');
+  });
+
+  test('冷启动恢复：先展示缓存身份，复验失败不退出登录', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final notifier = container.read(officialSessionProvider.notifier);
+    OfficialSessionState state() => container.read(officialSessionProvider);
+
+    notifier.restore(
+      identity: const OfficialIdentity(
+        name: 'H_W',
+        profileUrl: 'https://www.wikidot.com/user:info/h-w',
+        avatarUrl: 'https://www.wikidot.com/avatar.php?userid=1',
+      ),
+      verifiedAt: DateTime.utc(2026, 12, 13, 8),
+    );
+    expect(state().status, OfficialSessionStatus.unverified);
+    expect(state().identity?.name, 'H_W');
+    expect(state().identityCached, isTrue);
+    expect(state().hasCachedIdentity, isTrue);
+
+    notifier.report(
+      const SessionProbeResult(
+        status: OfficialSessionStatus.unavailable,
+        evidence: 'timeout',
+        message: '验证超时',
+      ),
+    );
+    expect(state().status, OfficialSessionStatus.unavailable);
+    expect(state().identity?.name, 'H_W');
+    expect(state().identityCached, isTrue, reason: '网络失败不等于退出登录');
+
+    notifier.report(
+      SessionProbeResult.fromRaw(
+        '{"state":"signed_in","name":"H_W","evidence":"user-link"}',
+      ),
+    );
+    expect(state().status, OfficialSessionStatus.signedIn);
+    expect(state().identityCached, isFalse, reason: '本次已验证');
+
+    notifier.report(
+      SessionProbeResult.fromRaw(
+        '{"state":"signed_out","evidence":"login-form"}',
+      ),
+    );
+    notifier.report(
+      SessionProbeResult.fromRaw(
+        '{"state":"signed_out","evidence":"login-form"}',
+      ),
+    );
+    expect(
+      state().status,
+      OfficialSessionStatus.expired,
+      reason: '已有身份时明确未登录显示为会话结束',
+    );
+  });
+
+  test('没有缓存身份时明确未登录保持 signedOut', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final notifier = container.read(officialSessionProvider.notifier);
+    notifier.report(
+      SessionProbeResult.fromRaw(
+        '{"state":"signed_out","evidence":"login-form"}',
+      ),
+    );
+    expect(
+      container.read(officialSessionProvider).status,
+      OfficialSessionStatus.signedOut,
+    );
   });
 }

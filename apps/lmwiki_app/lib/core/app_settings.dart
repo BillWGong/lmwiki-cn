@@ -104,6 +104,58 @@ enum WebOpenMode {
   }
 }
 
+/// 上次确认的官方账号公开身份。
+///
+/// 只保存用户名、官方主页与头像地址及确认时间；不保存 Cookie、令牌、
+/// 密码或任何其他账号资料。用于冷启动立即恢复展示，随后静默复验。
+final class OfficialAccountCache {
+  const OfficialAccountCache({
+    required this.name,
+    required this.verifiedAt,
+    this.profileUrl,
+    this.avatarUrl,
+  });
+
+  final String name;
+  final DateTime verifiedAt;
+  final String? profileUrl;
+  final String? avatarUrl;
+
+  bool get isUsable => name.trim().isNotEmpty;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'name': name,
+    'profileUrl': profileUrl,
+    'avatarUrl': avatarUrl,
+    'verifiedAt': verifiedAt.toUtc().toIso8601String(),
+  };
+
+  static OfficialAccountCache? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final name = raw['name'] is String ? (raw['name']! as String).trim() : '';
+    if (name.isEmpty || name.length > 100) return null;
+    final verifiedAt = raw['verifiedAt'] is String
+        ? DateTime.tryParse(raw['verifiedAt']! as String)
+        : null;
+    if (verifiedAt == null) return null;
+    String? https(Object? value) {
+      final text = value is String ? value.trim() : '';
+      if (text.isEmpty) return null;
+      final uri = Uri.tryParse(text);
+      return uri != null && uri.scheme == 'https' && uri.userInfo.isEmpty
+          ? text
+          : null;
+    }
+
+    return OfficialAccountCache(
+      name: name,
+      verifiedAt: verifiedAt.toUtc(),
+      profileUrl: https(raw['profileUrl']),
+      avatarUrl: https(raw['avatarUrl']),
+    );
+  }
+}
+
 final class AppSettings {
   const AppSettings({
     this.theme = ThemePreference.system,
@@ -119,6 +171,7 @@ final class AppSettings {
     this.performanceMode = PerformanceMode.smart,
     this.customMotion = MotionConfig.balanced,
     this.landscapeEnabled = false,
+    this.officialAccount,
   });
 
   static const AppSettings defaults = AppSettings();
@@ -155,6 +208,9 @@ final class AppSettings {
   /// 实验性横屏：默认关闭，保持竖屏阅读。
   final bool landscapeEnabled;
 
+  /// 上次确认的官方账号公开身份；不包含凭据。
+  final OfficialAccountCache? officialAccount;
+
   AppSettings copyWith({
     ThemePreference? theme,
     ReadingFont? readingFont,
@@ -170,6 +226,8 @@ final class AppSettings {
     PerformanceMode? performanceMode,
     MotionConfig? customMotion,
     bool? landscapeEnabled,
+    OfficialAccountCache? officialAccount,
+    bool clearOfficialAccount = false,
   }) {
     return AppSettings(
       theme: theme ?? this.theme,
@@ -187,6 +245,9 @@ final class AppSettings {
       performanceMode: performanceMode ?? this.performanceMode,
       customMotion: customMotion ?? this.customMotion,
       landscapeEnabled: landscapeEnabled ?? this.landscapeEnabled,
+      officialAccount: clearOfficialAccount
+          ? null
+          : (officialAccount ?? this.officialAccount),
     );
   }
 
@@ -216,6 +277,7 @@ final class AppSettings {
     'performanceMode': performanceMode.wire,
     'customMotion': customMotion.toJson(),
     'landscapeEnabled': landscapeEnabled,
+    'officialAccount': officialAccount?.toJson(),
   };
 
   /// 容错解析：字段缺失或越界时退回默认值，不因一个坏字段丢弃全部设置。
@@ -270,6 +332,7 @@ final class AppSettings {
       landscapeEnabled: json['landscapeEnabled'] is bool
           ? json['landscapeEnabled']! as bool
           : defaults.landscapeEnabled,
+      officialAccount: OfficialAccountCache.fromJson(json['officialAccount']),
     );
   }
 }

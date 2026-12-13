@@ -251,6 +251,19 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setLandscapeEnabled(bool enabled) =>
       _update((AppSettings s) => s.copyWith(landscapeEnabled: enabled));
 
+  /// 记录上次确认的官方账号公开身份；不写入任何凭据。
+  Future<void> rememberOfficialAccount(OfficialAccountCache account) =>
+      _update((AppSettings s) {
+        final current = s.officialAccount;
+        if (current != null &&
+            current.name == account.name &&
+            current.profileUrl == account.profileUrl &&
+            current.avatarUrl == account.avatarUrl) {
+          return s;
+        }
+        return s.copyWith(officialAccount: account);
+      });
+
   /// 记录一次搜索词；去重并保留最近 6 条，只写本机设置文件。
   Future<void> recordSearch(String query) {
     final trimmed = query.trim();

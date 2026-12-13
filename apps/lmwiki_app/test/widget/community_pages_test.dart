@@ -45,7 +45,9 @@ class _FixtureTransport implements HttpTransport {
     } else if (path.startsWith('/forum/c-')) {
       file = 'forum_category.html';
     } else if (path.startsWith('/forum/t-')) {
-      file = 'forum_thread.html';
+      file = path.startsWith('/forum/t-18558537')
+          ? 'forum_thread_empty.html'
+          : 'forum_thread.html';
     } else if (path == '/system:members') {
       file = 'members.html';
     } else if (path.startsWith('/user:info/')) {
@@ -201,6 +203,22 @@ void main() {
     expect(find.text('hw233.cn'), findsOneWidget);
     expect(find.text('Karma 等级'), findsOneWidget);
     expect(find.textContaining('叫我HW'), findsNothing);
+  });
+
+  testWidgets('零评论主题显示暂无讨论与发起讨论，不冒充同步失败', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final transport = _FixtureTransport();
+    final container = await _pump(tester, _environment(transport));
+    container.read(routerProvider).push(AppRoutes.forumThread(18558537));
+    await _settleRequests(tester);
+
+    expect(find.text('暂无讨论'), findsOneWidget);
+    expect(find.text('发起讨论'), findsOneWidget);
+    expect(find.textContaining('站点页面有变化'), findsNothing);
+    expect(find.text('在官方网页回复'), findsNothing);
   });
 
   testWidgets('用户名含空格时资料路由可正确解码，无主页地址不发起请求', (WidgetTester tester) async {

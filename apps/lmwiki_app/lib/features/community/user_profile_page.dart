@@ -19,6 +19,7 @@ import '../../design_system/components/app_detail_scaffold.dart';
 import '../../design_system/components/foundation.dart';
 import '../../design_system/components/states.dart';
 import 'user_profile_controller.dart';
+import 'widgets/karma_badge.dart';
 import 'widgets/user_avatar.dart';
 
 class UserProfilePage extends ConsumerWidget {
@@ -202,10 +203,8 @@ class _ProfileBody extends StatelessWidget {
             child: _LinkRow(
               icon: Icons.link,
               label: profile.websiteLabel ?? profile.websiteUrl!,
-              onTap: () => openExternalLink(
-                context,
-                Uri.parse(profile.websiteUrl!),
-              ),
+              onTap: () =>
+                  openExternalLink(context, Uri.parse(profile.websiteUrl!)),
             ),
           ),
         if (profile.registeredAt != null ||
@@ -224,7 +223,12 @@ class _ProfileBody extends StatelessWidget {
                 if (profile.karmaLevel != null)
                   _InfoRow(
                     label: 'Karma 等级',
-                    value: _karmaLabel(profile.karmaLevel!),
+                    value: KarmaBadge.labelOf(profile.karmaLevel!),
+                    trailing: KarmaBadge(
+                      level: profile.karmaLevel!,
+                      compact: true,
+                      showTitle: false,
+                    ),
                   ),
                 if (profile.registeredAt != null)
                   _InfoRow(
@@ -291,20 +295,8 @@ class _ProfileBody extends StatelessWidget {
 
   /// 官方 Karma 等级：none/low/medium/high/very high/guru。
   ///
-  /// `guru` 是最高等级但官方未给出中文名，保留原文并注明等级，
-  /// 不编造「大师」等未经确认的译名。
-  static String _karmaLabel(String raw) {
-    final value = raw.trim().toLowerCase();
-    return switch (value) {
-      'none' => '无',
-      'low' => '低',
-      'medium' => '中',
-      'high' => '高',
-      'very high' => '很高',
-      'guru' => 'guru（最高等级）',
-      _ => raw.trim(),
-    };
-  }
+  /// 等级图像由动态 `userkarma.php` 生成，项目规则不请求该地址；
+  /// 展示层统一使用 [KarmaBadge]，不编造分格、数值或百分比。
 
   static String _formatDateTime(DateTime time) {
     final local = time.toLocal();
@@ -317,10 +309,11 @@ class _ProfileBody extends StatelessWidget {
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
+  const _InfoRow({required this.label, required this.value, this.trailing});
 
   final String label;
   final String value;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -339,7 +332,9 @@ class _InfoRow extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: Text(value, style: context.text.caption),
+            child: trailing == null
+                ? Text(value, style: context.text.caption)
+                : Row(children: <Widget>[Flexible(child: trailing!)]),
           ),
         ],
       ),

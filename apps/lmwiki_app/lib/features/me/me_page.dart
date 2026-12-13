@@ -20,7 +20,8 @@ import '../../design_system/components/foundation.dart';
 import '../../navigation/routes.dart';
 import '../community/official_session.dart';
 import '../community/official_web_entry.dart';
-import '../community/session_probe.dart';
+import '../community/user_profile_controller.dart';
+import '../community/widgets/karma_badge.dart';
 import '../community/widgets/user_avatar.dart';
 
 class MePage extends ConsumerWidget {
@@ -31,9 +32,27 @@ class MePage extends ConsumerWidget {
     final colors = context.colors;
     final session = ref.watch(officialSessionProvider);
     final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
-    final isTest = ref.watch(appEnvironmentProvider).transportFactory != null;
-    void verify() =>
-        ref.read(officialSessionProvider.notifier).requestVerification();
+    void verify() {
+      ref.read(officialSessionProvider.notifier).requestVerification();
+      ref.read(sessionProbeRequestProvider.notifier).request();
+    }
+
+    final identity = session.identity;
+    final ownProfile =
+        session.isSignedIn &&
+            identity != null &&
+            identity.profileUrl != null &&
+            identity.profileUrl!.isNotEmpty
+        ? ref
+              .watch(
+                userProfileProvider((
+                  name: identity.name,
+                  profileUrl: identity.profileUrl,
+                  avatarUrl: identity.avatarUrl,
+                )),
+              )
+              .value
+        : null;
     Future<void> login() => openOfficialWeb(
       context,
       CommunityLinks.wikidotLogin(),
@@ -64,6 +83,7 @@ class MePage extends ConsumerWidget {
               child: _AccountCard(
                 session: session,
                 settings: settings,
+                karmaLevel: ownProfile?.karmaLevel,
                 onLogin: login,
                 onVerify: verify,
                 onAccountSettings: () => openOfficialWeb(
@@ -83,8 +103,6 @@ class MePage extends ConsumerWidget {
                       ),
               ),
             ),
-            if (!isTest && session.status == OfficialSessionStatus.unverified)
-              const SizedBox(height: 1, child: SessionProbe()),
             const _GroupLabel('阅读'),
             _MenuRow(label: '收藏', onTap: () => context.go(AppRoutes.bookmarks)),
             _MenuRow(
@@ -171,11 +189,13 @@ class _AccountCard extends StatelessWidget {
     required this.onVerify,
     required this.onAccountSettings,
     required this.onLogout,
+    this.karmaLevel,
     this.onProfile,
   });
 
   final OfficialSessionState session;
   final AppSettings settings;
+  final String? karmaLevel;
   final VoidCallback onLogin;
   final VoidCallback onVerify;
   final VoidCallback onAccountSettings;
@@ -186,25 +206,27 @@ class _AccountCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final identity = session.identity;
+    final identityName = identity?.isUsable == true ? identity!.name : null;
     final signedIn = session.isSignedIn;
     final title = switch (session.status) {
-      OfficialSessionStatus.signedIn => identity?.isUsable == true
-          ? identity!.name
-          : '已登录',
+      OfficialSessionStatus.signedIn => identityName ?? '已登录',
       OfficialSessionStatus.signedOut => '未登录',
-      OfficialSessionStatus.expired => '官方会话已结束',
-      OfficialSessionStatus.unavailable => '暂时无法确认',
-      OfficialSessionStatus.unverified => '正在确认官方会话…',
+      OfficialSessionStatus.expired => identityName ?? '官方会话已结束',
+      OfficialSessionStatus.unavailable => identityName ?? '暂时无法确认',
+      OfficialSessionStatus.unverified => identityName ?? '正在确认官方会话…',
     };
     final subtitle = switch (session.status) {
-      OfficialSessionStatus.signedIn => identity?.isUsable == true
-          ? 'Wikidot 账号'
-          : '已登录 · 身份待确认',
+      OfficialSessionStatus.signedIn =>
+        identityName == null ? '已登录 · 身份待确认' : 'Wikidot 账号',
       OfficialSessionStatus.signedOut => '登录后可参与讨论与编辑',
-      OfficialSessionStatus.expired => '会话已失效，需要重新登录 Wikidot',
+      OfficialSessionStatus.expired =>
+        identityName == null ? '会话已失效，需要重新登录 Wikidot' : '官方会话已结束 · 上次确认的账号',
       OfficialSessionStatus.unavailable =>
-        session.message ?? '网络或官方页面暂时不可用，稍后重试',
-      OfficialSessionStatus.unverified => '通过官方账号页确认当前登录状态',
+        identityName == null
+            ? session.message ?? '网络或官方页面暂时不可用，稍后重试'
+            : '暂时无法确认 · 上次确认的账号',
+      OfficialSessionStatus.unverified =>
+        identityName == null ? '通过官方账号页确认当前登录状态' : '上次确认的账号 · 正在验证',
     };
     final externalBrowser = settings.webOpenMode != WebOpenMode.inApp;
 
@@ -265,6 +287,11 @@ class _AccountCard extends StatelessWidget {
                             : colors.inkSecondary,
                       ),
                     ),
+                    if (karmaLevel != null &&
+                        karmaLevel!.trim().isNotEmpty) ...<Widget>[
+                      const SizedBox(height: AppSpacing.xxs),
+                      KarmaBadge(level: karmaLevel!, compact: true),
+                    ],
                   ],
                 ),
               ),
@@ -276,13 +303,35 @@ class _AccountCard extends StatelessWidget {
             runSpacing: AppSpacing.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              if (!signedIn)
-                FilledButton(onPressed: onLogin, child: const Text('登录 Wikidot')),
-              if (!signedIn && session.status != OfficialSessionStatus.unverified)
-                TextButton(
-                  onPressed: onVerify,
-                  child: const Text('验证已有会话'),
+              if (session.status == OfficialSessionStatus.signedOut)
+                FilledButton(
+                  onPressed: onLogin,
+                  child: const Text('登录 Wikidot'),
                 ),
+              if (session.status == OfficialSessionStatus.unverified &&
+                  (identityName == null || externalBrowser))
+                FilledButton(
+                  onPressed: onLogin,
+                  child: const Text('登录 Wikidot'),
+                ),
+              if (session.status == OfficialSessionStatus.expired)
+                FilledButton(
+                  onPressed: onLogin,
+                  child: const Text('重新登录 Wikidot'),
+                ),
+              if (session.status == OfficialSessionStatus.unavailable)
+                FilledButton(
+                  onPressed: externalBrowser ? onLogin : onVerify,
+                  child: Text(
+                    externalBrowser ? '登录 Wikidot' : '重新验证会话',
+                  ),
+                ),
+              if (session.status == OfficialSessionStatus.unavailable &&
+                  !externalBrowser)
+                TextButton(onPressed: onLogin, child: const Text('登录 Wikidot')),
+              if (session.status == OfficialSessionStatus.expired &&
+                  !externalBrowser)
+                TextButton(onPressed: onVerify, child: const Text('验证已有会话')),
               if (signedIn && onProfile != null)
                 FilledButton(onPressed: onProfile, child: const Text('个人主页')),
               if (signedIn)
@@ -303,11 +352,7 @@ class _AccountCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Icon(
-                  Icons.info_outline,
-                  size: 14,
-                  color: colors.inkTertiary,
-                ),
+                Icon(Icons.info_outline, size: 14, color: colors.inkTertiary),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Text(

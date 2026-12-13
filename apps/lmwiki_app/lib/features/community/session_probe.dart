@@ -16,7 +16,10 @@ import 'official_session.dart';
 import 'official_web_entry.dart';
 
 class SessionProbe extends ConsumerStatefulWidget {
-  const SessionProbe({super.key});
+  const SessionProbe({super.key, this.timeout = const Duration(seconds: 12)});
+
+  /// 验证上限：页面加载、脚本执行或网络卡住时都必须结束，不能无限转圈。
+  final Duration timeout;
 
   @override
   ConsumerState<SessionProbe> createState() => _SessionProbeState();
@@ -37,13 +40,25 @@ class _SessionProbeState extends ConsumerState<SessionProbe> {
           onPageFinished: (String url) => unawaited(_probe()),
           onWebResourceError: (WebResourceError error) {
             if (error.isForMainFrame == false) return;
-            _finish(SessionProbeResult.unavailable);
+            _finish(
+              const SessionProbeResult(
+                status: OfficialSessionStatus.unavailable,
+                evidence: 'webview-error',
+                message: '官方页面加载失败，暂时无法确认会话',
+              ),
+            );
           },
         ),
       )
       ..loadRequest(OfficialSessionProbeUrl.accountActivity);
-    _timeout = Timer(const Duration(seconds: 25), () {
-      _finish(SessionProbeResult.unavailable);
+    _timeout = Timer(widget.timeout, () {
+      _finish(
+        SessionProbeResult(
+          status: OfficialSessionStatus.unavailable,
+          evidence: 'timeout',
+          message: '验证超时（${widget.timeout.inSeconds} 秒），暂时无法确认会话',
+        ),
+      );
     });
     final platform = _controller.platform;
     if (platform is AndroidWebViewController) {

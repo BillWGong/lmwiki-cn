@@ -12,6 +12,7 @@ import '../core/orientation_policy.dart';
 import '../core/sync_status.dart';
 import '../design_system/app_motion.dart';
 import '../design_system/app_theme.dart';
+import '../features/community/official_session_coordinator.dart';
 import '../navigation/app_router.dart';
 import 'app_info.dart';
 
@@ -45,9 +46,11 @@ class LmWikiApp extends ConsumerWidget {
       builder: (BuildContext context, Widget? child) => AppMotionScope(
         config: motion,
         child: OrientationPolicy(
-          child: LifecycleSync(
-            child: FrameHealthMonitor(
-              child: child ?? const SizedBox.shrink(),
+          child: OfficialSessionCoordinator(
+            child: LifecycleSync(
+              child: FrameHealthMonitor(
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         ),

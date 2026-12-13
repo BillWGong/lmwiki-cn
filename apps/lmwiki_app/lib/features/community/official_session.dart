@@ -137,6 +137,7 @@ final class OfficialSessionState {
     this.checkedAt,
     this.evidence = '',
     this.message,
+    this.identityCached = false,
   });
 
   static const OfficialSessionState initial = OfficialSessionState(
@@ -149,7 +150,12 @@ final class OfficialSessionState {
   final String evidence;
   final String? message;
 
+  /// 身份是否来自本地缓存（冷启动恢复），而非本次页面验证。
+  final bool identityCached;
+
   bool get isSignedIn => status == OfficialSessionStatus.signedIn;
+
+  bool get hasCachedIdentity => identityCached && identity?.isUsable == true;
 
   OfficialSessionState copyWith({
     OfficialSessionStatus? status,
@@ -157,15 +163,16 @@ final class OfficialSessionState {
     DateTime? checkedAt,
     String? evidence,
     String? message,
+    bool? identityCached,
     bool clearIdentity = false,
-  }) =>
-      OfficialSessionState(
-        status: status ?? this.status,
-        identity: clearIdentity ? null : (identity ?? this.identity),
-        checkedAt: checkedAt ?? this.checkedAt,
-        evidence: evidence ?? this.evidence,
-        message: message,
-      );
+  }) => OfficialSessionState(
+    status: status ?? this.status,
+    identity: clearIdentity ? null : (identity ?? this.identity),
+    checkedAt: checkedAt ?? this.checkedAt,
+    evidence: evidence ?? this.evidence,
+    message: message,
+    identityCached: identityCached ?? this.identityCached,
+  );
 }
 
 final officialSessionProvider =
@@ -178,6 +185,21 @@ class OfficialSessionController extends Notifier<OfficialSessionState> {
   @override
   OfficialSessionState build() => OfficialSessionState.initial;
 
+  /// 冷启动恢复上次确认的公开身份；状态仍为未验证，随后静默复验。
+  void restore({
+    required OfficialIdentity identity,
+    required DateTime verifiedAt,
+  }) {
+    if (!identity.isUsable) return;
+    state = OfficialSessionState(
+      status: OfficialSessionStatus.unverified,
+      identity: identity,
+      checkedAt: verifiedAt,
+      evidence: 'cached',
+      identityCached: true,
+    );
+  }
+
   /// 合并一次页面检查结果。
   ///
   /// 已登录后再次看到未登录，视为会话结束（过期 / 退出），
@@ -189,19 +211,20 @@ class OfficialSessionController extends Notifier<OfficialSessionState> {
       case OfficialSessionStatus.signedIn:
         state = OfficialSessionState(
           status: OfficialSessionStatus.signedIn,
-          identity: previous.identity?.merge(result.identity) ?? result.identity,
+          identity:
+              previous.identity?.merge(result.identity) ?? result.identity,
           checkedAt: now,
           evidence: result.evidence,
         );
       case OfficialSessionStatus.signedOut:
-        final expired =
-            previous.status == OfficialSessionStatus.signedIn ||
-            previous.status == OfficialSessionStatus.expired ||
-            previous.identity != null;
+        final hadIdentity =
+            previous.identity?.isUsable == true || previous.identityCached;
         state = OfficialSessionState(
-          status: expired
+          status: hadIdentity
               ? OfficialSessionStatus.expired
               : OfficialSessionStatus.signedOut,
+          identity: hadIdentity ? previous.identity : null,
+          identityCached: hadIdentity,
           checkedAt: now,
           evidence: result.evidence,
         );
@@ -214,6 +237,8 @@ class OfficialSessionController extends Notifier<OfficialSessionState> {
           checkedAt: now,
           evidence: result.evidence,
           message: result.message ?? '暂时无法确认官方会话',
+          identityCached:
+              previous.identity?.isUsable == true || previous.identityCached,
         );
     }
   }
@@ -224,18 +249,40 @@ class OfficialSessionController extends Notifier<OfficialSessionState> {
       status: OfficialSessionStatus.unavailable,
       checkedAt: DateTime.now(),
       message: reason ?? '暂时无法确认官方会话',
+      identityCached: state.identity?.isUsable == true || state.identityCached,
     );
   }
 
   /// 用户在「我的」主动重新验证，或从外部浏览器模式切回内置浏览器。
+  ///
+  /// 保留上次确认的身份，避免验证期间界面闪回空白或要求重新登录。
   void requestVerification() {
-    state = const OfficialSessionState(status: OfficialSessionStatus.unverified);
+    state = state.copyWith(
+      status: OfficialSessionStatus.unverified,
+      evidence: 'manual',
+      message: null,
+      identityCached: state.identity?.isUsable == true || state.identityCached,
+    );
   }
 
   /// 用户明确退出（官方页面确认后）。
   void clear() {
     state = const OfficialSessionState(status: OfficialSessionStatus.signedOut);
   }
+}
+
+/// 手动验证请求计数：根级探测组件据此重新启动隐藏 WebView。
+final sessionProbeRequestProvider =
+    NotifierProvider<SessionProbeRequestController, int>(
+      SessionProbeRequestController.new,
+      name: 'sessionProbeRequest',
+    );
+
+class SessionProbeRequestController extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void request() => state += 1;
 }
 
 /// 在 WebView 中执行的最小检查脚本。

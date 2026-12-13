@@ -13,6 +13,7 @@ import '../../app/app_errors.dart';
 import '../../bootstrap/app_providers.dart';
 import '../../core/app_settings.dart';
 import '../../core/link_launcher.dart';
+import '../../core/time_labels.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
@@ -506,7 +507,9 @@ class _ForumThreadPageViewState extends ConsumerState<ForumThreadPageView> {
 
     return AppDetailScaffold(
       title: '主题',
-      bottomBar: thread.value?.sourceUrl == null
+      bottomBar:
+          thread.value?.sourceUrl == null ||
+              (thread.value?.posts.isEmpty ?? false)
           ? null
           : _ThreadReplyBar(sourceUrl: thread.value!.sourceUrl),
       actions: <Widget>[
@@ -552,6 +555,19 @@ class _ForumThreadPageViewState extends ConsumerState<ForumThreadPageView> {
                     ref.invalidate(forumThreadProvider(widget.threadId)),
               ),
         data: (ForumThread data) {
+          if (data.posts.isEmpty) {
+            return EmptyState(
+              icon: Icons.forum_outlined,
+              title: '暂无讨论',
+              hint: '这个主题还没有回复。',
+              actionLabel: '发起讨论',
+              onAction: () => openOfficialWeb(
+                context,
+                Uri.parse(data.sourceUrl),
+                title: '发起讨论',
+              ),
+            );
+          }
           _scheduleAnchorScroll();
           return RefreshIndicator(
             color: context.colors.accent,
@@ -720,10 +736,7 @@ class _PostView extends StatelessWidget {
               ? null
               : BoxDecoration(
                   border: Border(
-                    left: BorderSide(
-                      color: context.colors.line,
-                      width: 1.5,
-                    ),
+                    left: BorderSide(color: context.colors.line, width: 1.5),
                   ),
                 ),
           child: Column(
@@ -743,7 +756,7 @@ class _PostView extends StatelessWidget {
                     const Spacer(),
                   if (data.createdAt != null)
                     Text(
-                      _shortTime(data.createdAt!),
+                      formatForumTime(data.createdAt!),
                       style: context.text.micro.copyWith(
                         color: context.colors.inkTertiary,
                       ),

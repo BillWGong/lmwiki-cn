@@ -124,17 +124,26 @@ void main() {
         performanceMode: PerformanceMode.custom,
         customMotion: MotionConfig.battery.copyWith(listFade: true),
         landscapeEnabled: true,
+        officialAccount: OfficialAccountCache(
+          name: 'H_W',
+          profileUrl: 'https://www.wikidot.com/user:info/h-w',
+          avatarUrl: 'https://www.wikidot.com/avatar.php?userid=1',
+          verifiedAt: DateTime.utc(2026, 12, 13, 8),
+        ),
       );
       final restored = AppSettings.fromJson(settings.toJson());
       expect(restored.performanceMode, PerformanceMode.custom);
       expect(restored.customMotion.listFade, isTrue);
       expect(restored.customMotion.microInteractions, isFalse);
       expect(restored.landscapeEnabled, isTrue);
+      expect(restored.officialAccount?.name, 'H_W');
+      expect(restored.officialAccount?.verifiedAt, DateTime.utc(2026, 12, 13, 8));
 
       // 旧版设置没有这些字段时使用默认值。
       final legacy = AppSettings.fromJson(<String, Object?>{'theme': 'dark'});
       expect(legacy.performanceMode, PerformanceMode.smart);
       expect(legacy.customMotion, MotionConfig.balanced);
+      expect(legacy.officialAccount, isNull);
     });
   });
 }

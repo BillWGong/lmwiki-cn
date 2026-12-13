@@ -205,10 +205,9 @@ final class CommunityHtmlParser {
         if (post != null) posts.add(post);
       }
     }
-    if (posts.isEmpty) {
-      throw const UpstreamStructureChangedError('主题页没有解析到帖子');
-    }
-
+    // 主题已存在但还没有帖子是正常状态，不是结构变化：
+    // 返回空列表由界面显示「暂无讨论」，仍保留真实主题地址。
+    // 只有缺少整个主题容器时才视为上游结构异常。
     return ForumThread(
       id: expectedId,
       slug: url.path,
