@@ -713,7 +713,22 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 | `lmwiki_app` Widget/单元测试 | 全部通过（含会话状态、浏览器设置、通告路由、越南语字体、我的页） |
 | 截图测试 | 21 项通过，输出 `docs/screenshots/phase5_3/current/` |
 | `flutter analyze` / `dart analyze` | 0 issue |
-| Release APK | Universal 67.2 MB；ARM64 23.0 MB；ARMv7 20.8 MB；x86_64 24.6 MB |
+| Release APK | Universal 67.19 MB；ARM64 23.03 MB；ARMv7 20.76 MB；x86_64 24.56 MB |
+
+APK 明细（Phase 5.3）：
+
+| 产物 | 大小 | SHA-256 |
+| --- | --- | --- |
+| `app-release.apk`（Universal） | 67,189,604 B | `f48a5cd096d5ae3c9e220b5581b764210ce1fd7e23ff44907e42dcaf5c90bade` |
+| `app-arm64-v8a-release.apk` | 23,029,896 B | `da596c5d73965251912ea29999be31e00fa3fe1f8d2568766340b893502fe270` |
+| `app-armeabi-v7a-release.apk` | 20,759,240 B | `e7d3e5838e46caaabb7de264b297ef4e75839d70247aa4ddc4435b254f7ed264` |
+| `app-x86_64-release.apk` | 24,557,852 B | `b8750ddf0cca3ad229cddaecc71507d849054a565a3d3b56b0366af97e927bcc` |
+
+- 所有产物 `applicationId=community.lmwiki.lmwiki_app`、`versionCode=1`、
+  `versionName=0.1.0`；签名 SHA-256 `ec1815ed…ad6bf` 与已安装版本一致。
+- ARM64 内部构成：lib 22.39 MB、classes.dex 0.73 MB、Flutter 资源 0.35 MB
+  （含字体 0.18 MB）、manifest 0.08 MB。
+- Universal 比 ARM64 多出 x86_64 与 ARMv7 两套原生库，是体积差异的主因。
 
 ### 15.2 问题与修复对照
 
