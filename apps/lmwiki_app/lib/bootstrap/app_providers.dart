@@ -14,6 +14,8 @@ import 'package:lmwiki_core/lmwiki_core.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/app_settings.dart';
+import '../core/device_profile_reader.dart';
+import '../core/motion_profile.dart';
 import '../core/perf_trace.dart';
 import '../core/settings_store.dart';
 import '../features/article/media/media_loader.dart';
@@ -53,6 +55,72 @@ final settingsProvider = AsyncNotifierProvider<SettingsController, AppSettings>(
   name: 'settings',
   retry: (int retryCount, Object error) => null,
 );
+
+/// 设备能力读取入口；测试可覆盖为固定结果。
+final deviceProfileReaderProvider = Provider<DeviceProfileReader>(
+  (Ref ref) => const DeviceProfileReader(),
+  name: 'deviceProfileReader',
+);
+
+/// 只读取一次设备能力，不运行基准测试、不读取硬件标识。
+final deviceProfileProvider = FutureProvider<DeviceProfile>(
+  (Ref ref) => ref.watch(deviceProfileReaderProvider).read(),
+  name: 'deviceProfile',
+  retry: (int retryCount, Object error) => null,
+);
+
+/// 智能模式因持续掉帧降档的次数：单向、最多两级、10 分钟冷却。
+final smartDowngradeProvider =
+    NotifierProvider<SmartDowngradeController, int>(
+      SmartDowngradeController.new,
+      name: 'smartDowngrade',
+    );
+
+class SmartDowngradeController extends Notifier<int> {
+  DateTime? _last;
+
+  @override
+  int build() => 0;
+
+  /// 是否允许再降一档，避免档位频繁来回切换。
+  bool get canDemote {
+    if (state >= 2) return false;
+    final last = _last;
+    return last == null ||
+        DateTime.now().difference(last) >= const Duration(minutes: 10);
+  }
+
+  void demote() {
+    if (!canDemote) return;
+    state += 1;
+    _last = DateTime.now();
+  }
+}
+
+/// 实际生效的性能档位；智能模式可能因持续掉帧降档。
+final effectivePerformanceModeProvider = Provider<PerformanceMode>((Ref ref) {
+  final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
+  if (settings.performanceMode != PerformanceMode.smart) {
+    return settings.performanceMode;
+  }
+  final device =
+      ref.watch(deviceProfileProvider).value ?? DeviceProfile.unknown;
+  var mode = MotionConfig.smartTier(device);
+  final steps = ref.watch(smartDowngradeProvider);
+  for (var index = 0; index < steps; index++) {
+    mode = MotionConfig.demote(mode);
+  }
+  return mode;
+});
+
+/// 全局动效配置；页面不得再自行判断档位。
+final motionConfigProvider = Provider<MotionConfig>((Ref ref) {
+  final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
+  if (settings.performanceMode == PerformanceMode.custom) {
+    return settings.customMotion;
+  }
+  return MotionConfig.preset(ref.watch(effectivePerformanceModeProvider));
+}, name: 'motionConfig');
 
 final bootstrapProvider =
     AsyncNotifierProvider<BootstrapController, AppServices>(
@@ -150,6 +218,20 @@ class SettingsController extends AsyncNotifier<AppSettings> {
     (AppSettings s) => package == null
         ? s.copyWith(clearWebBrowserPackage: true)
         : s.copyWith(webBrowserPackage: package),
+  );
+
+  Future<void> setPerformanceMode(PerformanceMode mode) =>
+      _update((AppSettings s) => s.copyWith(performanceMode: mode));
+
+  Future<void> setCustomMotion(MotionConfig config) =>
+      _update((AppSettings s) => s.copyWith(customMotion: config));
+
+  /// 恢复默认：智能匹配 + 均衡档自定义项。
+  Future<void> resetMotionSettings() => _update(
+    (AppSettings s) => s.copyWith(
+      performanceMode: PerformanceMode.smart,
+      customMotion: MotionConfig.balanced,
+    ),
   );
 
   /// 记录一次搜索词；去重并保留最近 6 条，只写本机设置文件。

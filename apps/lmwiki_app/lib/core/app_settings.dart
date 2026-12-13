@@ -3,6 +3,8 @@
 /// 只保存用户偏好，不保存任何门禁开关：V1.0 不存在解锁通道。
 library;
 
+import 'motion_profile.dart';
+
 /// 外观主题偏好。
 enum ThemePreference {
   system('system', '跟随系统'),
@@ -114,6 +116,8 @@ final class AppSettings {
     this.dailyBudgetEnabled = true,
     this.webOpenMode = WebOpenMode.inApp,
     this.webBrowserPackage,
+    this.performanceMode = PerformanceMode.smart,
+    this.customMotion = MotionConfig.balanced,
   });
 
   static const AppSettings defaults = AppSettings();
@@ -141,6 +145,12 @@ final class AppSettings {
   /// 用户指定的浏览器包名；null 表示系统默认。
   final String? webBrowserPackage;
 
+  /// 性能模式；默认智能匹配。
+  final PerformanceMode performanceMode;
+
+  /// 自定义模式下的逐项动效开关。
+  final MotionConfig customMotion;
+
   AppSettings copyWith({
     ThemePreference? theme,
     ReadingFont? readingFont,
@@ -153,6 +163,8 @@ final class AppSettings {
     WebOpenMode? webOpenMode,
     String? webBrowserPackage,
     bool clearWebBrowserPackage = false,
+    PerformanceMode? performanceMode,
+    MotionConfig? customMotion,
   }) {
     return AppSettings(
       theme: theme ?? this.theme,
@@ -167,6 +179,8 @@ final class AppSettings {
       webBrowserPackage: clearWebBrowserPackage
           ? null
           : (webBrowserPackage ?? this.webBrowserPackage),
+      performanceMode: performanceMode ?? this.performanceMode,
+      customMotion: customMotion ?? this.customMotion,
     );
   }
 
@@ -193,6 +207,8 @@ final class AppSettings {
     'dailyBudgetEnabled': dailyBudgetEnabled,
     'webOpenMode': webOpenMode.wire,
     'webBrowserPackage': webBrowserPackage,
+    'performanceMode': performanceMode.wire,
+    'customMotion': customMotion.toJson(),
   };
 
   /// 容错解析：字段缺失或越界时退回默认值，不因一个坏字段丢弃全部设置。
@@ -239,6 +255,10 @@ final class AppSettings {
           : defaults.dailyBudgetEnabled,
       webOpenMode: WebOpenMode.fromWire(json['webOpenMode'] as String?),
       webBrowserPackage: browserPackage,
+      performanceMode: PerformanceMode.fromWire(
+        json['performanceMode'] as String?,
+      ),
+      customMotion: MotionConfig.fromJson(json['customMotion']),
     );
   }
 }

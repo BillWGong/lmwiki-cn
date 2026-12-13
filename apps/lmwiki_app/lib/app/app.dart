@@ -7,7 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../bootstrap/app_providers.dart';
 import '../core/app_settings.dart';
+import '../core/frame_health.dart';
 import '../core/sync_status.dart';
+import '../design_system/app_motion.dart';
 import '../design_system/app_theme.dart';
 import '../navigation/app_router.dart';
 import 'app_info.dart';
@@ -19,6 +21,7 @@ class LmWikiApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
+    final motion = ref.watch(motionConfigProvider);
     final serif = settings.readingFont == ReadingFont.serif;
     return MaterialApp.router(
       title: AppInfo.name,
@@ -38,8 +41,14 @@ class LmWikiApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      builder: (BuildContext context, Widget? child) =>
-          LifecycleSync(child: child ?? const SizedBox.shrink()),
+      builder: (BuildContext context, Widget? child) => AppMotionScope(
+        config: motion,
+        child: LifecycleSync(
+          child: FrameHealthMonitor(
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
+      ),
     );
   }
 }

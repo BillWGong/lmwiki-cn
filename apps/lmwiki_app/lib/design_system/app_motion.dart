@@ -1,15 +1,32 @@
-/// 动效 Token（`docs/DESIGN_SYSTEM.md` 2.9）。
+/// 动效 Token（`docs/DESIGN_SYSTEM.md` 2.9、`docs/MOTION_SYSTEM.md`）。
 ///
 /// 统一三档：
 /// - [fast] 100–150ms：按钮、图标、选中态反馈；
 /// - [normal] 180–250ms：展开、切换、状态过渡；
 /// - [page] 250–320ms：页面与全屏过渡。
 ///
-/// 一律经 [resolve] 取实际时长：系统开启「减少动态效果」时返回零时长，
-/// 动画直接完成，不做视觉表演。
+/// 一律经 [resolve] 取实际时长：系统「减少动态效果」或性能配置关闭对应开关时
+/// 返回零时长，动画直接完成，不做视觉表演。
 library;
 
 import 'package:flutter/widgets.dart';
+
+import '../../core/motion_profile.dart';
+
+/// 将全局动效配置注入子树；由 `LmWikiApp` 统一提供。
+class AppMotionScope extends InheritedWidget {
+  const AppMotionScope({
+    super.key,
+    required this.config,
+    required super.child,
+  });
+
+  final MotionConfig config;
+
+  @override
+  bool updateShouldNotify(AppMotionScope oldWidget) =>
+      oldWidget.config != config;
+}
 
 abstract final class AppMotion {
   /// 快速反馈（按钮、收藏、选中态）。
@@ -37,12 +54,43 @@ abstract final class AppMotion {
   static const Curve statusCurve = Curves.easeOut;
   static const Curve exit = Curves.easeInCubic;
 
-  /// 遵循系统「减少动态效果」：直接返回零时长。
+  /// 当前动效配置；没有 Scope 时按均衡档处理。
+  static MotionConfig configOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<AppMotionScope>()
+          ?.config ??
+      MotionConfig.balanced;
+
+  static bool pageTransitionsEnabled(BuildContext context) =>
+      configOf(context).pageTransitions;
+
+  static bool sharedElementsEnabled(BuildContext context) =>
+      pageTransitionsEnabled(context) &&
+      configOf(context).sharedElements;
+
+  static bool microInteractionsEnabled(BuildContext context) =>
+      configOf(context).microInteractions;
+
+  /// 骨架等持续动画是否运行。
+  static bool continuousAnimationsEnabled(BuildContext context) =>
+      !reduceMotion(context) && microInteractionsEnabled(context);
+
+  /// 遵循系统「减少动态效果」与性能配置：关闭时直接返回零时长。
   static Duration resolve(BuildContext context, Duration base) {
     if (reduceMotion(context)) return Duration.zero;
-    return base;
+    final config = configOf(context);
+    if (base == page || base == pageSwitch || base == drawer) {
+      return config.pageTransitions ? base : Duration.zero;
+    }
+    if (base == normal) {
+      return config.pageTransitions ? base : Duration.zero;
+    }
+    return config.microInteractions ? base : Duration.zero;
   }
 
-  static bool reduceMotion(BuildContext context) =>
-      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  static bool reduceMotion(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return true;
+    final config = configOf(context);
+    return !config.pageTransitions && !config.microInteractions;
+  }
 }

@@ -1,10 +1,14 @@
 package community.lmwiki.lmwiki_app
 
+import android.app.ActivityManager
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -14,9 +18,13 @@ import io.flutter.plugin.common.MethodChannel
  *
  * 不读取 Cookie、不注入脚本、不替换 System WebView 内核；
  * Custom Tabs 只是浏览器提供的内嵌窗口。
+ *
+ * 设备能力桥（Phase 5.4.2）只返回低内存标识、总内存、刷新率、省电与温控，
+ * 不读取 IMEI、MAC、序列号或任何硬件唯一标识。
  */
 class MainActivity : FlutterActivity() {
     private val channelName = "community.lmwiki.lmwiki_app/web"
+    private val deviceChannelName = "community.lmwiki.lmwiki_app/device"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -42,6 +50,61 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, deviceChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "profile" -> result.success(deviceProfile())
+                    "setHighRefreshRate" -> {
+                        setHighRefreshRate(call.argument<Boolean>("enabled") ?: false)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun deviceProfile(): Map<String, Any?> {
+        val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val memoryInfo = ActivityManager.MemoryInfo()
+        activityManager.getMemoryInfo(memoryInfo)
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val refreshRate = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display?.refreshRate
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay.refreshRate
+        }
+        val thermalStatus = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            powerManager.currentThermalStatus
+        } else {
+            null
+        }
+        return mapOf(
+            "lowRam" to activityManager.isLowRamDevice,
+            "totalMemoryMb" to (memoryInfo.totalMem / (1024 * 1024)).toInt(),
+            "refreshRate" to refreshRate,
+            "powerSaver" to powerManager.isPowerSaveMode,
+            "thermalStatus" to thermalStatus,
+        )
+    }
+
+    private fun setHighRefreshRate(enabled: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        try {
+            val currentDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay
+            }
+            val targetMode = currentDisplay?.supportedModes
+                ?.maxByOrNull { it.refreshRate }
+            val attributes = window.attributes
+            attributes.preferredDisplayModeId = if (enabled) targetMode?.modeId ?: 0 else 0
+            window.attributes = attributes
+        } catch (_: Exception) {
+            // 设备不允许切换显示模式时保持系统默认。
+        }
     }
 
     private fun listBrowsers(requireCustomTabs: Boolean): List<Map<String, Any?>> {

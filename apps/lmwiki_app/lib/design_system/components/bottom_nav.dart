@@ -35,12 +35,41 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final blurred = AppMotion.configOf(context).blurEffects;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final labelHeight = MediaQuery.textScalerOf(context).scale(14);
     final pillHeight = <double>[
       58,
       19 + 3 + labelHeight + 18,
     ].reduce((double a, double b) => a > b ? a : b);
+    final pill = Container(
+      height: pillHeight,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: colors.surface.withValues(alpha: blurred ? 0.94 : 1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.line),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: colors.shadow,
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Row(
+        children: <Widget>[
+          for (var index = 0; index < destinations.length; index++)
+            Expanded(
+              child: _NavItem(
+                destination: destinations[index],
+                selected: index == currentIndex,
+                onTap: () => onSelected(index),
+              ),
+            ),
+        ],
+      ),
+    );
     return SafeArea(
       top: false,
       minimum: EdgeInsets.only(
@@ -50,37 +79,12 @@ class AppBottomNav extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-          child: Container(
-            height: pillHeight,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            decoration: BoxDecoration(
-              color: colors.surface.withValues(alpha: 0.94),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: colors.line),
-              boxShadow: <BoxShadow>[
-                BoxShadow(
-                  color: colors.shadow,
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Row(
-              children: <Widget>[
-                for (var index = 0; index < destinations.length; index++)
-                  Expanded(
-                    child: _NavItem(
-                      destination: destinations[index],
-                      selected: index == currentIndex,
-                      onTap: () => onSelected(index),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
+        child: blurred
+            ? BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: pill,
+              )
+            : pill,
       ),
     );
   }

@@ -12,6 +12,7 @@ import '../../../design_system/app_colors.dart';
 import '../../../design_system/app_spacing.dart';
 import '../../../design_system/app_typography.dart';
 import '../../../core/link_launcher.dart';
+import '../../../design_system/app_motion.dart';
 import 'image_viewer.dart';
 import 'media_loader.dart';
 
@@ -252,7 +253,8 @@ class _ArticleImageState extends State<ArticleImage> {
                     constraints: BoxConstraints(
                       maxHeight: widget.maxHeight ?? double.infinity,
                     ),
-                    child: widget.heroTag == null
+                    child: widget.heroTag == null ||
+                            !AppMotion.sharedElementsEnabled(context)
                         ? image
                         : Hero(tag: widget.heroTag!, child: image),
                   );

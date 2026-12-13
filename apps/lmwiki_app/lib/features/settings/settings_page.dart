@@ -178,6 +178,17 @@ class SettingsPage extends ConsumerWidget {
                     ],
                   ),
                   _Section(
+                    title: '性能与动效',
+                    children: <Widget>[
+                      _SettingRow(
+                        label: '动效级别',
+                        value: settings.performanceMode.label,
+                        onTap: () =>
+                            context.push(AppRoutes.settingsPerformance),
+                      ),
+                    ],
+                  ),
+                  _Section(
                     title: '外观',
                     children: <Widget>[
                       _SettingRow(

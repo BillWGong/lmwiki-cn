@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../../design_system/app_motion.dart';
 import 'article_image.dart';
 import 'media_loader.dart';
 
@@ -266,7 +267,7 @@ class _ViewerPageState extends State<_ViewerPage>
 
   Widget _hero(Widget child) {
     final tag = widget.image.heroTag;
-    if (tag == null) return child;
+    if (tag == null || !AppMotion.sharedElementsEnabled(context)) return child;
     return Hero(tag: tag, child: child);
   }
 

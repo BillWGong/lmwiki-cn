@@ -10,6 +10,7 @@ import 'package:lmwiki_app/bootstrap/app_bootstrap.dart';
 import 'package:lmwiki_app/bootstrap/app_environment.dart';
 import 'package:lmwiki_app/bootstrap/app_providers.dart';
 import 'package:lmwiki_app/core/app_settings.dart';
+import 'package:lmwiki_app/core/motion_profile.dart';
 import 'package:lmwiki_app/core/perf_trace.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
 
@@ -64,6 +65,12 @@ void main() {
     await _pumpApp(tester, container: container);
 
     await openSettings(tester);
+    await tester.dragUntilVisible(
+      find.text('主题'),
+      find.byType(ListView).last,
+      const Offset(0, -140),
+    );
+    await tester.pump();
     await tester.tap(find.text('主题'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -140,5 +147,32 @@ void main() {
     for (final term in <String>['SQLite', 'FTS5', 'Repository', 'HTTP']) {
       expect(find.textContaining(term), findsNothing, reason: term);
     }
+  });
+
+  testWidgets('性能与动效设置可到达并切换档位', (WidgetTester tester) async {
+    final environment = createTestEnvironment(
+      index: <ArticleIndexEntry>[sampleEntry(slug: '/kang', title: 'KANG虚拟机')],
+    );
+    final store = MemorySettingsStore();
+    final container = _container(environment, store);
+    addTearDown(container.dispose);
+    await _pumpApp(tester, container: container);
+
+    await openSettings(tester);
+    await tester.dragUntilVisible(
+      find.text('动效级别'),
+      find.byType(ListView).last,
+      const Offset(0, -140),
+    );
+    await tester.pump();
+    await tester.tap(find.text('动效级别'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('性能与动效'), findsOneWidget);
+    expect(find.text('智能匹配'), findsOneWidget);
+    await tester.tap(find.text('省电模式'));
+    await tester.pump();
+    expect((await store.load()).performanceMode, PerformanceMode.battery);
   });
 }

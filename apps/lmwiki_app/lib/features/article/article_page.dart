@@ -79,12 +79,25 @@ class ArticlePage extends ConsumerWidget {
                               child: child,
                             );
                           },
-                      child: Icon(
-                        isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                      child: TweenAnimationBuilder<double>(
                         key: ValueKey<bool>(isBookmarked),
-                        color: isBookmarked
-                            ? context.colors.accent
-                            : context.colors.ink,
+                        tween: Tween<double>(begin: 1.16, end: 1),
+                        duration: AppMotion.resolve(context, AppMotion.fast),
+                        curve: AppMotion.configOf(context).springAnimations
+                            ? Curves.easeOutBack
+                            : Curves.easeOut,
+                        builder:
+                            (
+                              BuildContext context,
+                              double scale,
+                              Widget? child,
+                            ) => Transform.scale(scale: scale, child: child),
+                        child: Icon(
+                          isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                          color: isBookmarked
+                              ? context.colors.accent
+                              : context.colors.ink,
+                        ),
                       ),
                     ),
                     onPressed: () async {

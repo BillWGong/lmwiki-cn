@@ -17,6 +17,7 @@ import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/app_pressable.dart';
 import '../../design_system/components/foundation.dart';
+import '../../design_system/components/motion_entrance.dart';
 import '../../design_system/components/segmented_tabs.dart';
 import '../../design_system/components/states.dart';
 import '../../design_system/status_visual.dart';
@@ -105,6 +106,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               ),
               Expanded(
                 child: RefreshIndicator(
+                  color: context.colors.accent,
                   onRefresh: () async {
                     await ref.read(homeFeedProvider.notifier).refresh();
                     if (_tab == 3) {
@@ -112,13 +114,22 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                     }
                   },
                   child: switch (_tab) {
-                    1 => _HomeTab(feed: home, builder: _editRows),
-                    2 => _HomeTab(feed: home, builder: _foundRows),
+                    1 => MotionEntrance(
+                      key: const ValueKey<String>('activity-edits'),
+                      child: _HomeTab(feed: home, builder: _editRows),
+                    ),
+                    2 => MotionEntrance(
+                      key: const ValueKey<String>('activity-found'),
+                      child: _HomeTab(feed: home, builder: _foundRows),
+                    ),
                     3 => const _ForumTab(),
-                    _ => _HomeTab(
-                      feed: home,
-                      builder: (HomeSnapshot snapshot) =>
-                          _createdRows(snapshot),
+                    _ => MotionEntrance(
+                      key: const ValueKey<String>('activity-created'),
+                      child: _HomeTab(
+                        feed: home,
+                        builder: (HomeSnapshot snapshot) =>
+                            _createdRows(snapshot),
+                      ),
                     ),
                   },
                 ),

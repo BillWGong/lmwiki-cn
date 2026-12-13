@@ -56,6 +56,7 @@ class ForumHomeBody extends ConsumerWidget {
               onRetry: () => ref.invalidate(forumIndexProvider),
             ),
       data: (ForumIndex index) => RefreshIndicator(
+        color: context.colors.accent,
         onRefresh: () => ref.read(forumIndexProvider.notifier).refresh(),
         child: ListView(
           key: const PageStorageKey<String>('forum-home'),
@@ -267,6 +268,7 @@ class ForumCategoryPageView extends ConsumerWidget {
                 onRetry: () => ref.invalidate(forumCategoryProvider(args)),
               ),
         data: (ForumCategoryPage data) => RefreshIndicator(
+          color: context.colors.accent,
           onRefresh: () =>
               ref.read(forumCategoryProvider(args).notifier).refresh(),
           child: ListView(
@@ -552,6 +554,7 @@ class _ForumThreadPageViewState extends ConsumerState<ForumThreadPageView> {
         data: (ForumThread data) {
           _scheduleAnchorScroll();
           return RefreshIndicator(
+            color: context.colors.accent,
             onRefresh: () => ref
                 .read(forumThreadProvider(widget.threadId).notifier)
                 .refresh(),

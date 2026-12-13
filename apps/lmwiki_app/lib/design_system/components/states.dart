@@ -82,6 +82,16 @@ class _SkeletonRowsState extends State<SkeletonRows>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!AppMotion.continuousAnimationsEnabled(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -89,13 +99,13 @@ class _SkeletonRowsState extends State<SkeletonRows>
 
   @override
   Widget build(BuildContext context) {
-    final reduce = AppMotion.reduceMotion(context);
+    final animate = AppMotion.continuousAnimationsEnabled(context);
     return Semantics(
       label: '正在加载',
       child: AnimatedBuilder(
         animation: _controller,
         builder: (BuildContext context, Widget? child) {
-          final opacity = reduce ? 0.6 : 0.5 + _controller.value * 0.3;
+          final opacity = animate ? 0.5 + _controller.value * 0.3 : 0.6;
           return Opacity(opacity: opacity, child: child);
         },
         child: Column(
