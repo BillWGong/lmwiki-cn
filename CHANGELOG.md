@@ -4,6 +4,11 @@
 
 - 建立持久化项目上下文：`PROJECT_STATE.md`、`USER_FEEDBACK.md`、`PRODUCT.md`、
   `MOTION_SYSTEM.md`、`PERFORMANCE.md`、`NETWORK.md`、`PRIVACY.md`、`ADMIN_SYSTEM.md`。
+- 账号：官方会话身份多证据识别（用户名/头像），个人中心去技术说明，诊断页展示证据来源。
+- 用户主页：去除重复账户区块、Karma 本地化、缺失字段隐藏、隐私说明精简。
+- 导航：一级页退出确认、Predictive Back、官方 WebView 返回优先网页历史。
+- 动态：四类动态图标语义化；论坛 RSS 按帖子去重、按主题聚合（参与者和窗口条数）。
+- 首页「更多」打开原站完整列表；网络诊断页提供 DNS/TCP/TLS/TTFB 与脱敏报告。
 -（后续条目随 Phase 5.4 提交补充）
 
 ## 0.1.0 — Phase 5.3（2026-12-13，开发完成，真机待验收）
