@@ -11,8 +11,8 @@
 | 分支基线 | `ab1227e`（Phase 5.3 最终交付） |
 | 稳定基线 `main` | `9893daa`（Phase 4 验收基线，未合并任何后续阶段） |
 | 远程仓库 | `https://github.com/BillWGong/lmwiki-cn`（PRIVATE） |
+| Phase 5.4 分支 | `phase5.4/client-polish`（已推送，HEAD 以 `git log` 为准） |
 | Phase 5.3 分支 | `phase5.3/product-quality` @ `ab1227e`（已推送） |
-| Phase 5.2 分支 | `phase5.2/skill-driven-refinement` @ `fa3587b`（已推送） |
 
 **不得使用过时的阶段基线。开始工作前以 `git log` / `git status` 实际结果为准。**
 
@@ -82,8 +82,11 @@
 - `lmwiki_app`：178 通过 + 32 skipped；`flutter analyze` 0 issue。
 - `lmwiki_server`：6 项 pytest 通过。
 - `lmwiki_admin`：`npm run build` 通过。
-- 截图测试：21 项通过，`docs/screenshots/phase5_3/current/`（Phase 5.4 另建目录）。
-- 真机：Phase 5.3 ARM64 APK 已覆盖安装；Phase 5.4 改动尚未构建安装。
+- APK（Release，调试证书，与 5.3 安装兼容）：
+  - ARM64：23,448,553 bytes（约 22.4 MiB），SHA-256 `6840b54b…67e37d`
+  - Universal：67,747,792 bytes（约 64.6 MiB），SHA-256 `e188b75d…2e4596`
+- 产物位于 `apps/lmwiki_app/build/releases/`（APK 不入 Git）。
+- 真机：Phase 5.4 尚未安装；由负责人统一验收。
 
 ## 7. 下一步（Phase 5.4.1 → 5.4.4）
 
@@ -94,5 +97,6 @@
 5. ~~Phase 5.4.3：阅读器、图库、搜索高亮、分享、离线、APK/存储、设置分级~~ 大部分完成，剩余项见第 4 节。
 6. ~~Phase 5.4.4：实验性横屏与响应式~~ 侧栏与方向策略完成，逐页双栏待后续。
 7. 搜索框/标题/头像共享元素、品牌刷新动画、主动离线、正文内搜索与分享卡片待补齐。
-8. 全量回归、截图、APK 构建与推送。
+8. ~~全量回归、截图、APK 构建与推送~~ 已完成；等待负责人真机统一验收。
 9. 后台：等待服务器信息后部署，并以 `LMWIKI_ADMIN_URL` 接入客户端 Banner/公告；不阻塞本地阅读。
+10. 未获授权前不合并 `main`、不进入 Phase 6。
