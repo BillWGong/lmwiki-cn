@@ -197,7 +197,9 @@ class _AccountCard extends StatelessWidget {
       OfficialSessionStatus.unverified => '正在确认官方会话…',
     };
     final subtitle = switch (session.status) {
-      OfficialSessionStatus.signedIn => '官方网页会话已确认 · 与 App 原生 API 无关',
+      OfficialSessionStatus.signedIn => identity?.isUsable == true
+          ? 'Wikidot 账号'
+          : '已登录 · 身份待确认',
       OfficialSessionStatus.signedOut => '登录后可参与讨论与编辑',
       OfficialSessionStatus.expired => '会话已失效，需要重新登录 Wikidot',
       OfficialSessionStatus.unavailable =>
@@ -236,7 +238,7 @@ class _AccountCard extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    signedIn ? Icons.verified_user_outlined : Icons.person_outline,
+                    Icons.person_outline,
                     size: 22,
                     color: colors.inkSecondary,
                   ),

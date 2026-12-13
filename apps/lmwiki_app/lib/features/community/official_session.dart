@@ -251,6 +251,51 @@ const String sessionProbeScript = r'''
     if (!url) return '';
     try { return new URL(url, location.href).href; } catch (e) { return ''; }
   }
+  function nameOf(link) {
+    if (!link) return '';
+    var candidates = [
+      text(link),
+      link.getAttribute('title') || '',
+      link.getAttribute('data-name') || ''
+    ];
+    var img = link.querySelector('img[alt]');
+    if (img) candidates.push(img.getAttribute('alt') || '');
+    for (var i = 0; i < candidates.length; i++) {
+      var value = (candidates[i] || '').trim();
+      if (value) return value;
+    }
+    return '';
+  }
+  function userLink() {
+    var selectors = [
+      '#account-topbutton a[href*="user:info"]',
+      '#account-options a[href*="user:info"]',
+      '#login-status a[href*="user:info"]',
+      '.loginStatus a[href*="user:info"]',
+      'a.login-status-username',
+      'a[href*="user:info"][class*="username"]'
+    ];
+    for (var i = 0; i < selectors.length; i++) {
+      var found = document.querySelector(selectors[i]);
+      if (found) return found;
+    }
+    return null;
+  }
+  function avatarOf(link) {
+    var scopes = ['#account-topbutton', '#account-options', '#login-status', '.loginStatus'];
+    if (link) {
+      var inside = link.querySelector('img[src*="avatar.php"]');
+      if (inside) return inside;
+    }
+    for (var i = 0; i < scopes.length; i++) {
+      var scope = document.querySelector(scopes[i]);
+      if (!scope) continue;
+      var img = scope.querySelector('img[src*="avatar.php"]');
+      if (img) return img;
+    }
+    return null;
+  }
+
   var login = document.querySelector('#login-status') ||
               document.querySelector('.loginStatus');
   var body = document.body ? (document.body.innerText || '') : '';
@@ -261,31 +306,31 @@ const String sessionProbeScript = r'''
       body.indexOf('To access account preferences') >= 0) {
     signedOut = true;
   }
-  var userLink = null;
-  if (login) {
-    userLink = login.querySelector('a[href*="user:info"]');
-  }
-  if (userLink) {
-    var img = userLink.querySelector('img[src*="avatar.php"]') ||
-              login.querySelector('img[src*="avatar.php"]');
+
+  var link = userLink();
+  var avatar = avatarOf(link);
+  if (link) {
     return JSON.stringify({
       state: 'signed_in',
-      name: text(userLink),
-      profileUrl: abs(userLink.getAttribute('href')),
-      avatarUrl: img ? abs(img.getAttribute('src')) : '',
-      evidence: 'login-status-user'
+      name: nameOf(link),
+      profileUrl: abs(link.getAttribute('href')),
+      avatarUrl: avatar ? abs(avatar.getAttribute('src')) : '',
+      evidence: 'user-link'
     });
   }
+  var accountButton = document.querySelector('#account-topbutton') ||
+                      document.querySelector('#account-options');
   var logout = false;
   if (login) {
     logout = !!login.querySelector('.login-status-sign-out') ||
              !!login.querySelector('a[href*="Logout"]') ||
              !!login.querySelector('a[href*="logout"]');
   }
-  if (logout) {
+  if (accountButton || logout) {
     return JSON.stringify({
-      state: 'signed_in', name: '', profileUrl: '', avatarUrl: '',
-      evidence: 'logout-link'
+      state: 'signed_in', name: '', profileUrl: '',
+      avatarUrl: avatar ? abs(avatar.getAttribute('src')) : '',
+      evidence: accountButton ? 'account-menu' : 'logout-link'
     });
   }
   if (signedOut) {

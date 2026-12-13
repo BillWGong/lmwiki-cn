@@ -41,6 +41,14 @@ class UserProfilePage extends ConsumerWidget {
 
     return AppDetailScaffold(
       title: '用户',
+      actions: <Widget>[
+        if (profileUrl != null && profileUrl!.isNotEmpty)
+          IconButton(
+            tooltip: '在官方页面查看',
+            icon: const Icon(Icons.open_in_new, size: 20),
+            onPressed: () => openExternalLink(context, Uri.parse(profileUrl!)),
+          ),
+      ],
       child: profile.when(
         loading: () => const SkeletonRows(rows: 3),
         error: (Object error, StackTrace stackTrace) {
@@ -84,10 +92,6 @@ class _ProfileBody extends StatelessWidget {
               '自 ${_formatDateTime(profile.joinedSiteAt!)}',
           ].join(' · ')
         : null;
-    final accountLine = <String>[
-      if (profile.accountType != null) _accountTypeLabel(profile.accountType!),
-      if (profile.karmaLevel != null) 'Karma 等级 ${profile.karmaLevel}',
-    ].join(' · ');
 
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
@@ -143,15 +147,6 @@ class _ProfileBody extends StatelessWidget {
                         memberLine,
                         style: context.text.caption.copyWith(
                           color: context.colors.inkSecondary,
-                        ),
-                      ),
-                    ],
-                    if (accountLine.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                        accountLine,
-                        style: context.text.micro.copyWith(
-                          color: context.colors.inkTertiary,
                         ),
                       ),
                     ],
@@ -227,7 +222,10 @@ class _ProfileBody extends StatelessWidget {
                     value: _accountTypeLabel(profile.accountType!),
                   ),
                 if (profile.karmaLevel != null)
-                  _InfoRow(label: 'Karma 等级', value: profile.karmaLevel!),
+                  _InfoRow(
+                    label: 'Karma 等级',
+                    value: _karmaLabel(profile.karmaLevel!),
+                  ),
                 if (profile.registeredAt != null)
                   _InfoRow(
                     label: 'Wikidot 注册',
@@ -270,8 +268,7 @@ class _ProfileBody extends StatelessWidget {
                 ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                '以上均为用户在 Wikidot 主动公开的资料；'
-                '应用不读取真实姓名、联系方式或位置，也不建立用户画像。',
+                '资料来自用户在 Wikidot 公开主页的展示内容。',
                 style: context.text.micro.copyWith(
                   color: context.colors.inkTertiary,
                 ),
@@ -288,6 +285,23 @@ class _ProfileBody extends StatelessWidget {
     return switch (value) {
       'free' => '免费账户',
       'pro' => 'Pro 账户',
+      _ => raw.trim(),
+    };
+  }
+
+  /// 官方 Karma 等级：none/low/medium/high/very high/guru。
+  ///
+  /// `guru` 是最高等级但官方未给出中文名，保留原文并注明等级，
+  /// 不编造「大师」等未经确认的译名。
+  static String _karmaLabel(String raw) {
+    final value = raw.trim().toLowerCase();
+    return switch (value) {
+      'none' => '无',
+      'low' => '低',
+      'medium' => '中',
+      'high' => '高',
+      'very high' => '很高',
+      'guru' => 'guru（最高等级）',
       _ => raw.trim(),
     };
   }

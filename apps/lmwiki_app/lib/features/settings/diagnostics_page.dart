@@ -12,6 +12,7 @@ import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/app_detail_scaffold.dart';
+import '../community/official_session.dart';
 
 class DiagnosticsPage extends ConsumerWidget {
   const DiagnosticsPage({super.key});
@@ -22,6 +23,7 @@ class DiagnosticsPage extends ConsumerWidget {
     final repository = ref.watch(repositoryProvider).value;
     final stats = repository?.stats() ?? const <String, Object?>{};
     final media = ref.watch(mediaLoaderProvider);
+    final session = ref.watch(officialSessionProvider);
 
     return AppDetailScaffold(
       title: '诊断信息',
@@ -77,6 +79,30 @@ class DiagnosticsPage extends ConsumerWidget {
           const SizedBox(height: AppSpacing.xs),
           Text(
             '头像与正文图片分开计数；图片请求不计入词条预算，也不会读取账号或 Cookie。',
+            style: context.text.caption.copyWith(
+              color: context.colors.inkTertiary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text('官方网页会话', style: context.text.subheading),
+          const SizedBox(height: AppSpacing.sm),
+          _Row(label: '状态', value: session.status.label),
+          _Row(
+            label: '当前身份',
+            value: session.identity?.isUsable == true
+                ? session.identity!.name
+                : '未确认',
+          ),
+          _Row(
+            label: '证据来源',
+            value: session.evidence.isEmpty ? '—' : session.evidence,
+          ),
+          _Row(label: '最近检查', value: _time(session.checkedAt)),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            '只读取官方页面可见的登录区域与该账号公开的用户名/头像；'
+            '不读取 Cookie、密码、验证码或表单内容。外部浏览器会话独立，'
+            'App 无法读取时保持「无法确认」。',
             style: context.text.caption.copyWith(
               color: context.colors.inkTertiary,
             ),

@@ -58,7 +58,7 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
           BuildContext context,
           GoRouterState state,
           StatefulNavigationShell navigationShell,
-        ) => AppShell(shell: navigationShell),
+        ) => AppShell(shell: navigationShell, location: state.uri.path),
         branches: <StatefulShellBranch>[
           StatefulShellBranch(
             routes: <RouteBase>[

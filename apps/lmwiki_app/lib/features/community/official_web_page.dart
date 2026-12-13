@@ -144,77 +144,94 @@ class _OfficialWebPageState extends ConsumerState<OfficialWebPage> {
     }
   }
 
+  /// 系统返回与顶栏返回都优先走官方网页历史；没有历史才关闭页面。
+  Future<void> _handleBack() async {
+    if (await _controller.canGoBack()) {
+      await _controller.goBack();
+      return;
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(officialSessionProvider);
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: <Widget>[
-            AppTopBar(
-              title: widget.title,
-              close: true,
-              onBack: () => Navigator.of(context).pop(),
-              actions: <Widget>[
-                IconButton(
-                  tooltip: '刷新',
-                  icon: const Icon(Icons.refresh),
-                  onPressed: () => _controller.reload(),
-                ),
-                IconButton(
-                  tooltip: '在系统浏览器打开',
-                  icon: const Icon(Icons.open_in_new),
-                  onPressed: () async {
-                    final current = await _controller.currentUrl();
-                    if (!context.mounted) return;
-                    final uri = current == null
-                        ? widget.url
-                        : Uri.tryParse(current) ?? widget.url;
-                    await openExternalLink(context, uri);
-                  },
-                ),
-              ],
-            ),
-            _OfficialBar(
-              host: widget.url.host,
-              status: session.status,
-              progress: _progress,
-              loading: _loading,
-            ),
-            if (_signInObserved && session.isSignedIn)
-              _SignedInBanner(
-                name: session.identity?.name,
-                onReturn: () => Navigator.of(context).pop(),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (didPop) return;
+        unawaited(_handleBack());
+      },
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: <Widget>[
+              AppTopBar(
+                title: widget.title,
+                close: true,
+                onBack: _handleBack,
+                actions: <Widget>[
+                  IconButton(
+                    tooltip: '刷新',
+                    icon: const Icon(Icons.refresh),
+                    onPressed: () => _controller.reload(),
+                  ),
+                  IconButton(
+                    tooltip: '在系统浏览器打开',
+                    icon: const Icon(Icons.open_in_new),
+                    onPressed: () async {
+                      final current = await _controller.currentUrl();
+                      if (!context.mounted) return;
+                      final uri = current == null
+                          ? widget.url
+                          : Uri.tryParse(current) ?? widget.url;
+                      await openExternalLink(context, uri);
+                    },
+                  ),
+                ],
               ),
-            Expanded(
-              child: _error == null
-                  ? WebViewWidget(controller: _controller)
-                  : _OfficialError(
-                      onRetry: () {
-                        setState(() => _error = null);
-                        unawaited(_controller.reload());
-                      },
-                      onOpenBrowser: () =>
-                          openExternalLink(context, widget.url),
-                    ),
-            ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  AppSpacing.sm,
-                  AppSpacing.page,
-                  AppSpacing.sm,
+              _OfficialBar(
+                host: widget.url.host,
+                status: session.status,
+                progress: _progress,
+                loading: _loading,
+              ),
+              if (_signInObserved && session.isSignedIn)
+                _SignedInBanner(
+                  name: session.identity?.name,
+                  onReturn: () => Navigator.of(context).pop(),
                 ),
-                child: FilledButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(session.isSignedIn ? '完成并返回' : '完成'),
+              Expanded(
+                child: _error == null
+                    ? WebViewWidget(controller: _controller)
+                    : _OfficialError(
+                        onRetry: () {
+                          setState(() => _error = null);
+                          unawaited(_controller.reload());
+                        },
+                        onOpenBrowser: () =>
+                            openExternalLink(context, widget.url),
+                      ),
+              ),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    AppSpacing.sm,
+                    AppSpacing.page,
+                    AppSpacing.sm,
+                  ),
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(session.isSignedIn ? '完成并返回' : '完成'),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

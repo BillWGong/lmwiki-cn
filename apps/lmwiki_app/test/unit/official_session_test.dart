@@ -47,6 +47,17 @@ void main() {
     expect(result.identity?.avatarUrl, isNull);
   });
 
+  test('账号菜单只确认已登录，没有用户名时不伪造身份', () {
+    final result = SessionProbeResult.fromRaw(
+      '{"state":"signed_in","name":"","profileUrl":"",'
+      '"avatarUrl":"https://www.wikidot.com/avatar.php?userid=1",'
+      '"evidence":"account-menu"}',
+    );
+    expect(result.status, OfficialSessionStatus.signedIn);
+    expect(result.identity, isNull);
+    expect(result.evidence, 'account-menu');
+  });
+
   test('状态迁移：登录、过期、无法确认与重新验证', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);

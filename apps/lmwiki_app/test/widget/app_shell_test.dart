@@ -87,6 +87,24 @@ void main() {
     expect(find.text('KANG'), findsOneWidget);
   });
 
+  testWidgets('一级页面返回弹出退出确认，取消后保留状态', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final environment = _seededEnvironment();
+    await _pumpApp(tester, environment);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('退出应用？'), findsOneWidget);
+
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(find.text('退出应用？'), findsNothing);
+    expect(find.text('首页'), findsWidgets);
+  });
+
   testWidgets('深色主题生效', (WidgetTester tester) async {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);

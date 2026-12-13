@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,9 +13,24 @@ import '../design_system/components/states.dart';
 import 'routes.dart';
 
 class AppShell extends ConsumerWidget {
-  const AppShell({super.key, required this.shell});
+  const AppShell({
+    super.key,
+    required this.shell,
+    required this.location,
+  });
 
   final StatefulNavigationShell shell;
+
+  /// 当前完整路径，用于判断是否在一级页面根层级。
+  final String location;
+
+  static const Set<String> rootPaths = <String>{
+    AppRoutes.home,
+    AppRoutes.explore,
+    AppRoutes.activity,
+    AppRoutes.bookmarks,
+    AppRoutes.me,
+  };
 
   static const List<AppNavDestination> destinations = <AppNavDestination>[
     AppNavDestination(label: '首页', icon: Icons.home_outlined),
@@ -27,18 +43,47 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final offline = ref.watch(networkStatusProvider);
-    return Scaffold(
-      body: Column(
-        children: <Widget>[
-          if (offline) const OfflineBanner(),
-          Expanded(child: shell),
-        ],
-      ),
-      bottomNavigationBar: AppBottomNav(
-        destinations: destinations,
-        currentIndex: shell.currentIndex,
-        onSelected: (int index) =>
-            shell.goBranch(index, initialLocation: index == shell.currentIndex),
+    final atRoot = rootPaths.contains(location);
+    return PopScope(
+      canPop: !atRoot,
+      onPopInvokedWithResult: (bool didPop, Object? result) async {
+        if (didPop || !atRoot) return;
+        final exit = await showDialog<bool>(
+          context: context,
+          builder: (BuildContext dialogContext) => AlertDialog(
+            title: const Text('退出应用？'),
+            content: const Text('当前页面的滚动位置与内容会保留，下次打开可继续阅读。'),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('退出'),
+              ),
+            ],
+          ),
+        );
+        if (exit != true) return;
+        // 结束 Activity，不强杀进程、不清理数据或会话。
+        await SystemNavigator.pop();
+      },
+      child: Scaffold(
+        body: Column(
+          children: <Widget>[
+            if (offline) const OfflineBanner(),
+            Expanded(child: shell),
+          ],
+        ),
+        bottomNavigationBar: AppBottomNav(
+          destinations: destinations,
+          currentIndex: shell.currentIndex,
+          onSelected: (int index) => shell.goBranch(
+            index,
+            initialLocation: index == shell.currentIndex,
+          ),
+        ),
       ),
     );
   }
