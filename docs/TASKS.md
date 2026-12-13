@@ -335,5 +335,24 @@ P5-06 → P6-07；P5-10 → P6-07
 | P5.2-15 | 设计一致性：收藏图标、媒体图标去重、搜索/筛选、作者/操作栏、破坏性确认 | P1 | 截图与 Widget 测试 | done |
 | P5.2-16 | 媒体诊断分类（头像/正文、重定向、网络、超时、策略、解码） | P1 | `media_loader_test` + 诊断页 | done |
 | P5.2-17 | 截图目录 before/current/compare 与夹具声明 | P1 | `phase5_2/README.md`；历史 `ux/` 不再作为当前 | done |
-| P5.2-18 | 签名/applicationId 兼容检查、回归、APK、提交推送 | P0 | 证书一致；测试全过；远程分支更新 | in_progress |
+| P5.2-18 | 签名/applicationId 兼容检查、回归、APK、提交推送 | P0 | 证书一致；测试全过；远程分支更新 | done |
 | P5.2-19 | Android 真机复验登录、头像、正文图片、探索与三页视觉 | P0 | 负责人人工验收 | pending |
+
+## 13. Phase 5.3：功能完善、缓存一致性与产品质量（2026-12-13）
+
+分支 `phase5.3/product-quality`，基线 `fa3587b`。
+
+| ID | 任务 | 优先级 | 验收 | 状态 |
+| --- | --- | --- | --- | --- |
+| P5.3-01 | 官方网页会话状态机、登录返回、重启复验与退出流程 | P0 | `official_session_test`、`official_web_page_test`；真机待验 | done |
+| P5.3-02 | 网页打开方式（内置 / Custom Tabs / 外部）与浏览器选择 | P1 | 设置持久化、包名校验、MethodChannel；真机待验 | done |
+| P5.3-03 | 词条缓存先读后验、修订检测、编辑后返回与失效 | P0 | `sync_test` 缓存验证组、迁移测试 | done |
+| P5.3-04 | 每日请求限制可关闭，保留频率与 429 保护 | P1 | `sync_test` 预算开关、诊断页 | done |
+| P5.3-05 | 站内链接分类与全站通告原生页 | P1 | `site_link_test`、真实 notice:56/55 | done |
+| P5.3-06 | 论坛嵌套回复解析、父子关系与阅读结构 | P0 | 21 帖夹具、`community_parser_test` | done |
+| P5.3-07 | 用户主页公开资料补全与布局 | P1 | 解析/Widget 测试；贡献数据如实隐藏 | done |
+| P5.3-08 | 多语言字体回退（拉丁/越南语子集） | P0 | 字体覆盖与渲染测试 | done |
+| P5.3-09 | APK 体积分析与 ABI 拆分 | P1 | Universal 67.2 MB；ARM64 23.0 MB | done |
+| P5.3-10 | 首页/探索/社区/我的局部 UI 精修 | P1 | `phase5_3/current` 截图 | done |
+| P5.3-11 | 原站 Logo 调查与授权确认 | P1 | 矢量已定位；无书面许可，暂不替换 | blocked |
+| P5.3-12 | 真机验收：登录、浏览器、缓存更新、嵌套回复、字体、图片 | P0 | 负责人人工验收 | pending |

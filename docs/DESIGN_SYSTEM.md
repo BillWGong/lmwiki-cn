@@ -259,3 +259,24 @@ Phase 5.2 起，状态与媒体类型共用 13px 图标：状态用语义图标�
 - 文字缩放 200% 时导航、按钮、列表不溢出；导航胶囊按行高动态增高。
 - 图标按钮 48×48；列表行整行可点；状态同时有文字，不只靠颜色。
 - 遵循系统减少动态效果；弹层与页面转场可被系统设置缩短。
+
+## 7. Phase 5.3：多语言字体与局部调整
+
+### 7.1 字体回退
+
+- 随包字体：`NotoSansVI`（Regular/Bold）、`NotoSerifVI`（Regular/Bold），
+  仅含拉丁 + 越南语子集（约 182 KB），SIL OFL 1.1。
+- 黑体回退：`PingFang SC → Noto Sans SC → Source Han Sans SC →
+  Noto Sans CJK SC → NotoSansVI → sans-serif`。
+- 宋体回退：`Songti SC → Noto Serif SC → Source Han Serif SC →
+  Noto Serif CJK SC → STSong → NotoSerifVI → NotoSansVI → serif`。
+- 中文仍用系统 CJK；越南语与扩展拉丁由内置字体兜底；其他文字走系统回退。
+- Emoji 由系统彩色字体提供；不宣称覆盖全部 Unicode。
+
+### 7.2 局部调整
+
+- 首页统计栏缩小字号与间距，降低高度；最新发现档案卡保留。
+- 探索页媒体类型改为双列网格（图标、名称、真实数量），状态与年代仍用胶囊。
+- 社区脉搏只展示最近回复与时间，不再堆叠板块累计主题数。
+- 动态「最近创建」只展示官方定义的状态/类型/警告/页面标记，隐藏 de/us/cn/hoax 等未知语义标签。
+- 论坛嵌套回复使用细连接线与 `回复 #postId` 提示，最大缩进 5 层。

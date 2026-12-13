@@ -663,3 +663,12 @@ CREATE TABLE tag_mutation(
 | 论坛「已编辑」状态 | 低 | 文案形式，未逐项验证 |
 | 上游修订历史 | 无 | 无 API，不得伪造 |
 | 权限位（是否可编辑） | 低 | 只能由操作结果反推 |
+
+## 8. Phase 5.3：schema v3
+
+- `article_document` 新增 `needs_revalidate INTEGER NOT NULL DEFAULT 0`。
+- v1 → v3：重建搜索表并补列；v2 → v3：只补列。
+- 迁移在事务内执行，失败回滚；不清除索引、正文、收藏或历史。
+- `saveDocument` 成功写入后把标记清零；`markDocumentNeedsRevalidate(slug)`
+  只作用于已有正文。
+- 首页最近编辑/发现/创建保存快照时标记对应缓存，下次打开先验证。
