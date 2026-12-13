@@ -20,6 +20,8 @@ macOS 仅作辅助开发调试；iOS 延期支持（见 [ADR 0010](docs/adr/0010
 | Phase 4 | 核心页面与阅读增强 | 已完成（阶段验收通过，基线 `b7ddcb9`） |
 | Phase 4.5 | 社区能力专项研究 | 研究已完成（账号与写入待授权，见第 8 节） |
 | Phase 5 | 社区能力 | 进行中：论坛/用户资料只读与官方网页入口已实现；账号与写入待授权 |
+| Phase 5.1–5.4 | 客户端完善 | 开发完成，真机待负责人验收（分支 `phase5.4/client-polish`） |
+| Phase 5.5 | 后台管理平台 | 本地 FastAPI + React 管理端完成；生产部署待服务器信息 |
 
 当前可交付物：研究脚本、真实样本、实验报告、规格文档、纯 Dart 数据引擎
 `packages/lmwiki_core`，以及 Flutter 客户端 `apps/lmwiki_app`。
@@ -71,6 +73,7 @@ adb shell am start -n community.lmwiki.lmwiki_app/.MainActivity
 | [用户资料规格](docs/USER_PROFILE_SPEC.md) | 用户名引用、公开资料、隐私边界 |
 | [设计 Skills 记录](docs/SKILLS.md) | Phase 5.2 四个设计技能来源、版本与对具体决策的影响 |
 | [任务拆分](docs/TASKS.md) | Phase 2–6 的任务、依赖与范围冻结 |
+| [后台平台](docs/ADMIN_SYSTEM.md) | Phase 5.5 API、管理端、安全边界与部署状态 |
 | [检查清单](docs/CHECKLIST.md) | 阶段验收、交叉审查、待授权验证清单 |
 | [架构决策](docs/adr/) | ADR 0001–0024 |
 

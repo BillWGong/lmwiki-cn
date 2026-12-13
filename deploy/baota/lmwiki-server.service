@@ -1,0 +1,17 @@
+[Unit]
+Description=LMWiki CN Admin API
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/www/wwwroot/lmwiki-admin/server
+Environment=LMWIKI_DB_PATH=/www/wwwroot/lmwiki-admin/data/lmwiki_admin.db
+Environment=LMWIKI_ADMIN_TOKEN=CHANGE_ME
+Environment=LMWIKI_ADMIN_ORIGINS=https://admin.example.com
+ExecStart=/www/wwwroot/lmwiki-admin/server/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=5
+User=www
+
+[Install]
+WantedBy=multi-user.target

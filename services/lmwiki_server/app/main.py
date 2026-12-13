@@ -1,0 +1,465 @@
+"""LMWiki CN Admin API。
+
+公共接口只提供 Banner、公告与远程配置；统计接口需要管理员令牌。
+所有时间使用 UTC ISO 8601；不记录 Cookie、Wikidot 身份或正文。
+"""
+
+from __future__ import annotations
+
+import hmac
+import os
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List, Optional
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from .db import connect, init_db
+
+app = FastAPI(title="LMWiki CN Admin API", version="0.1.0")
+
+_origins = [
+    item.strip()
+    for item in os.environ.get(
+        "LMWIKI_ADMIN_ORIGINS", "http://localhost:5173"
+    ).split(",")
+    if item.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def _today() -> str:
+    return datetime.now(timezone.utc).date().isoformat()
+
+
+def require_admin(authorization: Optional[str] = Header(default=None)) -> None:
+    token = os.environ.get("LMWIKI_ADMIN_TOKEN", "")
+    if not token:
+        raise HTTPException(status_code=503, detail="admin token is not configured")
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="missing admin token")
+    supplied = authorization[len("Bearer ") :]
+    if not hmac.compare_digest(supplied, token):
+        raise HTTPException(status_code=403, detail="invalid admin token")
+
+
+@app.on_event("startup")
+def _startup() -> None:
+    init_db()
+
+
+@app.middleware("http")
+async def _count_requests(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        with connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO request_stats(day, requests) VALUES(?, 1)
+                ON CONFLICT(day) DO UPDATE SET requests = requests + 1
+                """,
+                (_today(),),
+            )
+    return response
+
+
+class BannerBody(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    image_url: str = Field(min_length=1, max_length=500)
+    target_type: str = Field(pattern="^(article|forum|notice|external)$")
+    target: Optional[str] = Field(default=None, max_length=500)
+    sort: int = 0
+    enabled: bool = True
+    starts_at: Optional[str] = None
+    ends_at: Optional[str] = None
+
+
+class AnnouncementBody(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    body: str = Field(default="", max_length=4000)
+    kind: str = Field(default="notice", pattern="^(notice|maintenance|urgent|update)$")
+    enabled: bool = True
+    starts_at: Optional[str] = None
+    ends_at: Optional[str] = None
+    frequency: str = Field(default="once", pattern="^(once|daily|launch|always)$")
+    min_version: Optional[str] = Field(default=None, max_length=40)
+    max_version: Optional[str] = Field(default=None, max_length=40)
+
+
+class EventBody(BaseModel):
+    installation_id: str = Field(min_length=8, max_length=64)
+    name: str = Field(min_length=1, max_length=64)
+    app_version: Optional[str] = Field(default=None, max_length=40)
+    platform: Optional[str] = Field(default=None, max_length=20)
+
+
+class ConfigBody(BaseModel):
+    values: Dict[str, Any] = Field(default_factory=dict)
+
+
+def _active(start: Optional[str], end: Optional[str]) -> bool:
+    now = _now()
+    if start and start > now:
+        return False
+    if end and end < now:
+        return False
+    return True
+
+
+def _banner(row) -> Dict[str, Any]:
+    return {
+        "id": row["id"],
+        "title": row["title"],
+        "image_url": row["image_url"],
+        "target_type": row["target_type"],
+        "target": row["target"],
+        "sort": row["sort"],
+        "enabled": bool(row["enabled"]),
+        "starts_at": row["starts_at"],
+        "ends_at": row["ends_at"],
+    }
+
+
+def _announcement(row) -> Dict[str, Any]:
+    return {
+        "id": row["id"],
+        "title": row["title"],
+        "body": row["body"],
+        "kind": row["kind"],
+        "enabled": bool(row["enabled"]),
+        "starts_at": row["starts_at"],
+        "ends_at": row["ends_at"],
+        "frequency": row["frequency"],
+        "min_version": row["min_version"],
+        "max_version": row["max_version"],
+    }
+
+
+@app.get("/api/v1/health")
+def health() -> Dict[str, str]:
+    return {"status": "ok", "time": _now()}
+
+
+@app.get("/api/v1/config")
+def public_config() -> Dict[str, Any]:
+    with connect() as connection:
+        banners = [
+            _banner(row)
+            for row in connection.execute(
+                "SELECT * FROM banners WHERE enabled = 1 ORDER BY sort ASC, id DESC"
+            )
+            if _active(row["starts_at"], row["ends_at"])
+        ]
+        announcements = [
+            _announcement(row)
+            for row in connection.execute(
+                "SELECT * FROM announcements WHERE enabled = 1 ORDER BY id DESC"
+            )
+            if _active(row["starts_at"], row["ends_at"])
+        ]
+        config_rows = connection.execute("SELECT key, value FROM config").fetchall()
+    values: Dict[str, Any] = {}
+    import json
+
+    for row in config_rows:
+        try:
+            values[row["key"]] = json.loads(row["value"])
+        except ValueError:
+            values[row["key"]] = row["value"]
+    return {"banners": banners, "announcements": announcements, "config": values}
+
+
+@app.post("/api/v1/events")
+def record_event(body: EventBody) -> Dict[str, str]:
+    now = _now()
+    with connect() as connection:
+        connection.execute(
+            """
+            INSERT INTO installations(id, first_seen, last_seen, app_version, platform)
+            VALUES(?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                last_seen = excluded.last_seen,
+                app_version = excluded.app_version,
+                platform = excluded.platform
+            """,
+            (body.installation_id, now, now, body.app_version, body.platform),
+        )
+        connection.execute(
+            """
+            INSERT INTO events(installation_id, name, app_version, platform, day, created_at)
+            VALUES(?, ?, ?, ?, ?, ?)
+            """,
+            (
+                body.installation_id,
+                body.name,
+                body.app_version,
+                body.platform,
+                _today(),
+                now,
+            ),
+        )
+    return {"status": "recorded"}
+
+
+@app.get("/api/v1/admin/banners", dependencies=[Depends(require_admin)])
+def list_banners() -> List[Dict[str, Any]]:
+    with connect() as connection:
+        return [
+            _banner(row)
+            for row in connection.execute("SELECT * FROM banners ORDER BY sort, id")
+        ]
+
+
+@app.post("/api/v1/admin/banners", dependencies=[Depends(require_admin)])
+def create_banner(body: BannerBody) -> Dict[str, Any]:
+    now = _now()
+    with connect() as connection:
+        cursor = connection.execute(
+            """
+            INSERT INTO banners(title, image_url, target_type, target, sort, enabled,
+                                starts_at, ends_at, created_at, updated_at)
+            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                body.title,
+                body.image_url,
+                body.target_type,
+                body.target,
+                body.sort,
+                1 if body.enabled else 0,
+                body.starts_at,
+                body.ends_at,
+                now,
+                now,
+            ),
+        )
+        row = connection.execute(
+            "SELECT * FROM banners WHERE id = ?", (cursor.lastrowid,)
+        ).fetchone()
+    return _banner(row)
+
+
+@app.patch(
+    "/api/v1/admin/banners/{banner_id}", dependencies=[Depends(require_admin)]
+)
+def update_banner(banner_id: int, body: BannerBody) -> Dict[str, Any]:
+    with connect() as connection:
+        connection.execute(
+            """
+            UPDATE banners SET title = ?, image_url = ?, target_type = ?, target = ?,
+                sort = ?, enabled = ?, starts_at = ?, ends_at = ?, updated_at = ?
+            WHERE id = ?
+            """,
+            (
+                body.title,
+                body.image_url,
+                body.target_type,
+                body.target,
+                body.sort,
+                1 if body.enabled else 0,
+                body.starts_at,
+                body.ends_at,
+                _now(),
+                banner_id,
+            ),
+        )
+        row = connection.execute(
+            "SELECT * FROM banners WHERE id = ?", (banner_id,)
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="banner not found")
+    return _banner(row)
+
+
+@app.delete(
+    "/api/v1/admin/banners/{banner_id}", dependencies=[Depends(require_admin)]
+)
+def delete_banner(banner_id: int) -> Dict[str, str]:
+    with connect() as connection:
+        connection.execute("DELETE FROM banners WHERE id = ?", (banner_id,))
+    return {"status": "deleted"}
+
+
+@app.get("/api/v1/admin/announcements", dependencies=[Depends(require_admin)])
+def list_announcements() -> List[Dict[str, Any]]:
+    with connect() as connection:
+        return [
+            _announcement(row)
+            for row in connection.execute(
+                "SELECT * FROM announcements ORDER BY id DESC"
+            )
+        ]
+
+
+@app.post("/api/v1/admin/announcements", dependencies=[Depends(require_admin)])
+def create_announcement(body: AnnouncementBody) -> Dict[str, Any]:
+    now = _now()
+    with connect() as connection:
+        cursor = connection.execute(
+            """
+            INSERT INTO announcements(title, body, kind, enabled, starts_at, ends_at,
+                                      frequency, min_version, max_version,
+                                      created_at, updated_at)
+            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                body.title,
+                body.body,
+                body.kind,
+                1 if body.enabled else 0,
+                body.starts_at,
+                body.ends_at,
+                body.frequency,
+                body.min_version,
+                body.max_version,
+                now,
+                now,
+            ),
+        )
+        row = connection.execute(
+            "SELECT * FROM announcements WHERE id = ?", (cursor.lastrowid,)
+        ).fetchone()
+    return _announcement(row)
+
+
+@app.patch(
+    "/api/v1/admin/announcements/{announcement_id}",
+    dependencies=[Depends(require_admin)],
+)
+def update_announcement(
+    announcement_id: int, body: AnnouncementBody
+) -> Dict[str, Any]:
+    with connect() as connection:
+        connection.execute(
+            """
+            UPDATE announcements SET title = ?, body = ?, kind = ?, enabled = ?,
+                starts_at = ?, ends_at = ?, frequency = ?, min_version = ?,
+                max_version = ?, updated_at = ?
+            WHERE id = ?
+            """,
+            (
+                body.title,
+                body.body,
+                body.kind,
+                1 if body.enabled else 0,
+                body.starts_at,
+                body.ends_at,
+                body.frequency,
+                body.min_version,
+                body.max_version,
+                _now(),
+                announcement_id,
+            ),
+        )
+        row = connection.execute(
+            "SELECT * FROM announcements WHERE id = ?", (announcement_id,)
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="announcement not found")
+    return _announcement(row)
+
+
+@app.delete(
+    "/api/v1/admin/announcements/{announcement_id}",
+    dependencies=[Depends(require_admin)],
+)
+def delete_announcement(announcement_id: int) -> Dict[str, str]:
+    with connect() as connection:
+        connection.execute(
+            "DELETE FROM announcements WHERE id = ?", (announcement_id,)
+        )
+    return {"status": "deleted"}
+
+
+@app.get("/api/v1/admin/config", dependencies=[Depends(require_admin)])
+def get_config() -> Dict[str, Any]:
+    with connect() as connection:
+        rows = connection.execute("SELECT key, value FROM config").fetchall()
+    import json
+
+    result: Dict[str, Any] = {}
+    for row in rows:
+        try:
+            result[row["key"]] = json.loads(row["value"])
+        except ValueError:
+            result[row["key"]] = row["value"]
+    return result
+
+
+@app.put("/api/v1/admin/config", dependencies=[Depends(require_admin)])
+def put_config(body: ConfigBody) -> Dict[str, Any]:
+    import json
+
+    now = _now()
+    with connect() as connection:
+        for key, value in body.values.items():
+            connection.execute(
+                """
+                INSERT INTO config(key, value, updated_at) VALUES(?, ?, ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value,
+                    updated_at = excluded.updated_at
+                """,
+                (key, json.dumps(value, ensure_ascii=False), now),
+            )
+    return get_config()
+
+
+@app.get("/api/v1/admin/stats", dependencies=[Depends(require_admin)])
+def stats(days: int = 30) -> Dict[str, Any]:
+    days = max(1, min(days, 90))
+    today = datetime.now(timezone.utc).date()
+    since = (today - timedelta(days=days - 1)).isoformat()
+    with connect() as connection:
+        total_installations = connection.execute(
+            "SELECT COUNT(*) AS total FROM installations"
+        ).fetchone()["total"]
+        dau = connection.execute(
+            "SELECT COUNT(*) AS total FROM installations WHERE substr(last_seen, 1, 10) = ?",
+            (today.isoformat(),),
+        ).fetchone()["total"]
+        wau = connection.execute(
+            "SELECT COUNT(*) AS total FROM installations WHERE substr(last_seen, 1, 10) >= ?",
+            ((today - timedelta(days=6)).isoformat(),),
+        ).fetchone()["total"]
+        mau = connection.execute(
+            "SELECT COUNT(*) AS total FROM installations WHERE substr(last_seen, 1, 10) >= ?",
+            ((today - timedelta(days=29)).isoformat(),),
+        ).fetchone()["total"]
+        versions = connection.execute(
+            """
+            SELECT COALESCE(app_version, 'unknown') AS version, COUNT(*) AS total
+            FROM installations GROUP BY version ORDER BY total DESC
+            """
+        ).fetchall()
+        requests = connection.execute(
+            "SELECT day, requests FROM request_stats WHERE day >= ? ORDER BY day",
+            (since,),
+        ).fetchall()
+        new_installs = connection.execute(
+            "SELECT COUNT(*) AS total FROM installations WHERE substr(first_seen, 1, 10) >= ?",
+            (since,),
+        ).fetchone()["total"]
+    return {
+        "dau": dau,
+        "wau": wau,
+        "mau": mau,
+        "total_installations": total_installations,
+        "new_installs": new_installs,
+        "versions": [
+            {"version": row["version"], "count": row["total"]} for row in versions
+        ],
+        "requests": [
+            {"day": row["day"], "count": row["requests"]} for row in requests
+        ],
+    }

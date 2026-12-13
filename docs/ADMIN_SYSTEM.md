@@ -128,8 +128,29 @@ CRUD /admin/api/access-rules       访问控制
 
 ## 7. 分阶段
 
-1. 本地服务骨架 + 数据库 + 管理端登录。
-2. 配置/公告/Banner + 客户端只读对接。
-3. 版本管理 + 反馈。
-4. 统计与访问控制（先本地验证口径）。
-5. 宝塔部署文档与演练；等待负责人提供服务器信息。
+1. ~~本地服务骨架 + 数据库 + 管理端登录~~ 已完成（令牌登录，非账号密码）。
+2. ~~配置/公告/Banner~~ 已完成本地 CRUD；客户端只读对接待服务器地址。
+3. 版本管理 + 反馈：未实现。
+4. ~~统计~~ 已完成匿名安装、DAU/WAU/MAU、版本分布与请求计数。
+5. ~~宝塔部署文档~~ 已完成 `deploy/baota/`；真实部署等待服务器信息。
+
+## 8. 当前实现（本地，2026-12-13）
+
+| 项 | 位置 / 状态 |
+| --- | --- |
+| 服务端 | `services/lmwiki_server`（FastAPI + SQLite） |
+| 管理端 | `apps/lmwiki_admin`（React + TypeScript + Ant Design + Vite） |
+| 部署 | `deploy/baota/`（Nginx、systemd、步骤与备份） |
+| 测试 | `pytest` 6 项通过；`npm run build` 通过 |
+| 公开 API | `/api/v1/health`、`/api/v1/config`、`/api/v1/events` |
+| 管理 API | `/api/v1/admin/banners`、`/api/v1/admin/announcements`、`/api/v1/admin/config`、`/api/v1/admin/stats` |
+| 鉴权 | `Authorization: Bearer <LMWIKI_ADMIN_TOKEN>`；未配置令牌时管理接口返回 503 |
+
+实现边界：
+
+- 不代理 Wiki 正文，不接管 Wikidot 认证，不保存 Cookie 或账号。
+- 统计只使用用户同意后上报的随机安装 UUID；不采集 IMEI/MAC/序列号/硬件指纹。
+- 只按日聚合请求数，不保存原始 IP 日志；日志保留策略见部署文档。
+- 管理端令牌存于 `sessionStorage`，关闭浏览器会话即失效。
+- 版本管理、用户反馈、访问控制、2FA、审计日志与 ECharts 图表尚未实现。
+- **未连接任何生产服务器；客户端尚未接入远程配置。**
