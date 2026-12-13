@@ -20,6 +20,24 @@ build/
 *.sqlite
 *.sqlite3
 
+# Android / Kotlin 构建缓存
+.kotlin/
+
+# 签名与本地凭据（绝不入库）
+*.keystore
+*.jks
+*.p12
+key.properties
+.env
+.env.*
+
+# 构建产物
+*.apk
+*.aab
+
+# Golden 失败产物（本地排查用）
+apps/lmwiki_app/test/golden/failures/
+
 # 系统与编辑器
 .DS_Store
 .idea/

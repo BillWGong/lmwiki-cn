@@ -1,0 +1,104 @@
+# Phase 5.2：设计 Skills 安装与使用记录
+
+> 记录日期：2026-12-13
+> 目标：用专业设计 Skills 改变「多轮 Flutter UI 修改仍无显著提升」的开发方式。
+> 安装位置：项目级 `.trae/skills/<name>/`（TRAE CN 当前版本的项目技能目录），不污染全局环境。
+> 安全边界：安装前阅读 `SKILL.md` 与脚本；未向技能提供账号、凭据、Cookie、私有数据或工作区外文件。
+
+## 1. 安装清单
+
+| Skill | 来源 | 固定提交 | 版本 / 许可 | 本地路径 | 文件数 |
+| --- | --- | --- | --- | --- | --- |
+| Impeccable | `https://github.com/pbakaus/impeccable` | `d5d8b7526ed8818e8715ae446ed60dc3d949c900` | 4.13.8 / Apache-2.0 | `.trae/skills/impeccable/` | 含 `reference/`、`scripts/` |
+| Flutter Custom Design System | `https://github.com/TheSimpleApp/flutter-app-skills` | `90502edc25ec2100ce54d12c8d8538d2928be414` | 1.0.0 / MIT | `.trae/skills/flutter-custom-design-system/` | `SKILL.md` + `references/pressable.md`、`tokens.md` |
+| UI/UX Pro Max | `https://github.com/nextlevelbuilder/ui-ux-pro-max-skill` | `a1f412b4217817b7a6425351b3e8611aa1c4489e` | MIT | `.trae/skills/ui-ux-pro-max/` | 本地可搜索设计库（styles / palettes / typography / UX guidelines） |
+| Mobile App UX Auditor | `https://github.com/AjnasNB/mobile-app-ux-auditor-skill` | `514c75823a46f60e724a4be4ce21cac1d6408ea5` | MIT | `.trae/skills/mobile-app-ux-auditor/` | `SKILL.md` + `references/` + `scripts/mobile_ux_static_scan.py` |
+
+安装方式：浅克隆四个仓库到 `/tmp/skills-review` 审查，再复制技能目录到项目 `.trae/skills/`；
+未执行 `curl | bash` 一类远程脚本，未运行需要登录或上传数据的命令。
+各技能目录已保留上游 `LICENSE`（Impeccable 另含 `NOTICE.md`），随项目私有仓库一同保存。
+
+## 2. 实际读取的规则
+
+### 2.1 Impeccable
+
+读取：`SKILL.md`、`reference/critique.md`、`reference/critique-rubric.md`、
+`reference/craft-floor.md`、`reference/craft.md`、`reference/polish.md`、
+`reference/android.md`、`reference/adapt.native.md`、`reference/quieter.md`。
+
+实际采用的规则：
+
+- **Brief wins**：先确认产品是「数字档案馆」，不是 RSS、后台或官网套壳。
+- **Refinement preserves**：精修保留既有信息架构与真实数据，不靠重做原型逃避实现。
+- **Craft floor**：正文对比度、触控目标、真实加载/错误/空状态、完整标题；
+  拒绝无意义装饰、重复标签与「一侧圆角竖条」式伪设计。
+- **Critique rubric**：按认知负荷、Nielsen 十项、P0–P3 分级；
+  先修用户任务失败（登录），再修审美问题。
+- **Quieter / polish**：同一屏幕只保留一个视觉焦点；次要信息降级而不是堆叠字重。
+
+未使用：Impeccable 的 live 浏览器模式、图像生成与下载 engine 的脚本（本项目不需要，
+也避免额外网络与依赖）。
+
+### 2.2 Flutter Custom Design System
+
+读取：`SKILL.md`、`references/tokens.md`、`references/pressable.md`。
+
+实际采用的规则：
+
+- **先检测现有系统再发明**：保留 `AppColors` / `AppTypography` / `AppSpacing` /
+  `AppRadius` / `AppMotion`，不引入第二套并行 token。
+- **1:1 token 纪律**：新组件只消费现有 token；新增 `ArchiveMark` 与
+  `AppPressable` 也走同一套颜色、间距与动效。
+- **House Pressable**：用项目自己的按压反馈替代 Material Ink ripple；
+  `AppPressable` 统一 90ms 轻微下沉/缩放、`NoSplash`、Semantics 与圆角。
+- **拒绝默认 Material**：不使用默认 ChoiceChip / SegmentedButton 外观，
+  继续使用项目分段控件、chip、细线与纸面底色。
+
+### 2.3 UI/UX Pro Max
+
+读取：`SKILL.md`，并用本地 `scripts/search.py` 检索移动端排版、信息架构与设计反模式；
+检索结果为 “Editorial Grid / Magazine” 方向。
+
+实际采用：排版层级、对比度、触控目标、状态完整性检查。
+
+**明确拒绝**：其生成的 Rose/Blue 「Feature-Rich Showcase」整包设计系统。
+它与失传媒体档案馆的纸面、墨色、朱砂强调色冲突，也会把产品带回通用 AI 模板。
+本轮没有用该技能替换项目设计系统。
+
+### 2.4 Mobile App UX Auditor
+
+读取：`SKILL.md`、`references/mobile-ux-audit-reference.md`；
+运行本地静态扫描 `scripts/mobile_ux_static_scan.py`（只读源码，不上传）。
+
+扫描结果：136 个文件，P0 = 0，P1 = 71，P2 = 27。
+其中大量 P1 是 Flutter `Icon(...)` 被误判为缺少语义标签；人工复核后只采纳有效项：
+
+- 首页搜索入口缺少持久语义标签 → 加 `Semantics(button/textField, label)`；
+- 正文图片与全屏查看器缺少图片语义 → 加 `semanticLabel`（alt / caption 优先）；
+- 部分 `IconButton` 缺少 tooltip → 复核后保留已有 tooltip，未为装饰图标滥加语义。
+
+未采纳：把静态扫描的所有 P1 当作真实缺陷、或为通过扫描而添加无意义标签。
+
+## 3. 对具体设计决策的影响
+
+| 决策 | 来源 | 说明 |
+| --- | --- | --- |
+| 登录按钮改为官方登录直链 | Impeccable「先修用户任务」 | `/account/settings` 不是登录页；真实表单在 `login__LoginPopupScreen` |
+| 首页增加档案统计条 | Impeccable「档案感，不是工具感」 + UI/UX 信息架构 | 用真实 `1315 / 8 / 9` 建立档案馆尺度，不造假数据 |
+| 「最新发现」收敛为 1 条焦点 + 「全部 5」 | Impeccable「一个焦点」/ 去重 | 删除重复的「共 N 条发现」与第二条发现，减少首屏噪声 |
+| 最近创建行加媒体类型圆标 | Flutter Skill「house components」+ Impeccable 层级 | 音频/游戏/影像有可识别形状，列表不再只是文字 |
+| 徽标从圆点改为类型图标 | Impeccable craft floor + 设计系统「文字+图标+颜色」 | 状态与媒体类型不再长得一样 |
+| 社区增加「正在讨论」面板 | Impeccable「社区感来自真实关系」 | 真实论坛板块、真实用户、真实时间；离线/失败自动隐藏 |
+| 动态日期改为右对齐时间列 | UI/UX Pro Max 可扫读性 + Impeccable 层级 | 标题、人物、时间三列稳定，不再把日期塞进元信息长句 |
+| 首页错误态改为完整面板 + 随机档案 | Impeccable 真实状态 / Mobile Auditor | 不再是一行错误字 + 大片空白；保留可用出口 |
+| 新组件 `AppPressable` / `ArchiveMark` | Flutter Skill `pressable.md` / tokens | 统一触感与品牌识别，不引入第二套设计系统 |
+| 未采用 UI/UX Pro Max 的整包配色 | 产品 brief 优先 | 避免通用 AI 高级感模板，保留纸面/墨色/朱砂 |
+
+## 4. 使用方式与限制
+
+- 所有技能均在项目级目录，可用 `git` 追溯；不修改全局 TRAE 配置。
+- Impeccable 的评审对象是**实际 Flutter 渲染截图**（`docs/screenshots/ux/`），
+  不是抽象评分；第二轮 critique 见 `docs/UX_AUDIT.md` 第 10 节。
+- UI/UX Pro Max 只作设计顾问，不直接生成或替换项目设计系统。
+- Mobile App UX Auditor 的静态扫描只作 triage；最终以真实任务走查与真机为准。
+- 四个技能均不读取账号、Cookie、API Key 或应用数据库；未向任何技能上传工作区内容。

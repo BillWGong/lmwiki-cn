@@ -305,3 +305,22 @@ P5-06 → P6-07；P5-10 → P6-07
 | P5.1-06 | 三套可运行高保真原型（7 屏、明暗、长标题、状态） | P0 | P5.1-05 | 负责人选定 C+，见 `DESIGN_PROTOTYPES.md` | done |
 | P5.1-07 | Direction C+ 正式展示层迁移（全部页面、明暗、组件库） | P0 | P5.1-06 | `flutter analyze` 0 issue；app/core 全量测试；412×915 正式截图；Phase 4/5 回归；真机退回修复（P0 官方容器生命周期、P1 预算降级与设计还原） | 修复完成，待真机复验（P5.1-08） |
 | P5.1-08 | 真机验证官方容器、账号会话与修复项 | P0 | P5.1-03/04/07 | Android 人工验收 | pending |
+
+## 12. Phase 5.2：Skill-driven 产品精修（2026-12-13）
+
+> 任务书：负责人 Phase 5.2 长指令；开发分支 `phase5.2/skill-driven-refinement`；
+> 稳定基线 `main` = `9893daa`。不进入 Phase 6。
+
+| ID | 任务 | 优先级 | 依赖 | 验收 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| P5.2-01 | 安装并审查 Impeccable / Flutter Custom Design System / UI-UX Pro Max / Mobile App UX Auditor | P0 | — | 来源、提交、许可、路径、读取规则与影响记录在 `docs/SKILLS.md` | done |
+| P5.2-02 | 登录入口改为官方 `login__LoginPopupScreen?originSiteId=4979479`；`/account/settings` 只作设置入口 | P0 | — | URL/表单字段取证；`official_web_test`；真机真实登录仍待验 | code_done |
+| P5.2-03 | 头像 CDN 重定向白名单（仅 `avatar.php` → Wikidot CloudFront） | P0 | — | `media_policy_test`；官方头像 302→200 PNG 取证 | code_done |
+| P5.2-04 | 正文图片统一排查：URL、DNS/TLS、错误分类、浏览器降级 | P0 | — | 确认 wdfiles 在当前网络被重置；不放宽白名单；错误分类与重试/外链 | code_done（真实图片受网络限制未验证） |
+| P5.2-05 | 首页设计改造：统计条、单焦点发现、媒体类型圆标、错误态 | P1 | P5.2-01 | 实际 Flutter 截图明暗 + 新旧并排 | code_done |
+| P5.2-06 | 词条详情改造：作者面板、整宽操作栏、首段层级、长标题/无图回归 | P1 | P5.2-01 | `19_article_dark`、`21_article_long_title` 等截图 | code_done |
+| P5.2-07 | 社区动态改造：「正在讨论」真实脉搏、事件图标、右对齐日期列 | P1 | P5.2-01 | `08_activity`、`20_activity_dark` 截图 | code_done |
+| P5.2-08 | 无障碍与语义：搜索语义、正文/查看器图片语义 | P2 | P5.2-01 | Mobile Auditor triage + 代码 | done |
+| P5.2-09 | 全量回归、analyze、截图、APK | P0 | P5.2-02..08 | core/app 测试全过；APK 构建 | done（真机验收未做） |
+| P5.2-10 | 私有 GitHub 仓库、全历史安全审计与首次推送 | P0 | P5.2-09 | 仓库 Private、分支/标签同步、审计记录 | in_progress |
+| P5.2-11 | Android 真机复验：登录、头像、正文图片、三页视觉与新图标 | P0 | P5.2-09 | 负责人人工验收 | pending |

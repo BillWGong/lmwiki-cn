@@ -256,6 +256,12 @@ Phase 5 已实现（只读社区）：
   `https://lostmedia.wdfiles.com/local--files/*`、`/local--resized-images/*`
   与 `https://www.wikidot.com/avatar.php`；不进入页面请求调度器，单独限流
   （并发 2、间隔 80ms、会话 400、单张 8MB），且不做离线落盘。
+  头像只允许 `avatar.php` 重定向到 Wikidot 官方 CDN
+  `https://d2qhngyckgiutd.cloudfront.net/*`（ADR 0024）；其他跨域（含第三方头像）拒绝。
+- 官方登录入口是 `https://www.wikidot.com/default--flow/login__LoginPopupScreen?originSiteId=4979479`，
+  由官方页面自行渲染与提交；`/account/settings` 只是设置页，不能当作登录入口。
+  客户端不注入脚本、不代填、不读取 Cookie/密码/验证码；官方网页会话不等于 App 登录态。
+  Wikidot 原生表单可在受控 WebView 中使用；指向第三方社交登录的顶层导航会被拦截。
 - 若 slug 与 pageId 冲突（页面被重命名），以 pageId 为准并跳转新 slug；
   当前由 `LmWikiRepository.canonicalSlug(slug:pageId:)` 提供校正能力，
   Phase 3 的 `/article/:slug?pid=` 只做参数校验，自动跳转在 P4-03 接入。

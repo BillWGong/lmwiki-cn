@@ -67,9 +67,10 @@ adb shell am start -n community.lmwiki.lmwiki_app/.MainActivity
 | [编辑规格](docs/EDITOR_SPEC.md) | 源码、预览、差异、冲突、标签、草稿 |
 | [论坛规格](docs/FORUM_SPEC.md) | 板块/主题/回复只读、举报与提醒 |
 | [用户资料规格](docs/USER_PROFILE_SPEC.md) | 用户名引用、公开资料、隐私边界 |
+| [设计 Skills 记录](docs/SKILLS.md) | Phase 5.2 四个设计技能来源、版本与对具体决策的影响 |
 | [任务拆分](docs/TASKS.md) | Phase 2–6 的任务、依赖与范围冻结 |
 | [检查清单](docs/CHECKLIST.md) | 阶段验收、交叉审查、待授权验证清单 |
-| [架构决策](docs/adr/) | ADR 0001–0015 |
+| [架构决策](docs/adr/) | ADR 0001–0024 |
 
 ## 关键结论
 

@@ -25,6 +25,8 @@ Phase 4 完成后，客户端需要从「阅读器」扩展到「可浏览社区
    - `/user:info/*`（用户主页）；
    - `/avatar.php`（头像，由 `MediaPolicy` 再校验）。
    主站只新增 `/forum/*` 与 `/system:members`。
+   Phase 5.2 起，`avatar.php` 允许重定向到 Wikidot 官方 CDN
+   `d2qhngyckgiutd.cloudfront.net`，见 `docs/adr/0024`；其他跨域仍拒绝。
 4. 论坛正文复用词条块渲染器；帖子按真实 DOM 平铺展示，
    仅当上游确实嵌套时按层级缩进。主题页无分页控件时不分页，不伪造「加载更多」。
 5. 用户主页只展示：用户名、官方头像、Wikidot 注册时间、加入本站时间（成员列表第一页）、

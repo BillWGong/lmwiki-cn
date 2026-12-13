@@ -41,6 +41,11 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
   （首页、探索、社区、收藏、我的）与自定义设计系统；设置/词条/主题/用户/板块/官方容器
   隐藏一级导航。2026-12-12 真机退回后完成官方页面生命周期、首页预算降级与设计还原修复，
   见 ADR 0022、0023。
+- **Phase 5.2 进行中（当前优先）**：引入项目级设计 Skills，修复官方登录入口与头像 CDN，
+  统一排查正文图片，重点精修首页/词条/社区三页；开发分支
+  `phase5.2/skill-driven-refinement`，稳定基线 `main` = `9893daa`。
+  Skills 安装与影响见 `docs/SKILLS.md`，设计诊断见 `docs/UX_AUDIT.md` 第 14 节。
+  真实账号登录、真实正文图片与三页真机观感仍待负责人验收。
 - **Phase 6 未开始**：测试与发布审查；Phase 4 非阻塞遗留进入 `docs/TASKS.md` 第 7.1 节 backlog。
 
 未在 Android 真机验证的能力必须标注「未验证」；iOS 按 ADR 0010 延期，不作为 V1.0 条件。
@@ -80,6 +85,8 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 - **内容分级在数据层强制**：repository 对受限词条返回无 blocks 的 `RestrictedArticle`，不得靠 UI 隐藏（ADR 0007）。
 - 禁止硬编码 API Key、账号、密码。研究脚本的凭据只能来自环境变量；
   客户端凭据只能来自用户输入并存入 Keystore，不经环境变量或配置文件。
+- **项目级 Skills**：位于 `.trae/skills/`，只作设计与审查参考，不替代项目约束；
+  不得向技能上传凭据、Cookie、数据库或私有数据；新增/升级必须更新 `docs/SKILLS.md`。
 - `packages/lmwiki_core` 禁止 `import 'package:flutter/*'`。
 - **凭据边界**：API Key 只经 `core/data/auth` 读取并只写入 Keystore；SQLite 只存
   `accountRef`/`userName`/`userId`/`keyScope`/`verifiedAt`；禁止任何模块自行持有 Key。
@@ -90,6 +97,12 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 - **用户资料不落库**：`UserProfile` 仅内存 TTL 1 小时；头像用官方地址，缺失才占位；
   不采集真实姓名、联系方式、位置、生日。
 - **网页入口**：不读取浏览器 Cookie/LocalStorage，不注入 JS，不把浏览器登录态显示为 App 登录态。
+- **官方登录入口**：必须使用 `https://www.wikidot.com/default--flow/login__LoginPopupScreen?originSiteId=4979479`；
+  `/account/settings` 只是账号设置页，不得作为登录按钮目标（ADR 0024）。
+- **头像重定向**：只允许 `avatar.php` → `https://d2qhngyckgiutd.cloudfront.net/*` 的 HTTPS 跳转；
+  第三方头像源（如 Facebook）按策略降级，不放开任意域名。
+- **社区脉搏**：动态页读取一次 `/forum/start`（内存缓存 5 分钟）展示「正在讨论」，
+  不预取板块与主题正文；离线或失败时整块隐藏。
 - **域名白名单**：Phase 5 只新增 `www.wikidot.com/user:info/*`、`/avatar.php`
   与站内 `/forum/*`、`/system:members`；`userkarma.php` 不请求。新增前必须更新
   `ARCHITECTURE.md` 第 8 节、ADR 0019 与安全测试。
@@ -128,7 +141,8 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 | `docs/EDITOR_SPEC.md` | 源码编辑、预览、差异、冲突、标签、草稿 |
 | `docs/FORUM_SPEC.md` | 论坛与讨论区只读、举报与提醒适配 |
 | `docs/USER_PROFILE_SPEC.md` | 用户引用、公开资料、隐私边界 |
-| `docs/adr/` | 架构决策记录 0001–0023 |
+| `docs/SKILLS.md` | Phase 5.2 设计 Skills 的来源、版本、规则与实际影响 |
+| `docs/adr/` | 架构决策记录 0001–0024 |
 
 ## 6. 研究脚本
 

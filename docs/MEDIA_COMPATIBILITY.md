@@ -62,3 +62,41 @@
   「已请求 = 0」= 懒加载或页面问题。
 - 可选的真实验证：`LM_MEDIA_NETWORK=1 flutter test test/integration/media_network_test.dart`，
   只请求 1 张附件，需在能访问 CDN 的网络运行。
+
+## 8. Phase 5.2 统一排查结果（2026-12-13）
+
+### 8.1 头像
+
+- 官方地址：`https://www.wikidot.com/avatar.php?userid=<id>`；
+  `size=small` 返回 302 → `https://d2qhngyckgiutd.cloudfront.net/<hash>_small`（16×16 PNG），
+  不带 `size` 返回 100×100；`medium/large` 为 403。
+- 旧实现只允许 `www.wikidot.com` 的图片地址，重定向到 Wikidot 官方 CDN 时被
+  `MediaPolicy` 拒绝，导致所有真实头像降级为首字母。本轮新增
+  **仅限** `avatar.php` → `d2qhngyckgiutd.cloudfront.net` 的 HTTPS 重定向白名单
+  （`MediaPolicy.isAllowedRedirect`），其他跨域仍拒绝。
+- 若用户头像上游指向 Facebook 等第三方（实测 `userid=1` 会 302 到
+  `graph.facebook.com`），客户端按策略拒绝并显示首字母；这不属于加载失败。
+- 证据：`avatar.php?userid=8108397&size=small` → 302 → CloudFront 200 `image/png`，
+  16×16；`userid=10249778` → `default_avatar_small`。
+
+### 8.2 正文图片
+
+- 正文图片仍是 `https://lostmedia.wdfiles.com/local--files/*` 与
+  `/local--resized-images/*`；主站 `/local--files/*` 会 302 回 `wdfiles.com`。
+- 当前开发网络对 `lostmedia.wdfiles.com` 的 TLS/HTTP 均被重置
+  （`curl (35) Recv failure`，0.3s 内失败），因此真实正文图片在本机不可验证；
+  与客户端白名单、解析 URL、Content-Type 无关。
+- 本轮没有放开任意域名、没有提高媒体预算、没有关闭 TLS 校验。
+- 失败分类与降级：`MediaLoader` 把 `HandshakeException` / `SocketException` 归为
+  「图片所在域名在当前网络无法连接，可尝试切换网络」；超时单独提示；其他错误给通用提示。
+  可重试错误同时提供「重试」与「在浏览器打开」，不把真实图片永久替换成占位。
+- 头像与正文图片共用 `MediaLoader` 的并发/会话/单张大小限制，但头像只走官方地址，
+  不写数据库、不落盘。
+
+### 8.3 回归
+
+- `packages/lmwiki_core/test/unit/media_policy_test.dart`：
+  官方头像 CDN 跳转允许；其他跨域（含 Facebook）拒绝。
+- `apps/lmwiki_app/test/unit/media_loader_test.dart`：重定向逐跳校验、错误分类。
+- `apps/lmwiki_app/test/widget/article_media_test.dart`：失败提示、重试、浏览器入口。
+- `apps/lmwiki_app/test/unit/official_web_test.dart`：登录 URL、路径与 `originSiteId`。
