@@ -36,7 +36,7 @@ enum ReadingFont {
     for (final font in values) {
       if (font.wire == value) return font;
     }
-    return ReadingFont.serif;
+    return ReadingFont.sans;
   }
 }
 
@@ -83,11 +83,12 @@ enum ReadingLineHeight {
 final class AppSettings {
   const AppSettings({
     this.theme = ThemePreference.system,
-    this.readingFont = ReadingFont.serif,
+    this.readingFont = ReadingFont.sans,
     this.readingScale = ReadingScale.standard,
     this.readingLineHeight = ReadingLineHeight.standard,
     this.cacheLimit = 200,
     this.subscribedTags = const <String>[],
+    this.recentSearches = const <String>[],
   });
 
   static const AppSettings defaults = AppSettings();
@@ -103,6 +104,9 @@ final class AppSettings {
   /// 标签订阅（P4-13）：仅影响动态页筛选，不做推送。
   final List<String> subscribedTags;
 
+  /// 最近搜索词（最多 6 条，只存本机）。
+  final List<String> recentSearches;
+
   AppSettings copyWith({
     ThemePreference? theme,
     ReadingFont? readingFont,
@@ -110,6 +114,7 @@ final class AppSettings {
     ReadingLineHeight? readingLineHeight,
     int? cacheLimit,
     List<String>? subscribedTags,
+    List<String>? recentSearches,
   }) {
     return AppSettings(
       theme: theme ?? this.theme,
@@ -118,7 +123,19 @@ final class AppSettings {
       readingLineHeight: readingLineHeight ?? this.readingLineHeight,
       cacheLimit: cacheLimit ?? this.cacheLimit,
       subscribedTags: subscribedTags ?? this.subscribedTags,
+      recentSearches: recentSearches ?? this.recentSearches,
     );
+  }
+
+  /// 记录一次搜索词：去重并保留最近 6 条。
+  AppSettings withRecentSearch(String query) {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return this;
+    final next = <String>[
+      trimmed,
+      ...recentSearches.where((String value) => value != trimmed),
+    ].take(6).toList(growable: false);
+    return copyWith(recentSearches: next);
   }
 
   Map<String, Object?> toJson() => <String, Object?>{
@@ -129,6 +146,7 @@ final class AppSettings {
     'readingLineHeight': readingLineHeight.wire,
     'cacheLimit': cacheLimit,
     'subscribedTags': subscribedTags,
+    'recentSearches': recentSearches,
   };
 
   /// 容错解析：字段缺失或越界时退回默认值，不因一个坏字段丢弃全部设置。
@@ -146,6 +164,15 @@ final class AppSettings {
               .take(50)
               .toList(growable: false)
         : const <String>[];
+    final rawSearches = json['recentSearches'];
+    final searches = rawSearches is List
+        ? rawSearches
+              .whereType<String>()
+              .map((String value) => value.trim())
+              .where((String value) => value.isNotEmpty)
+              .take(6)
+              .toList(growable: false)
+        : const <String>[];
     return AppSettings(
       theme: ThemePreference.fromWire(json['theme'] as String?),
       readingFont: ReadingFont.fromWire(json['readingFont'] as String?),
@@ -155,6 +182,7 @@ final class AppSettings {
       ),
       cacheLimit: limit,
       subscribedTags: tags,
+      recentSearches: searches,
     );
   }
 }

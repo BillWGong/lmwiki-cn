@@ -74,6 +74,9 @@ abstract final class AppRadius {
   /// 输入框、按钮、图片。
   static const double m = 6;
 
+  /// 搜索框与输入框统一圆角。
+  static const double input = 10;
+
   /// 底部弹层。
   static const double l = 12;
 
@@ -85,6 +88,9 @@ abstract final class AppRadius {
 
   static const BorderRadius borderS = BorderRadius.all(Radius.circular(s));
   static const BorderRadius borderM = BorderRadius.all(Radius.circular(m));
+  static const BorderRadius borderInput = BorderRadius.all(
+    Radius.circular(input),
+  );
   static const BorderRadius borderL = BorderRadius.all(Radius.circular(l));
   static const BorderRadius borderNav = BorderRadius.all(Radius.circular(nav));
   static const BorderRadius borderFull = BorderRadius.all(

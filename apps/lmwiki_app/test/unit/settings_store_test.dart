@@ -23,9 +23,24 @@ void main() {
   test('文件不存在时返回默认值', () async {
     final settings = await store.load();
     expect(settings.theme, ThemePreference.system);
-    expect(settings.readingFont, ReadingFont.serif);
+    expect(settings.readingFont, ReadingFont.sans);
     expect(settings.readingScale, ReadingScale.standard);
     expect(settings.cacheLimit, 200);
+    expect(settings.recentSearches, isEmpty);
+  });
+
+  test('最近搜索去重、保留 6 条并可持久化', () async {
+    var settings = const AppSettings();
+    for (final query in <String>['一', '二', '三', '四', '五', '六', '七']) {
+      settings = settings.withRecentSearch(query);
+    }
+    expect(settings.recentSearches, <String>['七', '六', '五', '四', '三', '二']);
+    settings = settings.withRecentSearch('五');
+    expect(settings.recentSearches, <String>['五', '七', '六', '四', '三', '二']);
+
+    await store.save(settings);
+    final loaded = await store.load();
+    expect(loaded.recentSearches, settings.recentSearches);
   });
 
   test('写入后可完整读回', () async {
@@ -65,7 +80,7 @@ void main() {
     );
     final settings = await store.load();
     expect(settings.theme, ThemePreference.system);
-    expect(settings.readingFont, ReadingFont.serif);
+    expect(settings.readingFont, ReadingFont.sans);
     expect(settings.readingScale, ReadingScale.standard);
     expect(settings.cacheLimit, 200);
   });
@@ -75,6 +90,6 @@ void main() {
         .writeAsString('{"theme":"dark"}');
     final settings = await store.load();
     expect(settings.theme, ThemePreference.dark);
-    expect(settings.readingFont, ReadingFont.serif);
+    expect(settings.readingFont, ReadingFont.sans);
   });
 }

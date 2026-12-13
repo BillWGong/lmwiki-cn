@@ -415,32 +415,25 @@ class _ArticleHeader extends StatelessWidget {
         const SizedBox(height: 9),
         Text(view.title, style: context.text.display),
         if (hasCreated || hasEdited) ...<Widget>[
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            decoration: BoxDecoration(
-              color: colors.surfaceAlt,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Column(
-              children: <Widget>[
-                if (hasCreated)
-                  _AuthorLine(
-                    label: '创建',
-                    reference: metadata.createdByRef,
-                    name: metadata.createdBy,
-                    time: metadata.createdAt,
-                  ),
-                if (hasCreated && hasEdited) const SizedBox(height: 6),
-                if (hasEdited)
-                  _AuthorLine(
-                    label: '最近编辑',
-                    reference: metadata.lastEditedByRef,
-                    name: metadata.lastEditedBy,
-                    time: metadata.lastEditedAt,
-                  ),
-              ],
-            ),
+          const SizedBox(height: 10),
+          Column(
+            children: <Widget>[
+              if (hasCreated)
+                _AuthorLine(
+                  label: '创建',
+                  reference: metadata.createdByRef,
+                  name: metadata.createdBy,
+                  time: metadata.createdAt,
+                ),
+              if (hasCreated && hasEdited) const SizedBox(height: 6),
+              if (hasEdited)
+                _AuthorLine(
+                  label: '最近编辑',
+                  reference: metadata.lastEditedByRef,
+                  name: metadata.lastEditedBy,
+                  time: metadata.lastEditedAt,
+                ),
+            ],
           ),
         ],
         const SizedBox(height: AppSpacing.sm),
@@ -948,6 +941,7 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
           fontFamily: widget.fontFamily,
           scale: widget.settings.readingScale.factor,
           lineHeight: widget.settings.readingLineHeight.factor,
+          topPadding: AppSpacing.md,
           headingKeys: _headingKeys,
           footnoteKeys: _footnoteKeys,
           footnoteRefCounts: _footnoteRefCounts,

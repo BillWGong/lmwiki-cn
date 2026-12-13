@@ -58,10 +58,29 @@ class DiagnosticsPage extends ConsumerWidget {
           const SizedBox(height: AppSpacing.xl),
           Text('图片加载', style: context.text.subheading),
           const SizedBox(height: AppSpacing.sm),
-          _Row(label: '已请求', value: '${media.requestCount} 次'),
-          _Row(label: '成功', value: '${media.successCount} 张'),
-          _Row(label: '失败', value: '${media.failureCount} 次'),
+          _Row(
+            label: '正文图片',
+            value:
+                '${media.imageRequestCount} 次请求 / ${media.imageFailureCount} 次失败',
+          ),
+          _Row(
+            label: '头像',
+            value:
+                '${media.avatarRequestCount} 次请求 / ${media.avatarFailureCount} 次失败',
+          ),
+          _Row(label: '重定向', value: '${media.redirectCount} 次'),
+          _Row(label: '网络失败', value: '${media.networkFailureCount} 次'),
+          _Row(label: '加载超时', value: '${media.timeoutFailureCount} 次'),
+          _Row(label: '策略拒绝', value: '${media.policyRejectionCount} 次'),
+          _Row(label: '解码失败', value: '${media.decodeFailureCount} 次'),
           _Row(label: '内存缓存', value: '${media.cachedCount} 张'),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            '头像与正文图片分开计数；图片请求不计入词条预算，也不会读取账号或 Cookie。',
+            style: context.text.caption.copyWith(
+              color: context.colors.inkTertiary,
+            ),
+          ),
           const SizedBox(height: AppSpacing.xl),
           Text('请求额度', style: context.text.subheading),
           const SizedBox(height: AppSpacing.sm),

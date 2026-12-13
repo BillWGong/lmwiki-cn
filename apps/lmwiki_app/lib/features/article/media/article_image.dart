@@ -237,6 +237,8 @@ class _ArticleImageState extends State<ArticleImage> {
                         },
                     errorBuilder:
                         (BuildContext context, Object error, StackTrace? st) {
+                          final uri = _uri;
+                          if (uri != null) _media.recordDecodeFailure(uri);
                           return _ImageFrame(
                             height: 132,
                             child: _ImageFailure(

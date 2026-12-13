@@ -30,9 +30,9 @@ class UserAvatar extends ConsumerWidget {
     final raw = user.userId != null && size >= 48
         ? 'https://www.wikidot.com/avatar.php?userid=${user.userId}'
         : user.avatarUrl ??
-            (user.userId == null
-                ? null
-                : 'https://www.wikidot.com/avatar.php?userid=${user.userId}&size=small');
+              (user.userId == null
+                  ? null
+                  : 'https://www.wikidot.com/avatar.php?userid=${user.userId}&size=small');
     final uri = raw == null ? null : Uri.tryParse(raw);
     if (uri == null || !MediaPolicy.isAllowed(uri)) {
       return _InitialAvatar(user: user, size: size);
@@ -55,11 +55,11 @@ class UserAvatar extends ConsumerWidget {
               height: size,
               fit: BoxFit.cover,
               gaplessPlayback: true,
-              errorBuilder: (
-                BuildContext context,
-                Object error,
-                StackTrace? _,
-              ) => _InitialAvatar(user: user, size: size),
+              errorBuilder:
+                  (BuildContext context, Object error, StackTrace? _) {
+                    loader.recordDecodeFailure(uri);
+                    return _InitialAvatar(user: user, size: size);
+                  },
             );
           },
         ),

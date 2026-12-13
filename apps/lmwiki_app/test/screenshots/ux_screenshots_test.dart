@@ -3,6 +3,7 @@
 /// 运行：
 /// `UX_SCREENSHOTS=1 flutter test test/screenshots/ux_screenshots_test.dart --update-goldens`
 ///
+/// 输出到 `docs/screenshots/phase5_2/current/`（历史 Phase 5.1 在 `ux/`）。
 /// 需要 macOS 上的 Noto Sans CJK 与宋体字体；截图用于人工视觉审查，
 /// 最终仍以 Android 真机为准。
 library;
@@ -297,7 +298,7 @@ ArticleDocument _longTitleDocument() {
     slug: '/long-title',
     url: 'https://lostmedia.wikidot.com/long-title',
     title: '一段只在深夜电视里出现过的城市监控录像与它的三次重播记录（1996–2001）',
-    tags: const <String>['丢失', '电视', 'cn'],
+    tags: const <String>['丢失', '视频', 'cn'],
     blocks: <ContentBlock>[
       ParagraphBlock(
         inlines: <InlineContent>[
@@ -338,17 +339,29 @@ AppEnvironment _environment({bool offline = false}) => createTestEnvironment(
       slug: '/long',
       title: '失传的动画短片',
       tags: <String>['丢失', '动画', 'cn'],
+      status: MediaStatus.lost,
+      type: MediaType.animation,
     ),
     sampleEntry(
       slug: '/kang',
       title: 'KANG虚拟机',
       tags: <String>['发现', '应用', 'cn'],
+      status: MediaStatus.found,
+      type: MediaType.app,
     ),
-    sampleEntry(slug: '/duowei', title: '多维爱眼体操', tags: <String>['部分发现', '音频']),
+    sampleEntry(
+      slug: '/duowei',
+      title: '多维爱眼体操',
+      tags: <String>['部分发现', '音频'],
+      status: MediaStatus.partiallyFound,
+      type: MediaType.audio,
+    ),
     sampleEntry(
       slug: '/long-title',
       title: '一段只在深夜电视里出现过的城市监控录像与它的三次重播记录（1996–2001）',
-      tags: <String>['丢失', '电视', 'cn'],
+      tags: <String>['丢失', '视频', 'cn'],
+      status: MediaStatus.lost,
+      type: MediaType.video,
     ),
     sampleEntry(
       slug: '/adult',
@@ -507,7 +520,9 @@ void main() {
     await _pump(tester, _environment());
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/01_home_light.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/01_home_light.png',
+      ),
     );
   }, skip: !enabled);
 
@@ -519,23 +534,56 @@ void main() {
     );
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/02_home_dark.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/02_home_dark.png',
+      ),
     );
   }, skip: !enabled);
 
-  testWidgets('探索（空态与筛选）', (WidgetTester tester) async {
-    await _pump(tester, _environment());
+  testWidgets('探索（本地浏览与筛选）', (WidgetTester tester) async {
+    await _pump(
+      tester,
+      _environment(),
+      settings: const AppSettings(
+        subscribedTags: <String>['丢失', '音频'],
+        recentSearches: <String>['录像', '动画'],
+      ),
+    );
     await tapNav(tester, '探索');
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/03_explore_empty.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/03_explore_browse.png',
+      ),
     );
     await tester.tap(find.text('丢失').first);
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 300));
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/04_explore_tag.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/04_explore_filter.png',
+      ),
+    );
+  }, skip: !enabled);
+
+  testWidgets('探索（按媒体类型浏览）', (WidgetTester tester) async {
+    await _pump(
+      tester,
+      _environment(),
+      settings: const AppSettings(
+        subscribedTags: <String>['丢失', '音频'],
+        recentSearches: <String>['录像', '动画'],
+      ),
+    );
+    await tapNav(tester, '探索');
+    await tester.tap(find.byKey(const ValueKey<String>('browse-media-audio')));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/24_explore_media.png',
+      ),
     );
   }, skip: !enabled);
 
@@ -546,7 +594,9 @@ void main() {
     await _settleImages(tester);
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/05_article.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/05_article.png',
+      ),
     );
   }, skip: !enabled);
 
@@ -562,7 +612,9 @@ void main() {
     await _settleImages(tester);
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/19_article_dark.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/19_article_dark.png',
+      ),
     );
   }, skip: !enabled);
 
@@ -571,7 +623,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/ux/21_article_long_title.png',
+        '../../../../docs/screenshots/phase5_2/current/21_article_long_title.png',
       ),
     );
   }, skip: !enabled);
@@ -582,7 +634,9 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/06_article_toc.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/06_article_toc.png',
+      ),
     );
   }, skip: !enabled);
 
@@ -593,7 +647,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/ux/07_article_footnote.png',
+        '../../../../docs/screenshots/phase5_2/current/07_article_footnote.png',
       ),
     );
   }, skip: !enabled);
@@ -612,7 +666,9 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/08_activity.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/08_activity.png',
+      ),
     );
   }, skip: !enabled);
 
@@ -630,7 +686,9 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/20_activity_dark.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/20_activity_dark.png',
+      ),
     );
   }, skip: !enabled);
 
@@ -642,7 +700,9 @@ void main() {
     await tapNav(tester, '收藏');
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/09_bookmarks.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/09_bookmarks.png',
+      ),
     );
   }, skip: !enabled);
 
@@ -651,14 +711,18 @@ void main() {
     await tapNav(tester, '我的');
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/10_me.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/10_me.png',
+      ),
     );
 
     await tester.tap(find.byTooltip('设置'));
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/11_settings.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/11_settings.png',
+      ),
     );
 
     await tester.dragUntilVisible(
@@ -671,7 +735,9 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/12_storage.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/12_storage.png',
+      ),
     );
   }, skip: !enabled);
 
@@ -688,7 +754,9 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/13_diagnostics.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/13_diagnostics.png',
+      ),
     );
   }, skip: !enabled);
 
@@ -696,7 +764,9 @@ void main() {
     await _pumpArticle(tester, 'adult');
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/13_restricted.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/13_restricted.png',
+      ),
     );
   }, skip: !enabled);
 
@@ -704,7 +774,9 @@ void main() {
     await _pump(tester, _environment(offline: true));
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/14_offline.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/14_offline.png',
+      ),
     );
   }, skip: !enabled);
 
@@ -721,7 +793,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/ux/15_long_image_collapsed.png',
+        '../../../../docs/screenshots/phase5_2/current/15_long_image_collapsed.png',
       ),
     );
 
@@ -732,7 +804,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/ux/16_long_image_expanded.png',
+        '../../../../docs/screenshots/phase5_2/current/16_long_image_expanded.png',
       ),
     );
   }, skip: !enabled);
@@ -753,7 +825,9 @@ void main() {
     await _settleImages(tester);
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/17_image_viewer.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/17_image_viewer.png',
+      ),
     );
   }, skip: !enabled);
 
@@ -766,7 +840,9 @@ void main() {
     await _settleImages(tester);
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/18_video_poster.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/18_video_poster.png',
+      ),
     );
   }, skip: !enabled);
 
@@ -787,7 +863,9 @@ void main() {
     await tester.pump();
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/22_home_loading.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/22_home_loading.png',
+      ),
     );
   }, skip: !enabled);
 
@@ -802,7 +880,9 @@ void main() {
     expect(find.text('重试'), findsOneWidget);
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../../../docs/screenshots/ux/23_home_error.png'),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/phase5_2/current/23_home_error.png',
+      ),
     );
   }, skip: !enabled);
 }

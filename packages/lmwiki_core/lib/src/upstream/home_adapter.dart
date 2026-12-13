@@ -249,7 +249,64 @@ class HomeAdapter {
       }
     }
     if (entries.isEmpty) missing.add('found');
-    return List<HomeFoundEntry>.unmodifiable(entries);
+    return List<HomeFoundEntry>.unmodifiable(_sortFoundNewestFirst(entries));
+  }
+
+  /// 原站 `.found-month` 按时间升序排列；首页焦点需要最新记录，因此按日期倒序。
+  ///
+  /// 只有月份标题提供年份时才做完整日期比较；缺年份、缺日期的记录不推断时间，
+  /// 分别排在完整日期之后，并保持原站顺序。
+  static List<HomeFoundEntry> _sortFoundNewestFirst(
+    List<HomeFoundEntry> entries,
+  ) {
+    final indexed = entries.indexed.toList(growable: false);
+    indexed.sort((a, b) {
+      final byDate = _compareFoundKeys(
+        _foundSortKey(b.$2),
+        _foundSortKey(a.$2),
+      );
+      if (byDate != 0) return byDate;
+      return a.$1.compareTo(b.$1);
+    });
+    return indexed.map((item) => item.$2).toList(growable: false);
+  }
+
+  static int _compareFoundKeys(_FoundSortKey a, _FoundSortKey b) {
+    if (a.kind != b.kind) return a.kind.compareTo(b.kind);
+    if (a.year != b.year) return a.year.compareTo(b.year);
+    if (a.month != b.month) return a.month.compareTo(b.month);
+    return a.day.compareTo(b.day);
+  }
+
+  static _FoundSortKey _foundSortKey(HomeFoundEntry entry) {
+    final month = RegExp(r'(\d{4})\s*年\s*(\d{1,2})\s*月').firstMatch(
+      entry.monthLabel ?? '',
+    );
+    final shortMonth = RegExp(r'(\d{1,2})\s*月').firstMatch(
+      entry.monthLabel ?? '',
+    );
+    final date = RegExp(r'(\d{1,2})\s*月\s*(\d{1,2})\s*日').firstMatch(
+      entry.dateLabel ?? '',
+    );
+    final dayOnly = RegExp(r'(\d{1,2})\s*日').firstMatch(
+      entry.dateLabel ?? '',
+    );
+
+    final year = month == null ? null : int.tryParse(month.group(1)!);
+    final monthNumber = date != null
+        ? int.tryParse(date.group(1)!)
+        : (month != null
+            ? int.tryParse(month.group(2)!)
+            : (shortMonth == null ? null : int.tryParse(shortMonth.group(1)!)));
+    final day = date != null
+        ? int.tryParse(date.group(2)!)
+        : (dayOnly == null ? null : int.tryParse(dayOnly.group(1)!));
+
+    if (monthNumber == null) return const _FoundSortKey.none();
+    if (year != null) {
+      return _FoundSortKey(2, year, monthNumber, day ?? 0);
+    }
+    return _FoundSortKey(1, 0, monthNumber, day ?? 0);
   }
 
   List<HomeNotice> _parseNotices(
@@ -457,4 +514,19 @@ class HomeAdapter {
         .where((String tag) => tag.isNotEmpty)
         .toList(growable: false);
   }
+}
+
+/// 最新发现的排序键；[kind] 越大越精确、越靠前。
+final class _FoundSortKey {
+  const _FoundSortKey(this.kind, this.year, this.month, this.day);
+  const _FoundSortKey.none()
+      : kind = 0,
+        year = 0,
+        month = 0,
+        day = 0;
+
+  final int kind;
+  final int year;
+  final int month;
+  final int day;
 }

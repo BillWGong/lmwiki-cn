@@ -30,13 +30,42 @@ void main() {
   test('最新发现保留月份、日期、词条、参与者与原始措辞', () {
     expect(snapshot.found, isNotEmpty);
     final first = snapshot.found.first;
-    expect(first.slug, '/xinlingshouqiao');
-    expect(first.title, contains('Khéo tay hay làm'));
+    expect(first.slug, '/liyuace-zao-qi-shi-pin');
+    expect(first.title, contains('鲤鱼Ace早期视频'));
     expect(first.monthLabel, '2026年12月');
-    expect(first.dateLabel, '12月1日');
-    expect(first.phrase, '发现了新线索');
-    expect(first.actors, <String>['Thyj_w']);
-    expect(first.url, 'https://lostmedia.wikidot.com/xinlingshouqiao');
+    expect(first.dateLabel, '12月8日');
+    expect(first.phrase, '发现了部分');
+    expect(first.actors, <String>['NICKNICK NICK']);
+    expect(first.url, 'https://lostmedia.wikidot.com/liyuace-zao-qi-shi-pin');
+  });
+
+  test('最新发现按日期倒序，跨年与缺失日期不推断', () {
+    final html = '''
+<html><body><div id="page-content">
+  <div class="found-month"><div class="list-pages-item">
+    <h2>2025年12月</h2>
+    <ul>
+      <li><strong>12月30日</strong>，<a href="/old">旧记录</a>被 A 发现。</li>
+      <li><a href="/undated">无日期记录</a>被 B 发现。</li>
+    </ul>
+  </div></div>
+  <div class="found-month"><div class="list-pages-item">
+    <h2>2026年1月</h2>
+    <ul>
+      <li><strong>1月2日</strong>，<a href="/new">新记录</a>被 C 发现。</li>
+    </ul>
+  </div></div>
+</div></body></html>
+''';
+    final parsed = const HomeAdapter().parse(
+      html,
+      baseUrl: Uri.parse('https://lostmedia.wikidot.com/'),
+      fetchedAt: DateTime.utc(2026, 1, 3),
+    );
+    expect(
+      parsed.found.map((HomeFoundEntry e) => e.slug).toList(),
+      <String>['/new', '/old', '/undated'],
+    );
   });
 
   test('最新发现同时存在「发现」「发现了部分」两种措辞', () {

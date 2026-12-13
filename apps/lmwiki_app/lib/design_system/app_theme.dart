@@ -12,10 +12,10 @@ import 'app_spacing.dart';
 import 'app_typography.dart';
 
 abstract final class AppTheme {
-  static ThemeData light({bool serifBody = true}) =>
+  static ThemeData light({bool serifBody = false}) =>
       _build(AppColors.light, Brightness.light, serifBody);
 
-  static ThemeData dark({bool serifBody = true}) =>
+  static ThemeData dark({bool serifBody = false}) =>
       _build(AppColors.dark, Brightness.dark, serifBody);
 
   static ThemeData _build(
@@ -205,15 +205,15 @@ abstract final class AppTheme {
         ),
         isDense: true,
         border: OutlineInputBorder(
-          borderRadius: AppRadius.borderM,
+          borderRadius: AppRadius.borderInput,
           borderSide: BorderSide(color: colors.line),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: AppRadius.borderM,
+          borderRadius: AppRadius.borderInput,
           borderSide: BorderSide(color: colors.line),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: AppRadius.borderM,
+          borderRadius: AppRadius.borderInput,
           borderSide: BorderSide(color: colors.accent, width: 1.2),
         ),
       ),

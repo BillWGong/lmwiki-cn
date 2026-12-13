@@ -64,6 +64,15 @@ class MediaLoader {
   int _requests = 0;
   int _successes = 0;
   int _failures = 0;
+  int _avatarRequests = 0;
+  int _avatarFailures = 0;
+  int _imageFailures = 0;
+  int _redirects = 0;
+  int _networkFailures = 0;
+  int _timeoutFailures = 0;
+  int _policyRejections = 0;
+  int _decodeFailures = 0;
+  final Set<String> _decodeFailed = <String>{};
   DateTime? _lastStart;
   bool _closed = false;
   bool _draining = false;
@@ -71,16 +80,32 @@ class MediaLoader {
   /// 本会话已发出的图片请求数（诊断用，不含缓存命中）。
   int get requestCount => _requests;
 
-  /// 本会话成功解码并缓存的图片数（诊断用）。
+  /// 本会话成功获取并缓存的图片数（诊断用）。
   int get successCount => _successes;
 
   /// 本会话失败次数（诊断用，不含取消）。
   int get failureCount => _failures;
 
+  /// 头像与正文图片分开计数，便于真机区分两条链路。
+  int get avatarRequestCount => _avatarRequests;
+  int get avatarFailureCount => _avatarFailures;
+  int get imageRequestCount => _requests - _avatarRequests;
+  int get imageFailureCount => _imageFailures;
+
+  /// 重定向、网络、超时、策略拒绝与解码失败分类计数。
+  int get redirectCount => _redirects;
+  int get networkFailureCount => _networkFailures;
+  int get timeoutFailureCount => _timeoutFailures;
+  int get policyRejectionCount => _policyRejections;
+  int get decodeFailureCount => _decodeFailures;
+
   /// 已缓存的图片张数。
   int get cachedCount => _cache.length;
 
   bool get isClosed => _closed;
+
+  static bool _isAvatar(Uri url) =>
+      url.host == 'www.wikidot.com' && url.path == '/avatar.php';
 
   /// 加载一张图片；相同地址合并为一次请求。
   Future<Uint8List> load(Uri url) {
@@ -90,6 +115,9 @@ class MediaLoader {
       );
     }
     if (!MediaPolicy.isAllowed(url)) {
+      _policyRejections += 1;
+      _failures += 1;
+      _recordKindFailure(url);
       return Future<Uint8List>.error(
         const MediaLoadError('这张图片不在允许展示的范围内', retryable: false),
       );
@@ -110,8 +138,28 @@ class MediaLoader {
     final task = _MediaTask(url);
     _queue.add(task);
     _inflight[key] = task.completer.future;
+    if (_isAvatar(url)) {
+      _avatarRequests += 1;
+    }
     unawaited(_drain());
     return task.completer.future;
+  }
+
+  /// 记录一次解码失败（由 `Image.memory` 的 errorBuilder 调用）。
+  void recordDecodeFailure(Uri url) {
+    final key = url.toString();
+    if (!_decodeFailed.add(key)) return;
+    _decodeFailures += 1;
+    _failures += 1;
+    _recordKindFailure(url);
+  }
+
+  void _recordKindFailure(Uri url) {
+    if (_isAvatar(url)) {
+      _avatarFailures += 1;
+    } else {
+      _imageFailures += 1;
+    }
   }
 
   /// 丢弃某个地址的缓存（图片损坏时重试用）。
@@ -150,6 +198,12 @@ class MediaLoader {
       if (!task.completer.isCompleted) task.completer.complete(bytes);
     } catch (error) {
       _failures += 1;
+      _recordKindFailure(task.url);
+      if (error is TimeoutException) {
+        _timeoutFailures += 1;
+      } else if (error is HandshakeException || error is SocketException) {
+        _networkFailures += 1;
+      }
       if (!task.completer.isCompleted) {
         task.completer.completeError(_asMediaError(error));
       }
@@ -188,6 +242,7 @@ class MediaLoader {
         if (next == null || !MediaPolicy.isAllowedRedirect(current, next)) {
           throw const MediaLoadError('图片地址已失效');
         }
+        _redirects += 1;
         current = next;
         continue;
       }

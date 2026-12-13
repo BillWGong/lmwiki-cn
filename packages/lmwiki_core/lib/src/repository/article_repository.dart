@@ -162,6 +162,20 @@ abstract interface class LmWikiRepository {
   /// 从本地索引随机取一个可展示词条；不产生网络请求。
   ArticleIndexEntry? randomArticle();
 
+  /// 本地探索：按媒体类型、发现状态或标签浏览，只读索引。
+  List<ArticleIndexEntry> browseArticles({
+    MediaType? mediaType,
+    MediaStatus? status,
+    String? tag,
+    int limit = 30,
+    int offset = 0,
+  });
+
+  /// 本地索引的媒体类型、状态与标签分布；用于探索页入口计数。
+  Map<String, int> mediaTypeCounts();
+  Map<String, int> statusCounts();
+  Map<String, int> tagCounts({int limit = 60});
+
   /// 已缓存正文的词条（P4-05「已缓存」）。
   List<ArticleIndexEntry> listCached({int limit = 100});
 
@@ -388,6 +402,31 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
 
   @override
   ArticleIndexEntry? randomArticle() => _db.randomNormalIndexEntry();
+
+  @override
+  List<ArticleIndexEntry> browseArticles({
+    MediaType? mediaType,
+    MediaStatus? status,
+    String? tag,
+    int limit = 30,
+    int offset = 0,
+  }) => _db.browseIndex(
+    mediaType: mediaType,
+    status: status,
+    tag: tag,
+    limit: limit,
+    offset: offset,
+  );
+
+  @override
+  Map<String, int> mediaTypeCounts() => _db.mediaTypeCounts();
+
+  @override
+  Map<String, int> statusCounts() => _db.statusCounts();
+
+  @override
+  Map<String, int> tagCounts({int limit = 60}) =>
+      _db.tagCounts(limit: limit);
 
   @override
   List<ArticleIndexEntry> listCached({int limit = 100}) =>

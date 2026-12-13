@@ -130,6 +130,16 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setSubscribedTags(List<String> tags) =>
       _update((AppSettings s) => s.copyWith(subscribedTags: tags));
 
+  /// 记录一次搜索词；去重并保留最近 6 条，只写本机设置文件。
+  Future<void> recordSearch(String query) {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return Future<void>.value();
+    return _update((AppSettings s) => s.withRecentSearch(trimmed));
+  }
+
+  Future<void> clearRecentSearches() =>
+      _update((AppSettings s) => s.copyWith(recentSearches: const <String>[]));
+
   Future<void> _update(AppSettings Function(AppSettings) transform) async {
     final current = state.value ?? AppSettings.defaults;
     final next = transform(current);

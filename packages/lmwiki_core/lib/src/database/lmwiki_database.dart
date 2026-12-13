@@ -438,6 +438,75 @@ WHERE last_seen_in_index < ?
     return rows.map(_entryFromRow).toList(growable: false);
   }
 
+  /// 本地探索：按媒体类型、发现状态或标签浏览，只读取索引。
+  ///
+  /// 只返回 `tier = normal` 的词条；受限内容在 SQL 层排除。
+  List<ArticleIndexEntry> browseIndex({
+    MediaType? mediaType,
+    MediaStatus? status,
+    String? tag,
+    int limit = 30,
+    int offset = 0,
+  }) {
+    final where = <String>["i.tier = 'normal'"];
+    final args = <Object?>[];
+    if (mediaType != null) {
+      where.add('i.media_type = ?');
+      args.add(mediaType.wire);
+    }
+    if (status != null) {
+      where.add('i.primary_status = ?');
+      args.add(status.wire);
+    }
+    if (tag != null && tag.trim().isNotEmpty) {
+      where.add(
+        'EXISTS (SELECT 1 FROM article_tag t WHERE t.article_id = i.id AND t.tag = ?)',
+      );
+      args.add(tag.trim());
+    }
+    args.add(limit);
+    args.add(offset);
+    final rows = _db.select(
+      'SELECT i.* FROM article_index i WHERE ${where.join(' AND ')} '
+      'ORDER BY COALESCE(i.last_modified_hint, i.last_seen_in_index) DESC, '
+      'i.title_norm LIMIT ? OFFSET ?',
+      args,
+    );
+    return rows.map(_entryFromRow).toList(growable: false);
+  }
+
+  /// 本地索引中的媒体类型分布（wire → 条数）。
+  Map<String, int> mediaTypeCounts() =>
+      _facetCounts('media_type');
+
+  /// 本地索引中的发现状态分布（wire → 条数）。
+  Map<String, int> statusCounts() => _facetCounts('primary_status');
+
+  Map<String, int> _facetCounts(String column) {
+    final rows = _db.select(
+      'SELECT $column AS k, COUNT(*) AS c FROM article_index '
+      "WHERE tier = 'normal' GROUP BY $column ORDER BY c DESC",
+    );
+    return <String, int>{
+      for (final row in rows)
+        if (row['k'] is String) row['k']! as String: row['c']! as int,
+    };
+  }
+
+  /// 本地索引中出现过的标签及条数；用于探索页的真实入口。
+  Map<String, int> tagCounts({int limit = 60}) {
+    final rows = _db.select(
+      'SELECT t.tag AS tag, COUNT(*) AS c FROM article_tag t '
+      'JOIN article_index i ON i.id = t.article_id '
+      "WHERE i.tier = 'normal' GROUP BY t.tag "
+      'ORDER BY c DESC, t.tag LIMIT ?',
+      <Object?>[limit],
+    );
+    return <String, int>{
+      for (final row in rows) row['tag']! as String: row['c']! as int,
+    };
+  }
+
   List<ArticleIndexEntry> listIndex(
       {int limit = 100, int offset = 0, String? state}) {
     final rows = state == null

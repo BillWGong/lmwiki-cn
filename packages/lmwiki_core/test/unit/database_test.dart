@@ -67,6 +67,59 @@ void main() {
     });
   });
 
+  test('本地探索按类型/状态/标签筛选并统计，排除受限', () {
+    final at = DateTime.utc(2026, 12, 11, 10);
+    ArticleIndexEntry entry(
+      String slug,
+      List<String> tags,
+      MediaStatus status,
+      MediaType type, {
+      ContentTier tier = ContentTier.normal,
+    }) =>
+        ArticleIndexEntry(
+          slug: slug,
+          title: slug,
+          tags: tags,
+          tier: tier,
+          primaryStatus: status,
+          mediaType: type,
+          indexedAt: at,
+          lastSeenInIndex: at,
+        );
+    db.replaceIndexSnapshot(
+      <ArticleIndexEntry>[
+        entry(
+            '/audio', <String>['丢失', '音频'], MediaStatus.lost, MediaType.audio),
+        entry('/game', <String>['发现', '游戏'], MediaStatus.found, MediaType.game),
+        entry(
+          '/restricted',
+          <String>['成人内容', '视频'],
+          MediaStatus.lost,
+          MediaType.video,
+          tier: ContentTier.restricted,
+        ),
+      ],
+      snapshotAt: at,
+    );
+
+    expect(
+      db.browseIndex(mediaType: MediaType.audio).map((e) => e.slug),
+      <String>['/audio'],
+    );
+    expect(
+      db.browseIndex(status: MediaStatus.found).map((e) => e.slug),
+      <String>['/game'],
+    );
+    expect(
+      db.browseIndex(tag: '丢失').map((e) => e.slug),
+      <String>['/audio'],
+    );
+    expect(db.mediaTypeCounts()['audio'], 1);
+    expect(db.statusCounts()['lost'], 1);
+    expect(db.tagCounts()['丢失'], 1);
+    expect(db.browseIndex(tag: '成人内容'), isEmpty);
+  });
+
   test('索引快照拒绝空数据与明显截断', () {
     db.replaceIndexSnapshot(
       List<ArticleIndexEntry>.generate(10, (int i) => indexEntry('/a$i')),

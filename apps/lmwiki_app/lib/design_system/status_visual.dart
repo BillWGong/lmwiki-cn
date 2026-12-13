@@ -139,12 +139,15 @@ List<StatusVisual> articleBadges({
   required MediaType type,
   required List<String> tags,
   required AppColors colors,
+  bool includeType = true,
 }) {
   final badges = <StatusVisual>[];
   final statusVisual = StatusVisual.ofMediaStatus(status, colors);
   if (statusVisual != null) badges.add(statusVisual);
-  final typeVisual = StatusVisual.ofMediaType(type, colors);
-  if (typeVisual != null) badges.add(typeVisual);
+  if (includeType) {
+    final typeVisual = StatusVisual.ofMediaType(type, colors);
+    if (typeVisual != null) badges.add(typeVisual);
+  }
   for (final tag in tags) {
     final mark = _markOf(tag);
     if (mark == null) continue;

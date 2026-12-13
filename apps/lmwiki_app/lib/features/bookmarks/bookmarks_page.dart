@@ -123,7 +123,11 @@ class _BookmarksTab extends ConsumerWidget {
               onTap: () => context.push(AppRoutes.article(slug)),
               trailing: IconButton(
                 tooltip: '取消收藏',
-                icon: Icon(Icons.star, size: 18, color: context.colors.accent),
+                icon: Icon(
+                  Icons.bookmark,
+                  size: 18,
+                  color: context.colors.accent,
+                ),
                 onPressed: () async {
                   try {
                     await ref.read(bookmarksProvider.notifier).toggle(slug);

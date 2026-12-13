@@ -65,7 +65,7 @@ void main() {
     expect(find.text('论坛动态'), findsOneWidget);
 
     await tapNav(tester, '探索');
-    expect(find.text('搜索词条'), findsOneWidget);
+    expect(find.text('随机档案'), findsOneWidget);
   });
 
   testWidgets('切换 Tab 保留探索页输入状态', (WidgetTester tester) async {

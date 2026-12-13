@@ -1,4 +1,4 @@
-/// 搜索输入框（`DESIGN_SYSTEM.md` 5.2）：42 高、radiusM、带清除按钮。
+/// 搜索输入框（`DESIGN_SYSTEM.md` 5.2）：44 高、统一 10 圆角、带清除按钮。
 library;
 
 import 'package:flutter/material.dart';
@@ -39,6 +39,7 @@ class AppSearchField extends StatelessWidget {
           onChanged: onChanged,
           onSubmitted: onSubmitted,
           textInputAction: TextInputAction.search,
+          textAlignVertical: TextAlignVertical.center,
           style: context.text.bodySmall.copyWith(color: context.colors.ink),
           decoration: InputDecoration(
             hintText: hintText,
@@ -55,6 +56,11 @@ class AppSearchField extends StatelessWidget {
                 ? null
                 : IconButton(
                     tooltip: '清除',
+                    constraints: const BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 40,
+                    ),
+                    padding: EdgeInsets.zero,
                     icon: Icon(
                       Icons.close,
                       size: 18,
@@ -67,7 +73,7 @@ class AppSearchField extends StatelessWidget {
                   ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
+              vertical: 10,
             ),
           ),
         );

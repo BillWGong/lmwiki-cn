@@ -255,7 +255,7 @@ class _DynamicFilters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 42,
+      height: 44,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
@@ -310,7 +310,7 @@ class _ActivityChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: AppRadius.borderFull,
         child: Container(
-          height: 30,
+          height: 32,
           padding: const EdgeInsets.symmetric(horizontal: 11),
           decoration: BoxDecoration(
             color: selected ? colors.ink : Colors.transparent,

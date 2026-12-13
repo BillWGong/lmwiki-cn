@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
 
+import '../../bootstrap/app_providers.dart';
+import '../../core/app_settings.dart';
 import '../../core/sync_status.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_motion.dart';
@@ -13,10 +15,13 @@ import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/components/article_row.dart';
 import '../../design_system/components/badges.dart';
+import '../../design_system/components/app_pressable.dart';
 import '../../design_system/components/foundation.dart';
 import '../../design_system/components/search_field.dart';
 import '../../design_system/components/states.dart';
+import '../../design_system/status_visual.dart';
 import '../../navigation/routes.dart';
+import 'browse_controller.dart';
 import 'search_controller.dart';
 
 class ExplorePage extends ConsumerStatefulWidget {
@@ -34,6 +39,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     text: widget.initialQuery ?? '',
   );
   final FocusNode _focusNode = FocusNode();
+  BrowseRequest? _browse;
 
   @override
   void initState() {
@@ -51,6 +57,14 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
+  }
+
+  void _submit(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return;
+    setState(() => _browse = null);
+    ref.read(settingsProvider.notifier).recordSearch(trimmed);
+    ref.read(searchProvider.notifier).submit(trimmed);
   }
 
   @override
@@ -71,11 +85,15 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                 controller: _controller,
                 focusNode: _focusNode,
                 autofocus: widget.initialFocus,
-                onChanged: (String value) =>
-                    ref.read(searchProvider.notifier).onQueryChanged(value),
-                onSubmitted: (String value) =>
-                    ref.read(searchProvider.notifier).submit(value),
-                onClear: () => ref.read(searchProvider.notifier).clearQuery(),
+                onChanged: (String value) {
+                  setState(() => _browse = null);
+                  ref.read(searchProvider.notifier).onQueryChanged(value);
+                },
+                onSubmitted: _submit,
+                onClear: () {
+                  setState(() => _browse = null);
+                  ref.read(searchProvider.notifier).clearQuery();
+                },
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -89,18 +107,30 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                       actionLabel: '回到首页',
                       onAction: () => context.go(AppRoutes.home),
                     )
+                  : _browse != null
+                  ? _BrowseResults(
+                      request: _browse!,
+                      onClear: () => setState(() => _browse = null),
+                    )
                   : search.when(
                       loading: () => const SkeletonRows(rows: 3),
                       error: (Object error, StackTrace stackTrace) =>
                           ErrorInline(error: error),
-                      data: (SearchState state) => _Results(
-                        state: state,
-                        onRetry: () => ref
-                            .read(searchProvider.notifier)
-                            .submit(state.query),
-                        onOpen: (SearchHit hit) =>
-                            context.push(AppRoutes.article(hit.slug)),
-                      ),
+                      data: (SearchState state) =>
+                          state.isEmptyQuery && state.tags.isEmpty
+                          ? _BrowseHome(
+                              onSearch: _submit,
+                              onBrowse: (BrowseRequest request) =>
+                                  setState(() => _browse = request),
+                            )
+                          : _Results(
+                              state: state,
+                              onRetry: () => ref
+                                  .read(searchProvider.notifier)
+                                  .submit(state.query),
+                              onOpen: (SearchHit hit) =>
+                                  context.push(AppRoutes.article(hit.slug)),
+                            ),
                     ),
             ),
           ],
@@ -120,7 +150,7 @@ class _QuickFilters extends ConsumerWidget {
     final selected = ref.watch(searchProvider).value?.tags ?? const <String>[];
     final unselectedQuick = tags.where((String tag) => !selected.contains(tag));
     return SizedBox(
-      height: 42,
+      height: 44,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
@@ -201,7 +231,7 @@ class _FilterChip extends StatelessWidget {
       selected: selected,
       label: '筛选 $label',
       child: SizedBox(
-        height: 30,
+        height: 32,
         child: InkWell(
           onTap: onTap,
           borderRadius: AppRadius.borderFull,
@@ -331,6 +361,450 @@ class _MoreFiltersSheetState extends State<_MoreFiltersSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _BrowseHome extends ConsumerWidget {
+  const _BrowseHome({required this.onSearch, required this.onBrowse});
+
+  final ValueChanged<String> onSearch;
+  final ValueChanged<BrowseRequest> onBrowse;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
+    final facets = ref.watch(browseFacetsProvider);
+    final recent = settings.recentSearches;
+    final subscribed = settings.subscribedTags;
+    return ListView(
+      key: const PageStorageKey<String>('explore-browse'),
+      padding: const EdgeInsets.only(
+        top: AppSpacing.sm,
+        bottom: AppSpacing.xxl,
+      ),
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+          child: const _RandomArchiveCard(),
+        ),
+        if (recent.isNotEmpty) ...<Widget>[
+          _BrowseSectionHeader(
+            title: '最近搜索',
+            trailing: TextButton(
+              onPressed: () =>
+                  ref.read(settingsProvider.notifier).clearRecentSearches(),
+              child: const Text('清除'),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: <Widget>[
+                for (final query in recent)
+                  _BrowseChip(
+                    key: ValueKey<String>('browse-recent-$query'),
+                    label: query,
+                    icon: Icons.history,
+                    onTap: () => onSearch(query),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        if (subscribed.isNotEmpty) ...<Widget>[
+          const _BrowseSectionHeader(title: '已订阅标签'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: <Widget>[
+                for (final tag in subscribed)
+                  _BrowseChip(
+                    key: ValueKey<String>('browse-subscribed-$tag'),
+                    label: tag,
+                    icon: Icons.bookmark_border,
+                    onTap: () =>
+                        onBrowse((mediaType: null, status: null, tag: tag)),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        facets.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.only(top: AppSpacing.xl),
+            child: SkeletonRows(rows: 2),
+          ),
+          error: (Object error, StackTrace stackTrace) =>
+              const SizedBox.shrink(),
+          data: (BrowseFacets value) {
+            if (value.isEmpty) return const SizedBox.shrink();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (value.mediaTypeCounts.isNotEmpty) ...<Widget>[
+                  const _BrowseSectionHeader(title: '按媒体类型'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.page,
+                    ),
+                    child: Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: <Widget>[
+                        for (final type in MediaType.values)
+                          if (type != MediaType.unknown &&
+                              (value.mediaTypeCounts[type] ?? 0) > 0)
+                            _BrowseChip(
+                              key: ValueKey<String>(
+                                'browse-media-${type.wire}',
+                              ),
+                              label: type.label,
+                              count: value.mediaTypeCounts[type],
+                              icon: StatusVisual.mediaTypeIcon(type),
+                              onTap: () => onBrowse((
+                                mediaType: type,
+                                status: null,
+                                tag: null,
+                              )),
+                            ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (value.statusCounts.isNotEmpty) ...<Widget>[
+                  const _BrowseSectionHeader(title: '按发现状态'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.page,
+                    ),
+                    child: Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: <Widget>[
+                        for (final status in MediaStatus.values)
+                          if (status != MediaStatus.unknown &&
+                              (value.statusCounts[status] ?? 0) > 0)
+                            _BrowseChip(
+                              key: ValueKey<String>(
+                                'browse-status-${status.wire}',
+                              ),
+                              label:
+                                  StatusVisual.ofMediaStatus(
+                                    status,
+                                    context.colors,
+                                  )?.label ??
+                                  '未知',
+                              count: value.statusCounts[status],
+                              icon: StatusVisual.ofMediaStatus(
+                                status,
+                                context.colors,
+                              )?.icon,
+                              onTap: () => onBrowse((
+                                mediaType: null,
+                                status: status,
+                                tag: null,
+                              )),
+                            ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (value.decadeTags.isNotEmpty) ...<Widget>[
+                  const _BrowseSectionHeader(title: '按年代标签'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.page,
+                    ),
+                    child: Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: <Widget>[
+                        for (final entry in value.decadeTags.entries)
+                          _BrowseChip(
+                            key: ValueKey<String>('browse-decade-${entry.key}'),
+                            label: entry.key,
+                            count: entry.value,
+                            icon: Icons.calendar_month_outlined,
+                            onTap: () => onBrowse((
+                              mediaType: null,
+                              status: null,
+                              tag: entry.key,
+                            )),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _BrowseSectionHeader extends StatelessWidget {
+  const _BrowseSectionHeader({required this.title, this.trailing});
+
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.xl,
+        AppSpacing.page,
+        AppSpacing.sm,
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              title,
+              style: context.text.micro.copyWith(
+                color: context.colors.inkSecondary,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+class _BrowseChip extends StatelessWidget {
+  const _BrowseChip({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.count,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final IconData? icon;
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      button: true,
+      label: count == null ? label : '$label，$count 条',
+      excludeSemantics: true,
+      child: AppPressable(
+        onTap: onTap,
+        borderRadius: AppRadius.borderFull,
+        child: Container(
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.borderFull,
+            border: Border.all(color: colors.line),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (icon != null) ...<Widget>[
+                Icon(icon, size: 14, color: colors.inkSecondary),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                label,
+                style: context.text.micro.copyWith(
+                  fontSize: 11.5,
+                  color: colors.inkSecondary,
+                ),
+              ),
+              if (count != null) ...<Widget>[
+                const SizedBox(width: 5),
+                Text(
+                  '$count',
+                  style: context.text.mono.copyWith(
+                    fontSize: 10,
+                    color: colors.inkTertiary,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RandomArchiveCard extends ConsumerWidget {
+  const _RandomArchiveCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
+    return AppPressable(
+      semanticLabel: '随机档案，从本机词条中随机打开一篇',
+      borderRadius: BorderRadius.circular(12),
+      onTap: () async {
+        final repository = await ref.read(repositoryProvider.future);
+        final entry = repository.randomArticle();
+        if (entry == null || !context.mounted) return;
+        context.push(AppRoutes.article(entry.slug));
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          border: Border.all(color: colors.line),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 38,
+              height: 38,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.accentSoft,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.shuffle, size: 18, color: colors.accent),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    '随机档案',
+                    style: context.text.display.copyWith(
+                      fontSize: 18,
+                      height: 1.25,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '从本机词条里随便翻一页',
+                    style: context.text.micro.copyWith(
+                      color: colors.inkTertiary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_outward, size: 17, color: colors.inkTertiary),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BrowseResults extends ConsumerWidget {
+  const _BrowseResults({required this.request, required this.onClear});
+
+  final BrowseRequest request;
+  final VoidCallback onClear;
+
+  String get _label {
+    final type = request.mediaType;
+    if (type != null) return '媒体 · ${type.label}';
+    final status = request.status;
+    if (status != null) {
+      final visual = StatusVisual.ofMediaStatus(status, AppColors.light);
+      return '状态 · ${visual?.label ?? '未知'}';
+    }
+    return '标签 · ${request.tag}';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final results = ref.watch(browseResultsProvider(request));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            0,
+          ),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  _label,
+                  style: context.text.subheading.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              TextButton(onPressed: onClear, child: const Text('清除')),
+            ],
+          ),
+        ),
+        Expanded(
+          child: results.when(
+            loading: () => const SkeletonRows(rows: 3),
+            error: (Object error, StackTrace stackTrace) => ErrorInline(
+              error: error,
+              onRetry: () => ref.invalidate(browseResultsProvider(request)),
+            ),
+            data: (List<ArticleIndexEntry> entries) {
+              if (entries.isEmpty) {
+                return const EmptyState(
+                  icon: Icons.category_outlined,
+                  title: '这个分类下暂时没有词条',
+                  hint: '可以切换分类，或直接搜索标题与标签。',
+                );
+              }
+              return ListView.builder(
+                key: PageStorageKey<String>('explore-browse-$_label'),
+                padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+                itemCount: entries.length + 1,
+                itemBuilder: (BuildContext context, int index) {
+                  if (index == 0) {
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.page,
+                        AppSpacing.xs,
+                        AppSpacing.page,
+                        AppSpacing.sm,
+                      ),
+                      child: Text(
+                        '本地索引中的 ${entries.length} 条',
+                        style: context.text.micro.copyWith(
+                          color: context.colors.inkTertiary,
+                        ),
+                      ),
+                    );
+                  }
+                  final entry = entries[index - 1];
+                  return ArticleRow(
+                    title: entry.title,
+                    status: entry.primaryStatus,
+                    mediaType: entry.mediaType,
+                    tags: entry.tags,
+                    onTap: () => context.push(AppRoutes.article(entry.slug)),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

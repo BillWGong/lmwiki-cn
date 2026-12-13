@@ -120,6 +120,7 @@ class ArticleBody extends StatelessWidget {
           media: media,
           embedPlayerBuilder: embedPlayerBuilder,
           isLeadParagraph: isLead,
+          isFirstBlock: index == 0,
         ),
       );
     }
@@ -146,6 +147,9 @@ class _BlockView extends StatelessWidget {
     this.media,
     this.embedPlayerBuilder,
     this.isLeadParagraph = false,
+    this.isFirstBlock = false,
+    this.bodyColor,
+    this.bodySizeFactor = 1,
   });
 
   final ContentBlock block;
@@ -162,18 +166,34 @@ class _BlockView extends StatelessWidget {
   final MediaLoader? media;
   final EmbedPlayerBuilder? embedPlayerBuilder;
 
+  /// 引用等嵌套块可覆盖正文颜色与字号，形成明确层级。
+  final Color? bodyColor;
+  final double bodySizeFactor;
+
   /// 正文第一段：稍微放大，建立编辑式阅读入口。
   final bool isLeadParagraph;
 
+  /// 正文第一个块：收紧章节顶部留白，避免头部与正文之间出现大空洞。
+  final bool isFirstBlock;
+
   TextStyle _bodyStyle(BuildContext context) {
     final text = context.text;
-    final base = fontFamily == ReadingFontFamily.serif
-        ? text.body
-        : text.bodySerif;
-    return base.copyWith(fontSize: base.fontSize! * scale, height: lineHeight);
+    // 主题的 body 已按阅读偏好切换字体族，这里直接使用，避免落到平台默认字体。
+    final base = text.body;
+    // 显式 w400：正文不继承任何外层字重；真实粗体只由行内 bold 标记产生。
+    return base.copyWith(
+      fontSize: base.fontSize! * scale * bodySizeFactor,
+      height: lineHeight,
+      fontWeight: FontWeight.w400,
+      color: bodyColor,
+    );
   }
 
-  Widget _nested(ContentBlock child) => _BlockView(
+  Widget _nested(
+    ContentBlock child, {
+    Color? bodyColor,
+    double bodySizeFactor = 1,
+  }) => _BlockView(
     block: child,
     onInternalLink: onInternalLink,
     onExternalLink: onExternalLink,
@@ -186,6 +206,8 @@ class _BlockView extends StatelessWidget {
     onFootnoteReturn: onFootnoteReturn,
     media: media,
     embedPlayerBuilder: embedPlayerBuilder,
+    bodyColor: bodyColor,
+    bodySizeFactor: bodySizeFactor,
   );
 
   @override
@@ -203,7 +225,9 @@ class _BlockView extends StatelessWidget {
           key: anchorKey,
           child: Padding(
             padding: EdgeInsets.only(
-              top: heading.level <= 2 ? AppSpacing.xxl : AppSpacing.xl,
+              top: isFirstBlock
+                  ? AppSpacing.sm
+                  : (heading.level <= 2 ? AppSpacing.xxl : AppSpacing.xl),
               bottom: AppSpacing.sm,
             ),
             child: _InlineText(
@@ -261,7 +285,12 @@ class _BlockView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              for (final child in quote.blocks) _nested(child),
+              for (final child in quote.blocks)
+                _nested(
+                  child,
+                  bodyColor: isError ? colors.danger : colors.inkSecondary,
+                  bodySizeFactor: 0.96,
+                ),
             ],
           ),
         );

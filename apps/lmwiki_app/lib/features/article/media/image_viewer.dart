@@ -335,12 +335,16 @@ class _ViewerPageState extends State<_ViewerPage>
                           BuildContext context,
                           Object error,
                           StackTrace? stack,
-                        ) => const Center(
-                          child: Text(
-                            '这张图片暂时无法显示',
-                            style: TextStyle(color: Colors.white70),
-                          ),
-                        ),
+                        ) {
+                          final uri = widget.image.displayUri;
+                          if (uri != null) _media.recordDecodeFailure(uri);
+                          return const Center(
+                            child: Text(
+                              '这张图片暂时无法显示',
+                              style: TextStyle(color: Colors.white70),
+                            ),
+                          );
+                        },
                   ),
                 ),
               ),

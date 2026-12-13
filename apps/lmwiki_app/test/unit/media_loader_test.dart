@@ -22,6 +22,24 @@ void main() {
     }
     expect(loader.requestCount, 0);
     expect(loader.cachedCount, 0);
+    expect(loader.policyRejectionCount, 3);
+    expect(loader.imageFailureCount, 3);
+    expect(loader.avatarFailureCount, 0);
+  });
+
+  test('解码失败按头像/正文分别计数且同一地址只记一次', () {
+    final loader = MediaLoader();
+    addTearDown(loader.close);
+    final avatar = Uri.parse('https://www.wikidot.com/avatar.php?userid=1');
+    final image = Uri.parse('https://lostmedia.wdfiles.com/local--files/a.png');
+
+    loader.recordDecodeFailure(avatar);
+    loader.recordDecodeFailure(avatar);
+    loader.recordDecodeFailure(image);
+
+    expect(loader.decodeFailureCount, 2);
+    expect(loader.avatarFailureCount, 1);
+    expect(loader.imageFailureCount, 1);
   });
 
   test('会话上限用尽后直接报错，不再请求', () async {

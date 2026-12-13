@@ -12,6 +12,7 @@ import 'package:lmwiki_app/app/app.dart';
 import 'package:lmwiki_app/bootstrap/app_bootstrap.dart';
 import 'package:lmwiki_app/bootstrap/app_environment.dart';
 import 'package:lmwiki_app/bootstrap/app_providers.dart';
+import 'package:lmwiki_app/core/app_settings.dart';
 import 'package:lmwiki_app/design_system/app_theme.dart';
 import 'package:lmwiki_app/features/article/article_page.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
@@ -42,7 +43,11 @@ AppEnvironment _seededEnvironment({bool withDocument = true}) {
   );
 }
 
-Future<void> _pumpApp(WidgetTester tester, AppEnvironment environment) async {
+Future<void> _pumpApp(
+  WidgetTester tester,
+  AppEnvironment environment, {
+  AppSettings settings = AppSettings.defaults,
+}) async {
   tester.view.physicalSize = const Size(1080, 1920);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -50,7 +55,7 @@ Future<void> _pumpApp(WidgetTester tester, AppEnvironment environment) async {
     ProviderScope(
       overrides: <Override>[
         appEnvironmentProvider.overrideWithValue(environment),
-        settingsStoreProvider.overrideWithValue(MemorySettingsStore()),
+        settingsStoreProvider.overrideWithValue(MemorySettingsStore(settings)),
       ],
       child: const LmWikiApp(),
     ),
@@ -94,6 +99,85 @@ void main() {
     expect(find.text('查看原文'), findsOneWidget);
   });
 
+  testWidgets('探索页可按媒体类型、状态与订阅标签本地浏览', (WidgetTester tester) async {
+    final environment = createTestEnvironment(
+      index: <ArticleIndexEntry>[
+        sampleEntry(
+          slug: '/audio',
+          title: '旧广播录音',
+          tags: <String>['丢失', '音频'],
+          status: MediaStatus.lost,
+          type: MediaType.audio,
+        ),
+        sampleEntry(
+          slug: '/game',
+          title: '旧游戏录像',
+          tags: <String>['发现', '游戏'],
+          status: MediaStatus.found,
+          type: MediaType.game,
+        ),
+        sampleEntry(
+          slug: '/adult',
+          title: '受限词条',
+          tags: <String>['成人内容'],
+          tier: ContentTier.restricted,
+        ),
+      ],
+    );
+    await _pumpApp(
+      tester,
+      environment,
+      settings: const AppSettings(subscribedTags: <String>['丢失']),
+    );
+
+    await tapNav(tester, '探索');
+    expect(find.text('随机档案'), findsOneWidget);
+    expect(find.text('按媒体类型'), findsOneWidget);
+    expect(find.text('已订阅标签'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('browse-media-audio')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('媒体 · 音频'), findsOneWidget);
+    expect(find.text('旧广播录音'), findsOneWidget);
+    expect(find.text('旧游戏录像'), findsNothing);
+
+    await tester.tap(find.text('清除'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('按媒体类型'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('browse-subscribed-丢失')),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('标签 · 丢失'), findsOneWidget);
+    expect(find.text('旧广播录音'), findsOneWidget);
+    expect(find.text('受限词条'), findsNothing);
+  });
+
+  testWidgets('提交搜索后清空输入，最近搜索可再次点开', (WidgetTester tester) async {
+    final environment = _seededEnvironment();
+    await _pumpApp(tester, environment);
+
+    await tapNav(tester, '探索');
+    await tester.enterText(find.byType(TextField), '爱眼');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    await tester.tap(find.byTooltip('清除'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('最近搜索'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('browse-recent-爱眼')));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('多维爱眼体操'), findsWidgets);
+  });
+
   testWidgets('不输入关键词也能按标签浏览，取消标签后回到起点', (WidgetTester tester) async {
     final environment = _seededEnvironment();
     await _pumpApp(tester, environment);
@@ -112,7 +196,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump();
-    expect(find.text('搜索词条'), findsOneWidget);
+    expect(find.text('按媒体类型'), findsOneWidget);
   });
 
   testWidgets('筛选面板可多选并一次应用', (WidgetTester tester) async {
@@ -139,7 +223,7 @@ void main() {
     await _pumpApp(tester, environment);
 
     await tapNav(tester, '探索');
-    expect(find.text('搜索词条'), findsOneWidget);
+    expect(find.text('按媒体类型'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '不存在的词条名');
     await tester.pump(const Duration(milliseconds: 350));

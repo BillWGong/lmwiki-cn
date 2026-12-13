@@ -148,14 +148,14 @@ class _HomeHeader extends StatelessWidget {
             excludeSemantics: true,
             child: AppPressable(
               onTap: onSearch,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: AppRadius.borderInput,
               child: Container(
                 height: 44,
                 padding: const EdgeInsets.symmetric(horizontal: 13),
                 decoration: BoxDecoration(
                   color: colors.surface,
                   border: Border.all(color: colors.line),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: AppRadius.borderInput,
                 ),
                 child: Row(
                   children: <Widget>[
@@ -524,7 +524,7 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
             child: _FoundSectionHeader(
-              dateLabel: snapshot.found.first.dateLabel,
+              entry: snapshot.found.first,
               total: snapshot.found.length,
               onOpenAll: () => _openActivity('found'),
             ),
@@ -606,14 +606,23 @@ class _HomeModulesState extends ConsumerState<_HomeModules> {
 
 class _FoundSectionHeader extends StatelessWidget {
   const _FoundSectionHeader({
-    required this.dateLabel,
+    required this.entry,
     required this.total,
     required this.onOpenAll,
   });
 
-  final String? dateLabel;
+  final HomeFoundEntry entry;
   final int total;
   final VoidCallback onOpenAll;
+
+  /// 原文只给「12月8日」，月份标题里才有年份；跨年时补上年份，不推断缺失日期。
+  String? get _dateLabel {
+    final date = entry.dateLabel;
+    final month = entry.monthLabel;
+    final year = RegExp(r'(\d{4})\s*年').firstMatch(month ?? '')?.group(1);
+    if (date != null && year != null) return '$year年$date';
+    return date ?? month;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -637,10 +646,10 @@ class _FoundSectionHeader extends StatelessWidget {
             letterSpacing: 0.8,
           ),
         ),
-        if (dateLabel != null) ...<Widget>[
+        if (_dateLabel != null) ...<Widget>[
           const SizedBox(width: AppSpacing.sm),
           Text(
-            dateLabel!,
+            _dateLabel!,
             style: context.text.mono.copyWith(
               fontSize: 10.5,
               color: colors.inkTertiary,
@@ -822,6 +831,8 @@ class _CreatedRow extends StatelessWidget {
       type: mapped.mediaType,
       tags: entry.tags,
       colors: context.colors,
+      // 行首已有媒体类型圆标，徽标不再重复同一个图标与文字。
+      includeType: false,
     ).take(2).toList(growable: false);
     return AppPressable(
       onTap: () => context.push(AppRoutes.article(entry.slug)),
