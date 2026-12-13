@@ -41,7 +41,8 @@
 - 账号：官方会话五态与多证据身份识别；诊断页展示证据来源；无法确认时不伪造用户名。
 - 动态：社区四类动态图标语义化；论坛 RSS 按帖子去重、按主题聚合。
 - 列表：首页「更多」打开原站完整列表（最新发现/最近创建/最近编辑/全站通告）。
-- 导航：一级页返回二次确认、Predictive Back、官方 WebView 历史优先。
+- 导航：一级页返回二次确认、Predictive Back、官方 WebView 历史优先；切 Tab/主题/尺寸不丢状态。
+- 署名：关于页与 README 统一 BillWGong。
 - 字体：内置拉丁/越南语子集，黑体/宋体回退链，OFL 许可。
 - APK：Universal 67.19 MB；ARM64 23.03 MB；签名与已安装版本兼容。
 
@@ -49,7 +50,6 @@
 
 - AUTH-05/PROFILE-01 已实现，但真实登录下的用户名/头像仍需负责人真机确认。
 - 首页「更多」目前打开官方完整列表，原生完整列表适配器尚未实现。
-- 全局状态保持（STATE-01）与开发者署名（BRAND-02）待完成。
 - 设置首页仍堆积部分技术说明，需要分级设置（SETTINGS-01）。
 - 应用用户数据被 Android 报告超过 100 MB，尚未定位来源（STORAGE-01）。
 - 动效体系未落地共享元素/性能分级（MOTION-01/PERF-01）。
@@ -70,7 +70,7 @@
 ## 6. 质量快照（Phase 5.4.1 当前）
 
 - `lmwiki_core`：183 通过 + 2 skipped；`dart analyze` 0 issue。
-- `lmwiki_app`：152 通过 + 32 skipped；`flutter analyze` 0 issue。
+- `lmwiki_app`：153 通过 + 32 skipped；`flutter analyze` 0 issue。
 - 截图测试：21 项通过，`docs/screenshots/phase5_3/current/`（Phase 5.4 另建目录）。
 - 真机：Phase 5.3 ARM64 APK 已覆盖安装；Phase 5.4 改动尚未构建安装。
 
@@ -78,7 +78,7 @@
 
 1. ~~AUTH-05 / AUTH-06 / PROFILE-01~~ 已实现，待负责人真机验收。
 2. ~~NAV-02 / EXIT-01 / NETDIAG-01 / FEED-01 / FEED-02~~ 已实现，待负责人真机验收。
-3. STATE-01：全局状态保持与重复请求排查；BRAND-02：统一署名 BillWGong。
+3. ~~STATE-01 / BRAND-02~~ 已实现，待负责人真机验收。
 4. Phase 5.4.2：MotionConfig 共享元素、PerformanceProfile 六模式与帧预算。
 5. Phase 5.4.3：阅读器、图库、搜索高亮、分享、离线分类、APK/存储专项、设置分级。
 6. Phase 5.4.4：实验性横屏与响应式双栏。
