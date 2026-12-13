@@ -55,3 +55,23 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # 多语言补充字体：只打包实际需要的子集（拉丁 + 越南语），
+  # 覆盖越南语预组合字符与组合附加符号；其他文字由 Android 系统字体回退。
+  # 许可证：SIL Open Font License 1.1，见 assets/fonts/OFL.txt。
+  fonts:
+    - family: NotoSansVI
+      fonts:
+        - asset: assets/fonts/NotoSansVI-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansVI-Bold.ttf
+          weight: 700
+    - family: NotoSerifVI
+      fonts:
+        - asset: assets/fonts/NotoSerifVI-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSerifVI-Bold.ttf
+          weight: 700
+
+  assets:
+    - assets/fonts/OFL.txt

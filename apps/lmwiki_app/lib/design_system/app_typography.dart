@@ -4,12 +4,17 @@ library;
 import 'package:flutter/material.dart';
 
 /// 字体族。中文优先，缺字时回退到系统字体。
+///
+/// `NotoSansVI` / `NotoSerifVI` 是随包字体（拉丁 + 越南语子集），
+/// 放在系统 CJK 字体之后：中文仍用系统字体，越南语与扩展拉丁不会再出现方块。
 abstract final class AppFontFamilies {
   /// 界面字体（中英混排）。
   static const List<String> ui = <String>[
     'PingFang SC',
     'Noto Sans SC',
     'Source Han Sans SC',
+    'Noto Sans CJK SC',
+    'NotoSansVI',
     'sans-serif',
   ];
 
@@ -20,6 +25,8 @@ abstract final class AppFontFamilies {
     'Source Han Serif SC',
     'Noto Serif CJK SC',
     'STSong',
+    'NotoSerifVI',
+    'NotoSansVI',
     'serif',
   ];
 
@@ -28,6 +35,7 @@ abstract final class AppFontFamilies {
     'SF Mono',
     'Roboto Mono',
     'Menlo',
+    'NotoSansVI',
     'monospace',
   ];
 }
