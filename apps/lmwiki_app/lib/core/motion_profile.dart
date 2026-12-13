@@ -68,12 +68,10 @@ final class DeviceProfile {
   /// 是否有条件运行完整核心动效。
   bool get capable =>
       !constrained &&
-      ((refreshRate ?? 60) >= 90 ||
-          (totalMemoryMb ?? 0) >= 6144);
+      ((refreshRate ?? 60) >= 90 || (totalMemoryMb ?? 0) >= 6144);
 
   factory DeviceProfile.fromMap(Map<String, Object?> map) {
-    double? asDouble(Object? value) =>
-        value is num ? value.toDouble() : null;
+    double? asDouble(Object? value) => value is num ? value.toDouble() : null;
     int? asInt(Object? value) => value is num ? value.toInt() : null;
     final profile = DeviceProfile(
       lowRam: map['lowRam'] as bool?,
@@ -187,8 +185,7 @@ final class MotionConfig {
     PerformanceMode.battery => battery,
     PerformanceMode.high => high,
     PerformanceMode.ultra => ultra,
-    PerformanceMode.custom || PerformanceMode.balanced
-        => balanced,
+    PerformanceMode.custom || PerformanceMode.balanced => balanced,
     PerformanceMode.smart => preset(smartTier(device), device: device),
   };
 

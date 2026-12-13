@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_errors.dart';
 import '../../bootstrap/app_providers.dart';
 import '../../core/app_settings.dart';
+import '../../core/storage_usage.dart';
 import '../../core/sync_status.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
@@ -25,23 +26,60 @@ class StoragePage extends ConsumerWidget {
     final documents = _asInt(stats?['documents']);
     final bookmarks = _asInt(stats?['bookmarks']);
     final history = _asInt(stats?['history']);
-    final bytes = _asInt(stats?['cacheBytes']);
+    final usage = ref.watch(storageUsageProvider).value ?? StorageUsage.empty;
+    final usageLoading = ref.watch(storageUsageProvider).isLoading;
 
     return AppDetailScaffold(
       title: '存储与缓存',
       fallbackLocation: '/settings',
+      actions: <Widget>[
+        IconButton(
+          tooltip: '重新统计',
+          icon: const Icon(Icons.refresh, size: 20),
+          onPressed: () => ref.invalidate(storageUsageProvider),
+        ),
+      ],
       child: ListView(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.page,
           vertical: AppSpacing.xl,
         ),
         children: <Widget>[
-          Text('本地数据', style: context.text.subheading),
+          Text('空间占用', style: context.text.subheading),
           const SizedBox(height: AppSpacing.sm),
-          _InfoRow(label: '已缓存正文', value: '$documents 条'),
+          if (usageLoading)
+            Text(
+              '正在统计…',
+              style: context.text.caption.copyWith(
+                color: context.colors.inkTertiary,
+              ),
+            )
+          else ...<Widget>[
+            _InfoRow(label: '数据库', value: _formatBytes(usage.databaseBytes)),
+            _InfoRow(
+              label: '正文缓存（$documents 条）',
+              value: _formatBytes(usage.articleCacheBytes),
+            ),
+            _InfoRow(label: '本地草稿', value: _formatBytes(usage.draftBytes)),
+            _InfoRow(label: '设置与诊断', value: _formatBytes(usage.settingsBytes)),
+            _InfoRow(label: '网页数据', value: _formatBytes(usage.webViewBytes)),
+            _InfoRow(label: '临时文件', value: _formatBytes(usage.temporaryBytes)),
+            _InfoRow(label: '其他', value: _formatBytes(usage.otherBytes)),
+            const Divider(height: AppSpacing.lg),
+            _InfoRow(label: '合计', value: _formatBytes(usage.totalBytes)),
+          ],
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '这里只统计应用可测量的私有目录。Android 系统设置中的占用可能包含额外缓存，'
+            '两者不会合并成一个数字。',
+            style: context.text.micro.copyWith(
+              color: context.colors.inkTertiary,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
           _InfoRow(label: '收藏', value: '$bookmarks 条'),
           _InfoRow(label: '阅读历史', value: '$history 条'),
-          _InfoRow(label: '占用空间', value: _formatBytes(bytes)),
           const SizedBox(height: AppSpacing.xxxl),
           Text('缓存上限', style: context.text.subheading),
           const SizedBox(height: AppSpacing.sm),
@@ -67,6 +105,11 @@ class StoragePage extends ConsumerWidget {
           OutlinedButton(
             onPressed: () => _clearCache(context, ref),
             child: const Text('清理未收藏的正文缓存'),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          OutlinedButton(
+            onPressed: () => _clearTemporary(context, ref),
+            child: const Text('清理一天前的临时文件'),
           ),
           const SizedBox(height: AppSpacing.md),
           OutlinedButton(
@@ -140,6 +183,7 @@ class StoragePage extends ConsumerWidget {
       final after = repository.vacuum();
       final freed = before - after;
       ref.invalidate(cachedArticlesProvider);
+      ref.invalidate(storageUsageProvider);
       await ref.read(syncStatusProvider.notifier).refreshCounters();
       if (!context.mounted) return;
       final message = removed == 0
@@ -154,6 +198,37 @@ class StoragePage extends ConsumerWidget {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(userMessageFor(error))));
     }
+  }
+
+  Future<void> _clearTemporary(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('清理临时文件'),
+        content: const Text('只删除一天前的临时文件，不会清理收藏、历史、草稿、设置或网页登录状态。'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('清理'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final freed = await clearTemporaryFiles();
+    ref.invalidate(storageUsageProvider);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          freed <= 0 ? '没有可清理的临时文件' : '已清理临时文件，释放 ${_formatBytes(freed)}',
+        ),
+      ),
+    );
   }
 
   Future<void> _clearHistory(BuildContext context, WidgetRef ref) async {

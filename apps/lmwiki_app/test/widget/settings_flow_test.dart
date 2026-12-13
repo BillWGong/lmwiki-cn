@@ -65,12 +65,9 @@ void main() {
     await _pumpApp(tester, container: container);
 
     await openSettings(tester);
-    await tester.dragUntilVisible(
-      find.text('主题'),
-      find.byType(ListView).last,
-      const Offset(0, -140),
-    );
+    await tester.tap(find.text('外观'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('主题'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -159,17 +156,10 @@ void main() {
     await _pumpApp(tester, container: container);
 
     await openSettings(tester);
-    await tester.dragUntilVisible(
-      find.text('动效级别'),
-      find.byType(ListView).last,
-      const Offset(0, -140),
-    );
-    await tester.pump();
-    await tester.tap(find.text('动效级别'));
+    await tester.tap(find.text('性能与动效'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('性能与动效'), findsOneWidget);
     expect(find.text('智能匹配'), findsOneWidget);
     await tester.tap(find.text('省电模式'));
     await tester.pump();

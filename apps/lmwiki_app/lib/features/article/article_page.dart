@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
@@ -33,19 +34,36 @@ import 'article_controller.dart';
 import 'article_renderer.dart';
 import 'media/media_loader.dart';
 
-class ArticlePage extends ConsumerWidget {
+class ArticlePage extends ConsumerStatefulWidget {
   const ArticlePage({super.key, required this.slug});
 
   final String slug;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final article = ref.watch(articleProvider(slug));
+  ConsumerState<ArticlePage> createState() => _ArticlePageState();
+}
+
+class _ArticlePageState extends ConsumerState<ArticlePage> {
+  final ValueNotifier<double> _scrollOffset = ValueNotifier<double>(0);
+  final ValueNotifier<double> _progress = ValueNotifier<double>(0);
+
+  @override
+  void dispose() {
+    _scrollOffset.dispose();
+    _progress.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final article = ref.watch(articleProvider(widget.slug));
     final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
     final media = ref.watch(mediaLoaderProvider);
     final bookmarks =
         ref.watch(bookmarksProvider).value ?? const <BookmarkView>[];
-    final normalized = slug.startsWith('/') ? slug : '/$slug';
+    final normalized = widget.slug.startsWith('/')
+        ? widget.slug
+        : '/${widget.slug}';
     final isBookmarked = bookmarks.any(
       (BookmarkView item) =>
           (item.entry?.slug ?? item.bookmark.slugAtSave) == normalized,
@@ -57,103 +75,131 @@ class ArticlePage extends ConsumerWidget {
         bottom: false,
         child: Column(
           children: <Widget>[
-            AppTopBar(
-              title: '词条',
-              onBack: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go('/home');
-                }
-              },
-              actions: <Widget>[
-                if (view is FullArticleView || view is RestrictedArticleView)
-                  IconButton(
-                    tooltip: isBookmarked ? '取消收藏' : '收藏',
-                    icon: AnimatedSwitcher(
-                      duration: AppMotion.resolve(context, AppMotion.fast),
-                      transitionBuilder:
-                          (Widget child, Animation<double> animation) {
-                            return FadeTransition(
-                              opacity: animation,
-                              child: child,
-                            );
-                          },
-                      child: TweenAnimationBuilder<double>(
-                        key: ValueKey<bool>(isBookmarked),
-                        tween: Tween<double>(begin: 1.16, end: 1),
-                        duration: AppMotion.resolve(context, AppMotion.fast),
-                        curve: AppMotion.configOf(context).springAnimations
-                            ? Curves.easeOutBack
-                            : Curves.easeOut,
-                        builder:
-                            (
+            ValueListenableBuilder<double>(
+              valueListenable: _scrollOffset,
+              builder: (BuildContext context, double offset, Widget? child) {
+                return AppTopBar(
+                  title: offset > 140 && view != null ? view.title : '词条',
+                  onBack: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/home');
+                    }
+                  },
+                  actions: <Widget>[
+                    if (view is FullArticleView ||
+                        view is RestrictedArticleView)
+                      IconButton(
+                        tooltip: isBookmarked ? '取消收藏' : '收藏',
+                        icon: AnimatedSwitcher(
+                          duration: AppMotion.resolve(context, AppMotion.fast),
+                          transitionBuilder:
+                              (Widget child, Animation<double> animation) {
+                                return FadeTransition(
+                                  opacity: animation,
+                                  child: child,
+                                );
+                              },
+                          child: TweenAnimationBuilder<double>(
+                            key: ValueKey<bool>(isBookmarked),
+                            tween: Tween<double>(begin: 1.16, end: 1),
+                            duration: AppMotion.resolve(
+                              context,
+                              AppMotion.fast,
+                            ),
+                            curve: AppMotion.configOf(context).springAnimations
+                                ? Curves.easeOutBack
+                                : Curves.easeOut,
+                            builder: (
                               BuildContext context,
                               double scale,
                               Widget? child,
                             ) => Transform.scale(scale: scale, child: child),
-                        child: Icon(
-                          isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                          color: isBookmarked
-                              ? context.colors.accent
-                              : context.colors.ink,
+                            child: Icon(
+                              isBookmarked
+                                  ? Icons.bookmark
+                                  : Icons.bookmark_border,
+                              color: isBookmarked
+                                  ? context.colors.accent
+                                  : context.colors.ink,
+                            ),
+                          ),
                         ),
+                        onPressed: () async {
+                          try {
+                            final result = await ref
+                                .read(bookmarksProvider.notifier)
+                                .toggle(normalized);
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(result ? '已收藏' : '已取消收藏')),
+                            );
+                          } catch (error) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(userMessageFor(error))),
+                            );
+                          }
+                        },
                       ),
+                    PopupMenuButton<String>(
+                      tooltip: '更多',
+                      icon: const Icon(Icons.more_horiz, size: 22),
+                      onSelected: (String value) {
+                        if (value == 'draft' && view is FullArticleView) {
+                          context.push(
+                            AppRoutes.editorPage(
+                              slug: view.slug,
+                              title: view.title,
+                            ),
+                          );
+                        } else if (value == 'share') {
+                          _shareArticle(view!);
+                        } else if (value == 'copy') {
+                          final uri =
+                              'https://lostmedia.wikidot.com${view!.slug}';
+                          unawaited(
+                            Clipboard.setData(ClipboardData(text: uri))
+                                .then((_) {
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('已复制原文链接')),
+                                  );
+                                }),
+                          );
+                        } else if (value == 'source' &&
+                            view is FullArticleView) {
+                          openExternalLink(context, Uri.parse(view.sourceUrl));
+                        }
+                      },
+                      itemBuilder: (BuildContext context) =>
+                          <PopupMenuEntry<String>>[
+                            if (view is FullArticleView)
+                              const PopupMenuItem<String>(
+                                value: 'draft',
+                                child: Text('本地编辑草稿'),
+                              ),
+                            if (view is FullArticleView)
+                              const PopupMenuItem<String>(
+                                value: 'share',
+                                child: Text('分享词条'),
+                              ),
+                            if (view is FullArticleView)
+                              const PopupMenuItem<String>(
+                                value: 'copy',
+                                child: Text('复制原文链接'),
+                              ),
+                            if (view is FullArticleView)
+                              const PopupMenuItem<String>(
+                                value: 'source',
+                                child: Text('在浏览器中查看原文'),
+                              ),
+                          ],
                     ),
-                    onPressed: () async {
-                      try {
-                        final result = await ref
-                            .read(bookmarksProvider.notifier)
-                            .toggle(normalized);
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(result ? '已收藏' : '已取消收藏')),
-                        );
-                      } catch (error) {
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(userMessageFor(error))),
-                        );
-                      }
-                    },
-                  ),
-                PopupMenuButton<String>(
-                  tooltip: '更多',
-                  icon: const Icon(Icons.more_horiz, size: 22),
-                  onSelected: (String value) {
-                    if (value == 'draft' && view is FullArticleView) {
-                      context.push(
-                        AppRoutes.editorPage(
-                          slug: view.slug,
-                          title: view.title,
-                        ),
-                      );
-                    } else if (value == 'share') {
-                      _shareArticle(view!);
-                    } else if (value == 'source' && view is FullArticleView) {
-                      openExternalLink(context, Uri.parse(view.sourceUrl));
-                    }
-                  },
-                  itemBuilder: (BuildContext context) =>
-                      <PopupMenuEntry<String>>[
-                        if (view is FullArticleView)
-                          const PopupMenuItem<String>(
-                            value: 'draft',
-                            child: Text('本地编辑草稿'),
-                          ),
-                        if (view is FullArticleView)
-                          const PopupMenuItem<String>(
-                            value: 'share',
-                            child: Text('分享词条'),
-                          ),
-                        if (view is FullArticleView)
-                          const PopupMenuItem<String>(
-                            value: 'source',
-                            child: Text('在浏览器中查看原文'),
-                          ),
-                      ],
-                ),
-              ],
+                  ],
+                );
+              },
             ),
             Expanded(
               child: AnimatedSwitcher(
@@ -164,8 +210,9 @@ class ArticlePage extends ConsumerWidget {
                     loading: () => const _ArticleSkeleton(),
                     error: (Object error, StackTrace stackTrace) => ErrorInline(
                       error: error,
-                      onRetry: () =>
-                          ref.read(articleProvider(slug).notifier).retry(),
+                      onRetry: () => ref
+                          .read(articleProvider(widget.slug).notifier)
+                          .retry(),
                     ),
                     data: (ArticleView view) => switch (view) {
                       FullArticleView() => _ArticleContentView(
@@ -173,13 +220,16 @@ class ArticlePage extends ConsumerWidget {
                         settings: settings,
                         slug: normalized,
                         media: media,
+                        scrollOffset: _scrollOffset,
+                        progress: _progress,
                       ),
                       RestrictedArticleView() => _RestrictedView(view: view),
                       MissingArticleView() => _MissingView(
                         view: view,
                         slug: normalized,
-                        onRetry: () =>
-                            ref.read(articleProvider(slug).notifier).retry(),
+                        onRetry: () => ref
+                            .read(articleProvider(widget.slug).notifier)
+                            .retry(),
                       ),
                     },
                   ),
@@ -211,12 +261,20 @@ class _ArticleContentView extends ConsumerStatefulWidget {
     required this.settings,
     required this.slug,
     required this.media,
+    required this.scrollOffset,
+    required this.progress,
   });
 
   final FullArticleView view;
   final AppSettings settings;
   final String slug;
   final MediaLoader media;
+
+  /// 当前滚动偏移，用于顶栏标题切换。
+  final ValueNotifier<double> scrollOffset;
+
+  /// 0–1 阅读进度。
+  final ValueNotifier<double> progress;
 
   @override
   ConsumerState<_ArticleContentView> createState() =>
@@ -233,6 +291,7 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView>
   void initState() {
     super.initState();
     _scrollController = _createController();
+    _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addObserver(this);
     // 缓存命中且有已知变更迹象时，在首帧后静默验证；不阻塞阅读。
     if (widget.view.needsRefresh) {
@@ -248,8 +307,10 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.slug != widget.slug) {
       _savePosition(oldWidget.slug);
+      _scrollController.removeListener(_onScroll);
       _scrollController.dispose();
       _scrollController = _createController();
+      _scrollController.addListener(_onScroll);
     }
   }
 
@@ -257,8 +318,18 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _savePosition(widget.slug);
+    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    widget.scrollOffset.value = position.pixels;
+    widget.progress.value = position.maxScrollExtent <= 0
+        ? 0
+        : (position.pixels / position.maxScrollExtent).clamp(0.0, 1.0);
   }
 
   /// 从后台恢复时按新鲜度验证，不强制刷新（避免每次切回都请求）。
@@ -273,9 +344,7 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView>
   Future<void> _afterOfficialPage(Uri uri, String title) async {
     await openOfficialWeb(context, uri, title: title);
     if (!mounted) return;
-    await ref
-        .read(articleProvider(widget.slug).notifier)
-        .refresh(force: true);
+    await ref.read(articleProvider(widget.slug).notifier).refresh(force: true);
   }
 
   ScrollController _createController() {
@@ -301,97 +370,116 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView>
         ? ReadingFontFamily.serif
         : ReadingFontFamily.sans;
     return SelectionArea(
-      child: RefreshIndicator(
-        color: colors.accent,
-        onRefresh: () =>
-            ref.read(articleProvider(widget.slug).notifier).refresh(force: true),
-        child: NotificationListener<ScrollEndNotification>(
-          onNotification: (ScrollEndNotification notification) {
-            _savePosition(widget.slug);
-            return false;
-          },
-          child: ListView(
-          controller: _scrollController,
-          padding: const EdgeInsets.only(bottom: AppSpacing.huge),
-          children: <Widget>[
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppSpacing.readingWidth,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    if (_cacheNotice(view) case final String notice)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.page,
-                          0,
-                          AppSpacing.page,
-                          AppSpacing.md,
-                        ),
-                        child: Text(
-                          notice,
-                          style: context.text.caption.copyWith(
-                            color: colors.inkTertiary,
+      child: Stack(
+        children: <Widget>[
+          RefreshIndicator(
+            color: colors.accent,
+            onRefresh: () => ref
+                .read(articleProvider(widget.slug).notifier)
+                .refresh(force: true),
+            child: NotificationListener<ScrollEndNotification>(
+              onNotification: (ScrollEndNotification notification) {
+                _savePosition(widget.slug);
+                return false;
+              },
+              child: ListView(
+                controller: _scrollController,
+                padding: const EdgeInsets.only(bottom: AppSpacing.huge),
+                children: <Widget>[
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: AppSpacing.readingWidth,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          if (_cacheNotice(view) case final String notice)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpacing.page,
+                                0,
+                                AppSpacing.page,
+                                AppSpacing.md,
+                              ),
+                              child: Text(
+                                notice,
+                                style: context.text.caption.copyWith(
+                                  color: colors.inkTertiary,
+                                ),
+                              ),
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.page,
+                            ),
+                            child: _ArticleHeader(
+                              view: view,
+                              colors: colors,
+                              hasToc: view.blocks.any(
+                                (ContentBlock block) =>
+                                    block is HeadingBlock &&
+                                    block.level >= 2 &&
+                                    block.level <= 4,
+                              ),
+                              onOpenToc: () => _bodyKey.currentState?.openToc(),
+                              onOpenEdit: (Uri uri) =>
+                                  _afterOfficialPage(uri, '编辑词条'),
+                            ),
                           ),
-                        ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.page,
-                      ),
-                      child: _ArticleHeader(
-                        view: view,
-                        colors: colors,
-                        hasToc: view.blocks.any(
-                          (ContentBlock block) =>
-                              block is HeadingBlock &&
-                              block.level >= 2 &&
-                              block.level <= 4,
-                        ),
-                        onOpenToc: () => _bodyKey.currentState?.openToc(),
-                        onOpenEdit: (Uri uri) =>
-                            _afterOfficialPage(uri, '编辑词条'),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.page,
-                      ),
-                      child: _ArticleBodySection(
-                        key: _bodyKey,
-                        view: view,
-                        settings: settings,
-                        fontFamily: fontFamily,
-                        scrollController: _scrollController,
-                        media: widget.media,
-                        onInternalLink: (String target) =>
-                            openSitePath(context, target),
-                        onExternalLink: (Uri uri) =>
-                            openExternalLink(context, uri),
-                        onUserTap: (UserInline user) => context.push(
-                          AppRoutes.user(
-                            name: user.name,
-                            profileUrl: user.profileUrl,
-                            avatarUrl: user.avatarUrl,
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.page,
+                            ),
+                            child: _ArticleBodySection(
+                              key: _bodyKey,
+                              view: view,
+                              settings: settings,
+                              fontFamily: fontFamily,
+                              scrollController: _scrollController,
+                              media: widget.media,
+                              onInternalLink: (String target) =>
+                                  openSitePath(context, target),
+                              onExternalLink: (Uri uri) =>
+                                  openExternalLink(context, uri),
+                              onUserTap: (UserInline user) => context.push(
+                                AppRoutes.user(
+                                  name: user.name,
+                                  profileUrl: user.profileUrl,
+                                  avatarUrl: user.avatarUrl,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.page,
+                            ),
+                            child: _SourceFooter(view: view),
+                          ),
+                        ],
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.page,
-                      ),
-                      child: _SourceFooter(view: view),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-        ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: _ReadingProgress(progress: widget.progress),
+          ),
+          Positioned(
+            right: 16,
+            bottom: 20 + MediaQuery.paddingOf(context).bottom,
+            child: _BackToTop(
+              controller: _scrollController,
+              offset: widget.scrollOffset,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -415,6 +503,99 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView>
     final month = local.month.toString().padLeft(2, '0');
     final day = local.day.toString().padLeft(2, '0');
     return '${local.year}-$month-$day';
+  }
+}
+
+/// 顶部阅读进度：只占 2px，不遮挡正文与点按。
+class _ReadingProgress extends StatelessWidget {
+  const _ReadingProgress({required this.progress});
+
+  final ValueNotifier<double> progress;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<double>(
+      valueListenable: progress,
+      builder: (BuildContext context, double value, Widget? child) {
+        return IgnorePointer(
+          child: SizedBox(
+            height: 2,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: value <= 0.005 ? 0 : value.clamp(0.0, 1.0),
+                child: Container(color: context.colors.accent),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 返回顶部：只在长文滚动后出现，遵守动效配置。
+class _BackToTop extends StatelessWidget {
+  const _BackToTop({required this.controller, required this.offset});
+
+  final ScrollController controller;
+  final ValueNotifier<double> offset;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<double>(
+      valueListenable: offset,
+      builder: (BuildContext context, double value, Widget? child) {
+        final visible = value > 640;
+        final duration = AppMotion.resolve(context, AppMotion.fast);
+        return IgnorePointer(
+          ignoring: !visible,
+          child: AnimatedOpacity(
+            opacity: visible ? 1 : 0,
+            duration: duration,
+            child: AnimatedScale(
+              scale: visible ? 1 : 0.86,
+              duration: duration,
+              curve: AppMotion.statusCurve,
+              child: Material(
+                color: context.colors.surface,
+                elevation: 2,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () {
+                    if (!controller.hasClients) return;
+                    final animate = AppMotion.resolve(
+                      context,
+                      AppMotion.normal,
+                    );
+                    if (animate == Duration.zero) {
+                      controller.jumpTo(0);
+                    } else {
+                      controller.animateTo(
+                        0,
+                        duration: animate,
+                        curve: AppMotion.pageCurve,
+                      );
+                    }
+                  },
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Icon(
+                      Icons.arrow_upward,
+                      size: 20,
+                      color: context.colors.ink,
+                      semanticLabel: '返回顶部',
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -824,9 +1005,7 @@ class _MissingView extends StatelessWidget {
       onAction: budget
           ? () => context.push(AppRoutes.settings)
           : (degraded ? onRetry : openSource),
-      secondaryActionLabel: budget
-          ? '打开原文'
-          : (degraded ? '打开原文' : null),
+      secondaryActionLabel: budget ? '打开原文' : (degraded ? '打开原文' : null),
       onSecondaryAction: budget || degraded ? openSource : null,
     );
   }

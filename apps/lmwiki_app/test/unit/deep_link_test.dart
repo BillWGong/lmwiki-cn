@@ -74,6 +74,28 @@ void main() {
       );
     });
 
+    test('论坛、通告与应用内链接被接受', () {
+      expect(
+        sanitizeDeepLink('https://lostmedia.wikidot.com/forum/t-123')?.location,
+        '/forum/t/123',
+      );
+      expect(
+        sanitizeDeepLink('https://lostmedia.wikidot.com/forum/c-4')?.location,
+        '/forum/c/4',
+      );
+      expect(
+        sanitizeDeepLink('https://lostmedia.wikidot.com/notice:42')?.location,
+        '/notice/42',
+      );
+      expect(
+        sanitizeDeepLink('lmwiki://article/kang')?.location,
+        '/article/kang',
+      );
+      expect(sanitizeDeepLink('lmwiki://notice/42')?.location, '/notice/42');
+      expect(sanitizeDeepLink('lmwiki://user/kang'), isNull);
+      expect(sanitizeDeepLink('lmwiki://article/a%20b'), isNull);
+    });
+
     test('非白名单域名被拒绝', () {
       expect(sanitizeDeepLink('https://example.com/kang'), isNull);
       expect(sanitizeDeepLink('https://evil.wikidot.com/kang'), isNull);

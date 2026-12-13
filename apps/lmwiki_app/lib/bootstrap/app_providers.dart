@@ -18,6 +18,7 @@ import '../core/device_profile_reader.dart';
 import '../core/motion_profile.dart';
 import '../core/perf_trace.dart';
 import '../core/settings_store.dart';
+import '../core/storage_usage.dart';
 import '../features/article/media/media_loader.dart';
 import '../features/editor/local_draft_store.dart';
 import 'app_bootstrap.dart';
@@ -146,6 +147,19 @@ final localDraftStoreProvider = Provider<LocalDraftStore>((Ref ref) {
     File(p.join(environment.dataDirectory.path, 'edit_drafts.json')),
   );
 }, name: 'localDraftStore');
+
+/// 应用可测量的存储占用；只读目录大小，不改动数据。
+final storageUsageProvider = FutureProvider<StorageUsage>((Ref ref) async {
+  final environment = ref.watch(appEnvironmentProvider);
+  final repository = await ref.watch(repositoryProvider.future);
+  final rawCache = repository.stats()['cacheBytes'];
+  final cacheBytes = rawCache is num ? rawCache.toInt() : 0;
+  return readStorageUsage(
+    dataDirectory: environment.dataDirectory,
+    databasePath: environment.databasePath,
+    articleCacheBytes: cacheBytes,
+  );
+}, name: 'storageUsage', retry: (int retryCount, Object error) => null);
 
 /// 社区只读服务（论坛、成员列表、公开用户资料）；只在内存缓存。
 final communityProvider = FutureProvider<CommunityService>(

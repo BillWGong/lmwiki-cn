@@ -41,9 +41,8 @@ class _PerformancePageState extends ConsumerState<PerformancePage> {
           onPressed: () async {
             await ref.read(settingsProvider.notifier).resetMotionSettings();
             if (!context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('已恢复智能匹配与均衡动效。')),
-            );
+            ScaffoldMessenger.of(context)
+                .showSnackBar(const SnackBar(content: Text('已恢复智能匹配与均衡动效。')));
           },
         ),
       ],
@@ -101,9 +100,8 @@ class _PerformancePageState extends ConsumerState<PerformancePage> {
                       : null,
                   deviceHint: mode == PerformanceMode.smart
                       ? device.when(
-                          data: (DeviceProfile profile) => profile.available
-                              ? null
-                              : '无法读取设备信息时按均衡模式运行',
+                          data: (DeviceProfile profile) =>
+                              profile.available ? null : '无法读取设备信息时按均衡模式运行',
                           loading: () => '正在适配本机…',
                           error: (Object error, StackTrace stack) =>
                               '无法读取设备信息时按均衡模式运行',

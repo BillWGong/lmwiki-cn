@@ -18,6 +18,14 @@ abstract final class AppRoutes {
   static const String settingsNetworkDiagnostics =
       '/settings/network-diagnostics';
   static const String settingsPerformance = '/settings/performance';
+  static const String settingsAppearance = '/settings/appearance';
+  static const String settingsReading = '/settings/reading';
+  static const String settingsWeb = '/settings/web';
+  static const String settingsNetwork = '/settings/network';
+  static const String settingsNotifications = '/settings/notifications';
+  static const String settingsCommunity = '/settings/community';
+  static const String settingsExperimental = '/settings/experimental';
+  static const String settingsAdvanced = '/settings/advanced';
 
   static const String articlePattern = '/article/:slug';
 
@@ -59,9 +67,8 @@ abstract final class AppRoutes {
   static String forumCategory(int id, {int page = 1}) =>
       page <= 1 ? '/forum/c/$id' : '/forum/c/$id?page=$page';
 
-  static String forumThread(int id, {int? postId}) => postId == null
-      ? '/forum/t/$id'
-      : '/forum/t/$id?post=$postId';
+  static String forumThread(int id, {int? postId}) =>
+      postId == null ? '/forum/t/$id' : '/forum/t/$id?post=$postId';
 
   /// 全站通告：`id` 为 `notice:NN` 中的数字。
   static String notice(String id) => '/notice/$id';
@@ -104,6 +111,20 @@ DeepLinkMatch? sanitizeDeepLink(String raw) {
   if (uri == null) return null;
 
   if (uri.hasScheme) {
+    if (uri.scheme == 'lmwiki') {
+      final segments = uri.pathSegments;
+      if (uri.host == 'article' &&
+          segments.length == 1 &&
+          _isValidSlug(segments.first)) {
+        return DeepLinkMatch(AppRoutes.article(segments.first));
+      }
+      if (uri.host == 'notice' &&
+          segments.length == 1 &&
+          RegExp(r'^\d{1,12}$').hasMatch(segments.first)) {
+        return DeepLinkMatch(AppRoutes.notice(segments.first));
+      }
+      return null;
+    }
     if (uri.scheme != 'https') return null;
     if (!AppInfo.allowedHosts.contains(uri.host)) return null;
   } else if (value.startsWith('//')) {
@@ -142,6 +163,24 @@ DeepLinkMatch? sanitizeDeepLink(String raw) {
   if (segments.length == 1 && uri.hasScheme && _isValidSlug(segments.first)) {
     return DeepLinkMatch(AppRoutes.article(segments.first));
   }
+  // 论坛主题与板块：`/forum/t-<id>`、`/forum/c-<id>`。
+  if (segments.length == 2 && segments.first == 'forum') {
+    final thread = RegExp(r'^t-(\d{1,12})$').firstMatch(segments.last);
+    if (thread != null) {
+      return DeepLinkMatch('/forum/t/${thread.group(1)}');
+    }
+    final category = RegExp(r'^c-(\d{1,12})$').firstMatch(segments.last);
+    if (category != null) {
+      return DeepLinkMatch('/forum/c/${category.group(1)}');
+    }
+  }
+  // 原生通告：`/notice:NN`。
+  if (segments.length == 1) {
+    final notice = RegExp(r'^notice:(\d{1,12})$').firstMatch(segments.first);
+    if (notice != null) {
+      return DeepLinkMatch(AppRoutes.notice(notice.group(1)!));
+    }
+  }
   return null;
 }
 
@@ -161,6 +200,14 @@ const Set<String> _settingsSubPaths = <String>{
   AppRoutes.settingsDiagnostics,
   AppRoutes.settingsNetworkDiagnostics,
   AppRoutes.settingsPerformance,
+  AppRoutes.settingsAppearance,
+  AppRoutes.settingsReading,
+  AppRoutes.settingsWeb,
+  AppRoutes.settingsNetwork,
+  AppRoutes.settingsNotifications,
+  AppRoutes.settingsCommunity,
+  AppRoutes.settingsExperimental,
+  AppRoutes.settingsAdvanced,
 };
 
 final RegExp _slugPattern = RegExp(r'^[A-Za-z0-9._~%-]+$');

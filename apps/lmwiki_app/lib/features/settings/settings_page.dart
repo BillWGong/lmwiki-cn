@@ -15,6 +15,7 @@ import '../../core/web_browser.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/components/app_detail_scaffold.dart';
 import '../../design_system/components/app_top_bar.dart';
 import '../../navigation/routes.dart';
 import '../community/official_web_entry.dart';
@@ -41,147 +42,21 @@ class SettingsPage extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
                 children: <Widget>[
                   _Section(
-                    title: '同步',
+                    title: '通用',
                     children: <Widget>[
                       _SettingRow(
-                        label: '上次同步',
-                        value: status?.lastSyncedAt == null
-                            ? '尚未同步'
-                            : _formatTime(status!.lastSyncedAt!),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.page,
-                          AppSpacing.sm,
-                          AppSpacing.page,
-                          AppSpacing.lg,
-                        ),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: OutlinedButton(
-                            onPressed: status?.busy ?? false
-                                ? null
-                                : () async {
-                                    try {
-                                      await ref
-                                          .read(syncStatusProvider.notifier)
-                                          .syncNow(
-                                            incremental:
-                                                status?.hasIndex ?? false,
-                                          );
-                                      if (!context.mounted) return;
-                                      final latest = ref
-                                          .read(syncStatusProvider)
-                                          .value;
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                latest?.error == null
-                                                    ? '同步完成'
-                                                    : userMessageFor(
-                                                        latest!.error!,
-                                                      ),
-                                              ),
-                                            ),
-                                          );
-                                    } catch (error) {
-                                      if (!context.mounted) return;
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(userMessageFor(error)),
-                                        ),
-                                      );
-                                    }
-                                  },
-                            child: Text(
-                              status?.busy ?? false ? '同步中…' : '立即同步',
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  _Section(
-                    title: '高级设置 · 网络与同步',
-                    children: <Widget>[
-                      _SwitchRow(
-                        label: '每日请求限制',
-                        description: '默认每天 120 次。关闭后仍保留请求间隔、并发、'
-                            '失败退避与 429 处理；今日计数继续记录。',
-                        value: settings.dailyBudgetEnabled,
-                        onChanged: (bool value) async {
-                          try {
-                            await ref
-                                .read(settingsProvider.notifier)
-                                .setDailyBudgetEnabled(value);
-                          } catch (error) {
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(userMessageFor(error))),
-                            );
-                          }
-                        },
+                        label: '外观',
+                        value: settings.theme.label,
+                        onTap: () => context.push(AppRoutes.settingsAppearance),
                       ),
                       _SettingRow(
-                        label: '网页打开方式',
-                        value: settings.webOpenMode.label,
-                        onTap: () async {
-                          final picked = await _pickWebOpenMode(
-                            context,
-                            settings.webOpenMode,
-                          );
-                          if (picked == null) return;
-                          await ref
-                              .read(settingsProvider.notifier)
-                              .setWebOpenMode(picked);
-                          if (!context.mounted) return;
-                          if (picked != WebOpenMode.inApp) {
-                            await _pickBrowser(context, ref, picked);
-                          }
-                        },
+                        label: '阅读',
+                        value:
+                            '${settings.readingFont.label} · ${settings.readingScale.label}',
+                        onTap: () => context.push(AppRoutes.settingsReading),
                       ),
                       _SettingRow(
-                        label: '网络诊断',
-                        value: 'DNS · 连接 · 延迟',
-                        onTap: () =>
-                            context.push(AppRoutes.settingsNetworkDiagnostics),
-                      ),
-                      _SettingRow(
-                        label: '浏览器',
-                        value: settings.webBrowserPackage == null
-                            ? '系统默认'
-                            : _shortPackage(settings.webBrowserPackage!),
-                        onTap: () => _pickBrowser(
-                          context,
-                          ref,
-                          settings.webOpenMode,
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.page,
-                          0,
-                          AppSpacing.page,
-                          AppSpacing.lg,
-                        ),
-                        child: Text(
-                          'Custom Tabs 是浏览器提供的内嵌窗口，不是替换 Android '
-                          'System WebView 内核。外部浏览器的登录会话与内置浏览器独立。',
-                          style: context.text.caption.copyWith(
-                            color: context.colors.inkTertiary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  _Section(
-                    title: '性能与动效',
-                    children: <Widget>[
-                      _SettingRow(
-                        label: '动效级别',
+                        label: '性能与动效',
                         value: settings.performanceMode.label,
                         onTap: () =>
                             context.push(AppRoutes.settingsPerformance),
@@ -189,118 +64,59 @@ class SettingsPage extends ConsumerWidget {
                     ],
                   ),
                   _Section(
-                    title: '外观',
+                    title: '连接与存储',
                     children: <Widget>[
                       _SettingRow(
-                        label: '主题',
-                        value: settings.theme.label,
-                        onTap: () => _pickTheme(context, ref, settings.theme),
-                      ),
-                    ],
-                  ),
-                  _Section(
-                    title: '阅读',
-                    children: <Widget>[
-                      _SettingRow(
-                        label: '正文字体',
-                        value: settings.readingFont.label,
-                        onTap: () =>
-                            _pickFont(context, ref, settings.readingFont),
+                        label: '网页浏览',
+                        value: settings.webOpenMode.label,
+                        onTap: () => context.push(AppRoutes.settingsWeb),
                       ),
                       _SettingRow(
-                        label: '正文字号',
-                        value: settings.readingScale.label,
-                        onTap: () =>
-                            _pickScale(context, ref, settings.readingScale),
+                        label: '网络与同步',
+                        value: status?.lastSyncedAt == null
+                            ? '尚未同步'
+                            : _formatTime(status!.lastSyncedAt!),
+                        onTap: () => context.push(AppRoutes.settingsNetwork),
                       ),
-                      _SettingRow(
-                        label: '行距',
-                        value: settings.readingLineHeight.label,
-                        onTap: () => _pickLineHeight(
-                          context,
-                          ref,
-                          settings.readingLineHeight,
-                        ),
-                      ),
-                    ],
-                  ),
-                  _Section(
-                    title: '动态',
-                    children: <Widget>[
-                      _SettingRow(
-                        label: '标签订阅',
-                        value: settings.subscribedTags.isEmpty
-                            ? '未订阅'
-                            : '${settings.subscribedTags.length} 个',
-                        onTap: () => _editSubscriptions(context, ref, settings),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.page,
-                          0,
-                          AppSpacing.page,
-                          AppSpacing.lg,
-                        ),
-                        child: Text(
-                          '订阅标签只用于筛选动态，不会发送通知。',
-                          style: context.text.caption.copyWith(
-                            color: context.colors.inkTertiary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  _Section(
-                    title: '社区',
-                    children: <Widget>[
-                      _SettingRow(
-                        label: '浏览论坛',
-                        value: '',
-                        onTap: () => context.push(AppRoutes.forum),
-                      ),
-                      _SettingRow(
-                        label: '本地草稿编辑器',
-                        value: '',
-                        onTap: () => context.push(AppRoutes.editorPage()),
-                      ),
-                      _SettingRow(
-                        label: '站规',
-                        value: '',
-                        onTap: () => openExternalLink(
-                          context,
-                          CommunityLinks.siteRules(),
-                        ),
-                      ),
-                      _SettingRow(
-                        label: '联系站务',
-                        value: '',
-                        onTap: () =>
-                            openExternalLink(context, CommunityLinks.staff()),
-                      ),
-                      _SettingRow(
-                        label: '论坛回复提醒',
-                        value: '',
-                        onTap: () => openExternalLink(
-                          context,
-                          CommunityLinks.forumNotifications(),
-                        ),
-                      ),
-                    ],
-                  ),
-                  _Section(
-                    title: '数据',
-                    children: <Widget>[
                       _SettingRow(
                         label: '存储与缓存',
                         value: '',
                         onTap: () => context.push(AppRoutes.settingsStorage),
                       ),
                       _SettingRow(
-                        label: '诊断信息',
+                        label: '通知与订阅',
+                        value: settings.subscribedTags.isEmpty
+                            ? '未订阅'
+                            : '${settings.subscribedTags.length} 个',
+                        onTap: () =>
+                            context.push(AppRoutes.settingsNotifications),
+                      ),
+                    ],
+                  ),
+                  _Section(
+                    title: '实验与高级',
+                    children: <Widget>[
+                      _SettingRow(
+                        label: '社区与帮助',
+                        value: '',
+                        onTap: () => context.push(AppRoutes.settingsCommunity),
+                      ),
+                      _SettingRow(
+                        label: '实验性功能',
                         value: '',
                         onTap: () =>
-                            context.push(AppRoutes.settingsDiagnostics),
+                            context.push(AppRoutes.settingsExperimental),
                       ),
+                      _SettingRow(
+                        label: '高级设置',
+                        value: '',
+                        onTap: () => context.push(AppRoutes.settingsAdvanced),
+                      ),
+                    ],
+                  ),
+                  _Section(
+                    title: '关于',
+                    children: <Widget>[
                       _SettingRow(
                         label: '关于与授权',
                         value: '',
@@ -369,7 +185,7 @@ class SettingsPage extends ConsumerWidget {
     return '${local.year}-$month-$day $hour:$minute';
   }
 
-  Future<void> _pickTheme(
+  static Future<void> _pickTheme(
     BuildContext context,
     WidgetRef ref,
     ThemePreference current,
@@ -386,7 +202,7 @@ class SettingsPage extends ConsumerWidget {
     }
   }
 
-  Future<void> _pickFont(
+  static Future<void> _pickFont(
     BuildContext context,
     WidgetRef ref,
     ReadingFont current,
@@ -403,7 +219,7 @@ class SettingsPage extends ConsumerWidget {
     }
   }
 
-  Future<void> _pickScale(
+  static Future<void> _pickScale(
     BuildContext context,
     WidgetRef ref,
     ReadingScale current,
@@ -420,7 +236,7 @@ class SettingsPage extends ConsumerWidget {
     }
   }
 
-  Future<void> _pickLineHeight(
+  static Future<void> _pickLineHeight(
     BuildContext context,
     WidgetRef ref,
     ReadingLineHeight current,
@@ -437,7 +253,7 @@ class SettingsPage extends ConsumerWidget {
     }
   }
 
-  Future<WebOpenMode?> _pickWebOpenMode(
+  static Future<WebOpenMode?> _pickWebOpenMode(
     BuildContext context,
     WebOpenMode current,
   ) => _showChoices<WebOpenMode>(
@@ -448,7 +264,7 @@ class SettingsPage extends ConsumerWidget {
     labelOf: (WebOpenMode value) => value.label,
   );
 
-  Future<void> _pickBrowser(
+  static Future<void> _pickBrowser(
     BuildContext context,
     WidgetRef ref,
     WebOpenMode mode,
@@ -493,8 +309,8 @@ class SettingsPage extends ConsumerWidget {
             ),
             ListTile(
               title: const Text('系统默认'),
-              trailing: ref.read(settingsProvider).value?.webBrowserPackage ==
-                      null
+              trailing:
+                  ref.read(settingsProvider).value?.webBrowserPackage == null
                   ? Icon(Icons.check, color: sheetContext.colors.accent)
                   : null,
               onTap: () => Navigator.of(sheetContext).pop(''),
@@ -528,7 +344,7 @@ class SettingsPage extends ConsumerWidget {
     return index < 0 ? package : package.substring(index + 1);
   }
 
-  Future<void> _editSubscriptions(
+  static Future<void> _editSubscriptions(
     BuildContext context,
     WidgetRef ref,
     AppSettings settings,
@@ -626,7 +442,7 @@ class SettingsPage extends ConsumerWidget {
     await ref.read(settingsProvider.notifier).setSubscribedTags(result);
   }
 
-  Future<T?> _showChoices<T>(
+  static Future<T?> _showChoices<T>(
     BuildContext context, {
     required String title,
     required List<T> options,
@@ -657,6 +473,486 @@ class SettingsPage extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class AppearancePage extends ConsumerWidget {
+  const AppearancePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
+    return AppDetailScaffold(
+      title: '外观',
+      fallbackLocation: '/settings',
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+        children: <Widget>[
+          _Section(
+            title: '外观主题',
+            children: <Widget>[
+              _SettingRow(
+                label: '主题',
+                value: settings.theme.label,
+                onTap: () =>
+                    SettingsPage._pickTheme(context, ref, settings.theme),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ReadingPage extends ConsumerWidget {
+  const ReadingPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
+    return AppDetailScaffold(
+      title: '阅读',
+      fallbackLocation: '/settings',
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+        children: <Widget>[
+          _Section(
+            title: '正文排版',
+            children: <Widget>[
+              _SettingRow(
+                label: '正文字体',
+                value: settings.readingFont.label,
+                onTap: () =>
+                    SettingsPage._pickFont(context, ref, settings.readingFont),
+              ),
+              _SettingRow(
+                label: '正文字号',
+                value: settings.readingScale.label,
+                onTap: () => SettingsPage._pickScale(
+                  context,
+                  ref,
+                  settings.readingScale,
+                ),
+              ),
+              _SettingRow(
+                label: '行距',
+                value: settings.readingLineHeight.label,
+                onTap: () => SettingsPage._pickLineHeight(
+                  context,
+                  ref,
+                  settings.readingLineHeight,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                ),
+                child: Text(
+                  '字体与字号只影响正文；标题、界面与系统字号仍按各自设置显示。',
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkTertiary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class WebBrowsingPage extends ConsumerWidget {
+  const WebBrowsingPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
+    return AppDetailScaffold(
+      title: '网页浏览',
+      fallbackLocation: '/settings',
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+        children: <Widget>[
+          _Section(
+            title: '打开方式',
+            children: <Widget>[
+              _SettingRow(
+                label: '网页打开方式',
+                value: settings.webOpenMode.label,
+                onTap: () async {
+                  final picked = await SettingsPage._pickWebOpenMode(
+                    context,
+                    settings.webOpenMode,
+                  );
+                  if (picked == null) return;
+                  await ref
+                      .read(settingsProvider.notifier)
+                      .setWebOpenMode(picked);
+                  if (!context.mounted) return;
+                  if (picked != WebOpenMode.inApp) {
+                    await SettingsPage._pickBrowser(context, ref, picked);
+                  }
+                },
+              ),
+              _SettingRow(
+                label: '浏览器',
+                value: settings.webBrowserPackage == null
+                    ? '系统默认'
+                    : SettingsPage._shortPackage(settings.webBrowserPackage!),
+                onTap: () => SettingsPage._pickBrowser(
+                  context,
+                  ref,
+                  settings.webOpenMode,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                ),
+                child: Text(
+                  '官方页面可以在应用内打开，也可以交给浏览器。浏览器里的登录状态'
+                  '不会同步到应用，应用也不会读取其中的内容。',
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkTertiary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class NetworkSyncPage extends ConsumerWidget {
+  const NetworkSyncPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(syncStatusProvider).value;
+    return AppDetailScaffold(
+      title: '网络与同步',
+      fallbackLocation: '/settings',
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+        children: <Widget>[
+          _Section(
+            title: '同步',
+            children: <Widget>[
+              _SettingRow(
+                label: '上次同步',
+                value: status?.lastSyncedAt == null
+                    ? '尚未同步'
+                    : SettingsPage._formatTime(status!.lastSyncedAt!),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton(
+                    onPressed: status?.busy ?? false
+                        ? null
+                        : () => _syncNow(context, ref, status),
+                    child: Text(status?.busy ?? false ? '同步中…' : '立即同步'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          _Section(
+            title: '网络',
+            children: <Widget>[
+              _SettingRow(
+                label: '网络诊断',
+                value: 'DNS · 连接 · 延迟',
+                onTap: () => context.push(AppRoutes.settingsNetworkDiagnostics),
+              ),
+              _SettingRow(
+                label: '高级设置',
+                value: '请求上限与诊断信息',
+                onTap: () => context.push(AppRoutes.settingsAdvanced),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                ),
+                child: Text(
+                  '诊断只检测应用实际依赖的站点，不读取账号、Cookie 或正文。',
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkTertiary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _syncNow(
+    BuildContext context,
+    WidgetRef ref,
+    SyncStatus? status,
+  ) async {
+    try {
+      await ref
+          .read(syncStatusProvider.notifier)
+          .syncNow(incremental: status?.hasIndex ?? false);
+      if (!context.mounted) return;
+      final latest = ref.read(syncStatusProvider).value;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            latest?.error == null ? '同步完成' : userMessageFor(latest!.error!),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(userMessageFor(error))));
+    }
+  }
+}
+
+class NotificationsPage extends ConsumerWidget {
+  const NotificationsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
+    return AppDetailScaffold(
+      title: '通知与订阅',
+      fallbackLocation: '/settings',
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+        children: <Widget>[
+          _Section(
+            title: '标签订阅',
+            children: <Widget>[
+              _SettingRow(
+                label: '订阅标签',
+                value: settings.subscribedTags.isEmpty
+                    ? '未订阅'
+                    : '${settings.subscribedTags.length} 个',
+                onTap: () =>
+                    SettingsPage._editSubscriptions(context, ref, settings),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                ),
+                child: Text(
+                  '订阅标签只用于筛选社区动态；本版本不发送系统推送。',
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkTertiary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          _Section(
+            title: '论坛提醒',
+            children: <Widget>[
+              _SettingRow(
+                label: '官方提醒设置',
+                value: '',
+                onTap: () => openExternalLink(
+                  context,
+                  CommunityLinks.forumNotifications(),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                ),
+                child: Text(
+                  '提醒由 Wikidot 官方页面管理，应用不读取或代为提交。',
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkTertiary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CommunityHelpPage extends StatelessWidget {
+  const CommunityHelpPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppDetailScaffold(
+      title: '社区与帮助',
+      fallbackLocation: '/settings',
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+        children: <Widget>[
+          _Section(
+            title: '社区',
+            children: <Widget>[
+              _SettingRow(
+                label: '浏览论坛',
+                value: '',
+                onTap: () => context.push(AppRoutes.forum),
+              ),
+              _SettingRow(
+                label: '本地草稿编辑器',
+                value: '',
+                onTap: () => context.push(AppRoutes.editorPage()),
+              ),
+            ],
+          ),
+          _Section(
+            title: '帮助',
+            children: <Widget>[
+              _SettingRow(
+                label: '站规',
+                value: '',
+                onTap: () =>
+                    openExternalLink(context, CommunityLinks.siteRules()),
+              ),
+              _SettingRow(
+                label: '联系站务',
+                value: '',
+                onTap: () => openExternalLink(context, CommunityLinks.staff()),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ExperimentalPage extends StatelessWidget {
+  const ExperimentalPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppDetailScaffold(
+      title: '实验性功能',
+      fallbackLocation: '/settings',
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+        children: <Widget>[
+          _Section(
+            title: '实验性功能',
+            children: <Widget>[
+              _SettingRow(label: '横屏体验', value: '开发中'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                ),
+                child: Text(
+                  '实验性功能尚未开放。开放后会在此单独列出，并说明可能的影响。',
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkTertiary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AdvancedPage extends ConsumerWidget {
+  const AdvancedPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
+    return AppDetailScaffold(
+      title: '高级设置',
+      fallbackLocation: '/settings',
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+        children: <Widget>[
+          _Section(
+            title: '请求',
+            children: <Widget>[
+              _SwitchRow(
+                label: '每日请求限制',
+                description:
+                    '默认每天 120 次。关闭后仍保留请求间隔、并发、'
+                    '失败退避与 429 处理；今日计数继续记录。',
+                value: settings.dailyBudgetEnabled,
+                onChanged: (bool value) async {
+                  try {
+                    await ref
+                        .read(settingsProvider.notifier)
+                        .setDailyBudgetEnabled(value);
+                  } catch (error) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(userMessageFor(error))),
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+          _Section(
+            title: '诊断',
+            children: <Widget>[
+              _SettingRow(
+                label: '诊断信息',
+                value: '',
+                onTap: () => context.push(AppRoutes.settingsDiagnostics),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                ),
+                child: Text(
+                  '诊断信息只在本机生成与查看，不包含账号、Cookie 或正文。',
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkTertiary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

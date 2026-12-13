@@ -967,36 +967,24 @@ class _GalleryGridState extends State<_GalleryGrid> {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.paragraph),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) {
-              const gap = AppSpacing.sm;
-              final width = (constraints.maxWidth - gap) / 2;
-              return Wrap(
-                spacing: gap,
-                runSpacing: gap,
-                children: <Widget>[
-                  for (var index = 0; index < images.length; index++)
-                    SizedBox(
-                      width: width,
-                      child: _GalleryTile(
-                        key: ValueKey<String>('gallery-tile-$index'),
-                        image: images[index],
-                        media: widget.media,
-                        heroTag: _tags[index],
-                        onTap: () => showImageViewer(
-                          context,
-                          images: data,
-                          initialIndex: index,
-                          media: widget.media,
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
+          for (var index = 0; index < images.length; index++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: _GalleryTile(
+                key: ValueKey<String>('gallery-tile-$index'),
+                image: images[index],
+                media: widget.media,
+                heroTag: _tags[index],
+                onTap: () => showImageViewer(
+                  context,
+                  images: data,
+                  initialIndex: index,
+                  media: widget.media,
+                ),
+              ),
+            ),
           if (widget.collapseLabel != null &&
               widget.collapseLabel!.trim().isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -1046,22 +1034,36 @@ class _GalleryTile extends StatelessWidget {
         ),
       );
     }
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: ArticleImage(
-          src: image.src,
-          fullSrc: image.fullSrc,
-          alt: image.alt,
-          media: media,
-          heroTag: heroTag,
-          fit: BoxFit.cover,
-          alignment: Alignment.center,
-          tappable: false,
+    final caption = image.alt.trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: ArticleImage(
+            src: image.src,
+            fullSrc: image.fullSrc,
+            alt: image.alt,
+            media: media,
+            heroTag: heroTag,
+            fit: BoxFit.fitWidth,
+            alignment: Alignment.center,
+            tappable: false,
+          ),
         ),
-      ),
+        if (caption.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: Text(
+              caption,
+              style: context.text.micro.copyWith(
+                color: context.colors.inkTertiary,
+                height: 1.5,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

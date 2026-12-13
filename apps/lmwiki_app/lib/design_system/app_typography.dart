@@ -111,7 +111,7 @@ class AppTypography extends ThemeExtension<AppTypography> {
       display: style(
         25,
         35,
-        weight: FontWeight.w600,
+        weight: FontWeight.w500,
         family: AppFontFamilies.serif,
         letterSpacing: -0.2,
       ),

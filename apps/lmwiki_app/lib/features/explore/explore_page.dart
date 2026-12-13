@@ -637,9 +637,7 @@ class _MediaTile extends StatelessWidget {
               const SizedBox(width: 4),
               Text(
                 '$count',
-                style: context.text.micro.copyWith(
-                  color: colors.inkTertiary,
-                ),
+                style: context.text.micro.copyWith(color: colors.inkTertiary),
               ),
             ],
           ),
@@ -966,6 +964,7 @@ class _Results extends StatelessWidget {
         final snippet = hit.snippet?.trim();
         return ArticleRow(
           title: hit.title,
+          highlight: state.query,
           status: mapping.primaryStatus,
           mediaType: mapping.mediaType,
           tags: hit.tags,

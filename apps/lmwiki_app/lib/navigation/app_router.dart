@@ -78,8 +78,7 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
                 builder: (BuildContext context, GoRouterState state) =>
                     ExplorePage(
                       initialQuery: state.uri.queryParameters['q'],
-                      initialFocus:
-                          state.uri.queryParameters['focus'] == '1',
+                      initialFocus: state.uri.queryParameters['focus'] == '1',
                     ),
               ),
             ],
@@ -167,6 +166,70 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
                 AppTransitions.article(
                   key: state.pageKey,
                   child: const PerformancePage(),
+                ),
+          ),
+          GoRoute(
+            path: 'appearance',
+            pageBuilder: (BuildContext context, GoRouterState state) =>
+                AppTransitions.article(
+                  key: state.pageKey,
+                  child: const AppearancePage(),
+                ),
+          ),
+          GoRoute(
+            path: 'reading',
+            pageBuilder: (BuildContext context, GoRouterState state) =>
+                AppTransitions.article(
+                  key: state.pageKey,
+                  child: const ReadingPage(),
+                ),
+          ),
+          GoRoute(
+            path: 'web',
+            pageBuilder: (BuildContext context, GoRouterState state) =>
+                AppTransitions.article(
+                  key: state.pageKey,
+                  child: const WebBrowsingPage(),
+                ),
+          ),
+          GoRoute(
+            path: 'network',
+            pageBuilder: (BuildContext context, GoRouterState state) =>
+                AppTransitions.article(
+                  key: state.pageKey,
+                  child: const NetworkSyncPage(),
+                ),
+          ),
+          GoRoute(
+            path: 'notifications',
+            pageBuilder: (BuildContext context, GoRouterState state) =>
+                AppTransitions.article(
+                  key: state.pageKey,
+                  child: const NotificationsPage(),
+                ),
+          ),
+          GoRoute(
+            path: 'community',
+            pageBuilder: (BuildContext context, GoRouterState state) =>
+                AppTransitions.article(
+                  key: state.pageKey,
+                  child: const CommunityHelpPage(),
+                ),
+          ),
+          GoRoute(
+            path: 'experimental',
+            pageBuilder: (BuildContext context, GoRouterState state) =>
+                AppTransitions.article(
+                  key: state.pageKey,
+                  child: const ExperimentalPage(),
+                ),
+          ),
+          GoRoute(
+            path: 'advanced',
+            pageBuilder: (BuildContext context, GoRouterState state) =>
+                AppTransitions.article(
+                  key: state.pageKey,
+                  child: const AdvancedPage(),
                 ),
           ),
         ],

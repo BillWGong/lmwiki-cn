@@ -66,29 +66,32 @@ void main() {
     expect(find.textContaining('KANG虚拟机'), findsWidgets);
   });
 
-  testWidgets('设置页含行距、标签订阅与诊断信息', (WidgetTester tester) async {
+  testWidgets('设置页分级提供行距、订阅与诊断入口', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await _pump(tester, _env());
     await openSettings(tester);
-    await tester.dragUntilVisible(
-      find.text('行距'),
-      find.byType(ListView).last,
-      const Offset(0, -160),
-    );
+
+    await tester.tap(find.text('阅读'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('行距'), findsOneWidget);
-    await tester.dragUntilVisible(
-      find.text('标签订阅'),
-      find.byType(ListView).last,
-      const Offset(0, -160),
-    );
-    expect(find.text('标签订阅'), findsOneWidget);
-    await tester.dragUntilVisible(
-      find.text('诊断信息'),
-      find.byType(ListView).last,
-      const Offset(0, -160),
-    );
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(find.text('通知与订阅'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('订阅标签'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(find.text('高级设置'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('诊断信息'), findsOneWidget);
   });
 }
