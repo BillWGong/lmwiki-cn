@@ -579,6 +579,24 @@ void main() {
   });
 
   group('预算', () {
+    test('关闭每日总量限制后继续计数但不拒绝请求', () {
+      final budget = RequestBudget(database: db, clock: clock);
+      expect(budget.enabled, isTrue);
+      budget.setDailyLimit(null);
+      expect(budget.enabled, isFalse);
+      for (var i = 0; i < 200; i++) {
+        budget.consume();
+      }
+      expect(budget.used, 200, reason: '关闭限制仍记录真实请求次数');
+      expect(budget.remaining, greaterThan(1000));
+
+      // 重新开启后沿用真实账本，不重置、不伪造。
+      budget.setDailyLimit(120);
+      expect(budget.used, 200);
+      expect(budget.remaining, -80);
+      expect(() => budget.consume(), throwsA(isA<BudgetExhaustedError>()));
+    });
+
     test('预算已耗尽时 bootstrap 失败且不写入任何数据', () async {
       final sync = syncFor(upstream(), limit: 1);
       // 预算只有 1，先手动用完。

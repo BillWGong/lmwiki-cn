@@ -57,7 +57,7 @@ void main() {
   tearDown(() => db.close());
 
   test('建表与 FTS5 可用', () {
-    expect(db.version, 2);
+    expect(db.version, 3);
     final diagnostics = db.diagnostics();
     expect(diagnostics['integrity'], 'ok');
     expect(diagnostics['ftsTables'], <String, bool>{
@@ -276,7 +276,7 @@ void main() {
 
     final reopened = LmWikiDatabase.open(path);
     addTearDown(reopened.close);
-    expect(reopened.version, 2);
+    expect(reopened.version, 3);
     expect(reopened.countIndex(), 1);
     expect(reopened.loadDocument(slug: '/persist')!.plainText, '重启后仍可读');
     expect(reopened.listBookmarks().single.note, '持久化');

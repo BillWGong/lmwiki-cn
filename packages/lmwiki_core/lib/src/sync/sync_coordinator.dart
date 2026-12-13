@@ -422,7 +422,7 @@ class SyncCoordinator {
     }
     final cached = _db.loadDocument(slug: normalized);
     if (cached == null) {
-      return open(normalized, offline: offline);
+      return await open(normalized, offline: offline);
     }
     if (offline) {
       return ArticleOutcome(
@@ -446,7 +446,7 @@ class SyncCoordinator {
     try {
       return await future;
     } finally {
-      _revalidating.remove(normalized);
+      _revalidating.remove(normalized)?.ignore();
     }
   }
 

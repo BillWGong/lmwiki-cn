@@ -336,7 +336,8 @@ final class CommunityHtmlParser {
             accountType = text.toLowerCase();
           }
         } else if (label == 'karma level:') {
-          final text = _directText(dd);
+          // `guru <img …> (<a>what is this?</a>)`：只取图片前的等级文本。
+          final text = _leadingText(dd);
           if (text.isNotEmpty && text.length <= 40) karmaLevel = text;
         }
         // 其余字段（Real name / 联系方式 / 位置 / 生日等）一律不读取。
@@ -522,6 +523,18 @@ final class CommunityHtmlParser {
       }
     }
     return parseWikidotTime(textOf(odate));
+  }
+
+  /// 元素开头连续文本节点（遇到第一个子元素即停止）。
+  ///
+  /// 用于 `Karma level: guru <img> (<a>…</a>)` 这类混排，避免把说明链接算进等级。
+  static String _leadingText(Element element) {
+    final buffer = StringBuffer();
+    for (final node in element.nodes) {
+      if (node is! Text) break;
+      buffer.write(node.data);
+    }
+    return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
   /// 主题摘要：只取描述块的直接文本节点，跳过「摘要:」标签与统计元素。

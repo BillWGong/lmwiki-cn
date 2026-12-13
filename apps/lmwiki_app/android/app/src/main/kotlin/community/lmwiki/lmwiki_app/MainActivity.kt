@@ -4,7 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.IBinder
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -90,7 +90,9 @@ class MainActivity : FlutterActivity() {
             if (!pkg.isNullOrBlank()) setPackage(pkg)
             if (customTab) {
                 // 不绑定 CustomTabsService，仅请求浏览器以内嵌窗口样式打开。
-                putExtra("android.support.customtabs.extra.SESSION", null as IBinder?)
+                val extras = Bundle()
+                extras.putBinder("android.support.customtabs.extra.SESSION", null)
+                putExtras(extras)
                 putExtra("android.support.customtabs.extra.TOOLBAR_COLOR", 0xFF1C1B18.toInt())
                 putExtra("androidx.browser.customtabs.extra.SHARE_ENABLED", false)
                 putExtra("android.support.customtabs.extra.EXTRA_ENABLE_INSTANT_APPS", true)

@@ -75,7 +75,8 @@ final class SessionProbeResult {
   /// 绝不因为解析失败就断言未登录。
   static SessionProbeResult fromRaw(Object? raw) {
     Object? value = raw;
-    if (value is String) {
+    // 不同平台可能返回 JSON 字符串，或被再次编码的 JSON 字符串。
+    for (var depth = 0; depth < 2 && value is String; depth++) {
       final text = value.trim();
       if (text.isEmpty) return unavailable;
       try {
