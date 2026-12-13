@@ -54,7 +54,7 @@ void main() {
     database.close();
   });
 
-  test('v1 数据库升级到 v2 后自动重建搜索索引', () {
+  test('v1 数据库升级到当前版本后自动重建搜索索引', () {
     final path = '${directory.path}/legacy.db';
     final database = LmWikiDatabase.open(path);
     final articleId = database.upsertIndexEntry(
@@ -81,7 +81,12 @@ void main() {
     expect(articleId, greaterThan(0));
 
     final upgraded = LmWikiDatabase.open(path);
-    expect(upgraded.version, 2);
+    expect(upgraded.version, 3);
+    final columns = upgraded.raw
+        .select('PRAGMA table_info(article_document)')
+        .map((row) => row['name'])
+        .toSet();
+    expect(columns, contains('needs_revalidate'));
     final hits = upgraded.raw.select(
       'SELECT rowid FROM search_title WHERE search_title MATCH ?',
       <Object?>['"虚 拟 机"'],

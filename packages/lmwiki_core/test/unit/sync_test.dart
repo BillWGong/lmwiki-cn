@@ -352,6 +352,164 @@ void main() {
     });
   });
 
+  group('缓存验证', () {
+    /// 可变上游：可在测试中替换正文。
+    FakeTransport editable({
+      String Function()? body,
+    }) {
+      final data = defaultRows();
+      return FakeTransport((HttpRequestSpec spec) {
+        final path = spec.url.path;
+        if (path == '/all:all') return _ok(_indexHtml(data));
+        if (path == '/sitemap.xml') return _ok(_sitemapXml(data));
+        final row = data.where((Row item) => item.slug == path).firstOrNull;
+        if (row == null) return _notFound();
+        return _ok(_articleHtml(
+          title: row.title,
+          tags: row.tags,
+          pageId: row.pageId,
+          body: body == null ? '<p>旧版正文。</p>' : body(),
+        ));
+      });
+    }
+
+    test('缓存新鲜时不额外请求', () async {
+      final transport = editable();
+      final sync = syncFor(transport);
+      await sync.bootstrap(force: true);
+      await sync.open('/phigros');
+      final before = transport.requests.length;
+      final outcome = await sync.revalidate('/phigros');
+      expect(outcome.kind, ArticleOutcomeKind.cached);
+      expect(outcome.needsRevalidate, isFalse);
+      expect(transport.requests.length, before);
+    });
+
+    test('超过新鲜期后验证并原子更新正文', () async {
+      var body = '<p>旧版正文。</p>';
+      final transport = editable(body: () => body);
+      final sync = syncFor(transport);
+      await sync.bootstrap(force: true);
+      await sync.open('/phigros');
+      expect(db.loadDocument(slug: '/phigros')!.plainText, contains('旧版正文'));
+
+      body = '<p>新版正文，已完成修订。</p>';
+      clock.advance(const Duration(minutes: 11));
+      final before = transport.requests.length;
+      final outcome = await sync.revalidate('/phigros');
+
+      expect(outcome.kind, ArticleOutcomeKind.fetched);
+      expect(transport.requests.length, before + 1);
+      final saved = db.loadDocument(slug: '/phigros')!;
+      expect(saved.plainText, contains('新版正文'));
+      expect(saved.plainText, isNot(contains('旧版正文')));
+    });
+
+    test('首页最近编辑标记触发验证', () async {
+      final transport = editable();
+      final sync = syncFor(transport);
+      await sync.bootstrap(force: true);
+      await sync.open('/phigros');
+      final id = db.findIndexBySlug('/phigros')!.id!;
+      expect(db.documentNeedsRevalidate(id), isFalse);
+
+      expect(db.markDocumentNeedsRevalidate('/phigros'), isTrue);
+      final before = transport.requests.length;
+      final outcome = await sync.revalidate('/phigros');
+      expect(outcome.kind, ArticleOutcomeKind.fetched);
+      expect(transport.requests.length, before + 1);
+      expect(db.documentNeedsRevalidate(id), isFalse, reason: '写入后清除标记');
+    });
+
+    test('sitemap 水位晚于缓存时触发验证', () async {
+      final transport = editable();
+      final sync = syncFor(transport);
+      await sync.bootstrap(force: true);
+      await sync.open('/phigros');
+
+      // 模拟增量同步发现该词条 lastmod 前进。
+      final entry = db.findIndexBySlug('/phigros')!;
+      db.updateLastModifiedHints(<String, DateTime?>{
+        entry.slug: clock.now().add(const Duration(hours: 1)),
+      });
+      final before = transport.requests.length;
+      final outcome = await sync.revalidate('/phigros');
+      expect(outcome.kind, ArticleOutcomeKind.fetched);
+      expect(transport.requests.length, before + 1);
+    });
+
+    test('上游 404 时删除缓存并标记 missing', () async {
+      final transport = editable();
+      final sync = syncFor(transport);
+      await sync.bootstrap(force: true);
+      await sync.open('/phigros');
+      final id = db.findIndexBySlug('/phigros')!.id!;
+      expect(db.hasDocument(id), isTrue);
+
+      final gone = FakeTransport((HttpRequestSpec spec) {
+        if (spec.url.path == '/all:all') return _ok(_indexHtml(defaultRows()));
+        if (spec.url.path == '/sitemap.xml') {
+          return _ok(_sitemapXml(defaultRows()));
+        }
+        return _notFound();
+      });
+      final sync2 = syncFor(gone);
+      final outcome = await sync2.revalidate('/phigros', force: true);
+      expect(outcome.kind, ArticleOutcomeKind.missing);
+      expect(db.hasDocument(id), isFalse, reason: '删除后不得继续提供旧正文');
+      expect(db.findIndexBySlug('/phigros')!.state, ArticleState.missing);
+    });
+
+    test('验证失败保留有效缓存', () async {
+      var fail = false;
+      final transport = FakeTransport((HttpRequestSpec spec) {
+        if (spec.url.path == '/all:all') return _ok(_indexHtml(defaultRows()));
+        if (spec.url.path == '/sitemap.xml') {
+          return _ok(_sitemapXml(defaultRows()));
+        }
+        if (fail) {
+          return HttpResponseData(
+            statusCode: 500,
+            headers: const <String, String>{},
+            bodyBytes: const <int>[],
+            finalUrl: spec.url,
+          );
+        }
+        return _ok(_articleHtml(
+          title: 'Phigros（发现的音乐游戏）',
+          tags: const <String>['发现', '游戏'],
+          pageId: 1470260573,
+          body: '<p>可用的旧缓存。</p>',
+        ));
+      });
+      final sync = syncFor(transport);
+      await sync.bootstrap(force: true);
+      await sync.open('/phigros');
+      fail = true;
+      final outcome = await sync.revalidate('/phigros', force: true);
+      expect(outcome.kind, ArticleOutcomeKind.cached);
+      expect(outcome.errorCode, isNotNull);
+      expect(outcome.article!.plainText, contains('可用的旧缓存'));
+      final again = await sync.open('/phigros', offline: true);
+      expect(again.kind, ArticleOutcomeKind.cached);
+    });
+
+    test('并发验证同一词条只发一次请求', () async {
+      final transport = editable();
+      final sync = syncFor(transport);
+      await sync.bootstrap(force: true);
+      await sync.open('/phigros');
+      final before = transport.requests.length;
+      final results = await Future.wait(<Future<ArticleOutcome>>[
+        sync.revalidate('/phigros', force: true),
+        sync.revalidate('/phigros', force: true),
+      ]);
+      expect(results.every((ArticleOutcome item) =>
+          item.kind == ArticleOutcomeKind.fetched), isTrue);
+      expect(transport.requests.length, before + 1);
+    });
+  });
+
   group('增量同步', () {
     test('只抓取 lastmod 有新值的候选', () async {
       final transport = upstream();
@@ -494,7 +652,7 @@ void main() {
       final repository = await repoFor(upstream());
       final stats = repository.stats();
       expect(stats['articles'], 2);
-      expect(stats['schemaVersion'], 2);
+      expect(stats['schemaVersion'], 3);
       expect(stats['budgetLimit'], 120);
     });
 

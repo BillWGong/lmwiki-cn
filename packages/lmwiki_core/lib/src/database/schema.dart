@@ -9,7 +9,8 @@ import 'package:sqlite3/sqlite3.dart';
 ///
 /// v2：搜索内容表改名，避开 FTS5 影子表命名（`*_content`），
 /// 否则在系统 SQLite 上写入会被拒绝。
-const int schemaVersion = 2;
+/// v3：正文缓存增加「需要重新验证」标记，用于首页最近编辑等已知变更提醒。
+const int schemaVersion = 3;
 
 /// 建立全部表与索引。
 void createSchema(Database db) {
@@ -59,7 +60,8 @@ CREATE TABLE IF NOT EXISTS article_document (
   attachments_json TEXT NOT NULL,
   diagnostics_json TEXT NOT NULL,
   source_json TEXT,
-  plain_text TEXT
+  plain_text TEXT,
+  needs_revalidate INTEGER NOT NULL DEFAULT 0
 )
 ''');
 
@@ -259,6 +261,19 @@ void migrate(Database db) {
     db.execute('BEGIN IMMEDIATE');
     try {
       recreateSearchTables(db);
+      _addDocumentRevalidateColumn(db);
+      db.userVersion = schemaVersion;
+      db.execute('COMMIT');
+    } catch (_) {
+      db.execute('ROLLBACK');
+      rethrow;
+    }
+    return;
+  }
+  if (current == 2) {
+    db.execute('BEGIN IMMEDIATE');
+    try {
+      _addDocumentRevalidateColumn(db);
       db.userVersion = schemaVersion;
       db.execute('COMMIT');
     } catch (_) {
@@ -268,6 +283,17 @@ void migrate(Database db) {
     return;
   }
   // 未来版本在此按 current 逐级迁移。
+}
+
+/// v3：旧库补列。默认 0，不强制所有缓存立刻重新验证。
+void _addDocumentRevalidateColumn(Database db) {
+  final columns = db
+      .select('PRAGMA table_info(article_document)')
+      .map((Row row) => row['name'] as String)
+      .toSet();
+  if (columns.contains('needs_revalidate')) return;
+  db.execute(
+      'ALTER TABLE article_document ADD COLUMN needs_revalidate INTEGER NOT NULL DEFAULT 0');
 }
 
 /// 该版本升级后需要重建搜索索引（调用方负责随后执行重建）。

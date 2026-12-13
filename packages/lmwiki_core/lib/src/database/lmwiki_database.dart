@@ -625,7 +625,7 @@ ON CONFLICT(article_id) DO UPDATE SET
   fetched_at = excluded.fetched_at, metadata_json = excluded.metadata_json,
   blocks_json = excluded.blocks_json, attachments_json = excluded.attachments_json,
   diagnostics_json = excluded.diagnostics_json, source_json = excluded.source_json,
-  plain_text = excluded.plain_text
+  plain_text = excluded.plain_text, needs_revalidate = 0
 ''',
         <Object?>[
           articleId,
@@ -823,6 +823,34 @@ WHERE id = ?
   bool hasDocument(int articleId) => _db.select(
       'SELECT 1 FROM article_document WHERE article_id = ?',
       <Object?>[articleId]).isNotEmpty;
+
+  /// 已知上游有变化（如首页最近编辑）时，把缓存标记为可能过期。
+  ///
+  /// 只作用于已有正文的行；没有缓存时不制造记录。
+  bool markDocumentNeedsRevalidate(String slug) {
+    final id = findIndexBySlug(slug)?.id;
+    if (id == null) return false;
+    final changed = _db.select(
+        'SELECT 1 FROM article_document WHERE article_id = ?', <Object?>[id]);
+    if (changed.isEmpty) return false;
+    _db.execute(
+        'UPDATE article_document SET needs_revalidate = 1 WHERE article_id = ?',
+        <Object?>[id]);
+    return true;
+  }
+
+  void clearDocumentNeedsRevalidate(int articleId) {
+    _db.execute(
+        'UPDATE article_document SET needs_revalidate = 0 WHERE article_id = ?',
+        <Object?>[articleId]);
+  }
+
+  bool documentNeedsRevalidate(int articleId) {
+    final rows = _db.select(
+        'SELECT needs_revalidate FROM article_document WHERE article_id = ?',
+        <Object?>[articleId]);
+    return rows.isNotEmpty && (rows.first['needs_revalidate'] as int) == 1;
+  }
 
   int countDocuments() =>
       _db.select('SELECT COUNT(*) AS c FROM article_document').first['c']!

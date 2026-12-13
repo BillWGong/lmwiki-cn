@@ -9,6 +9,7 @@ import '../models/article_document.dart';
 import '../models/enums.dart';
 import '../models/errors.dart';
 import '../network/cancel_token.dart';
+import '../network/clock.dart';
 import '../network/http_transport.dart';
 import '../network/request_scheduler.dart';
 import '../parser/article_html_parser.dart';
@@ -18,13 +19,16 @@ class ArticleAdapter {
     required RequestScheduler scheduler,
     required Uri baseUrl,
     ArticleHtmlParser parser = const ArticleHtmlParser(),
+    Clock clock = const SystemClock(),
   })  : _scheduler = scheduler,
         _baseUrl = baseUrl,
-        _parser = parser;
+        _parser = parser,
+        _clock = clock;
 
   final RequestScheduler _scheduler;
   final Uri _baseUrl;
   final ArticleHtmlParser _parser;
+  final Clock _clock;
 
   Uri urlFor(String slug) {
     final normalized = slug.startsWith('/') ? slug : '/$slug';
@@ -55,10 +59,10 @@ class ArticleAdapter {
       );
     }
     final html = utf8.decode(response.bodyBytes, allowMalformed: true);
-    return _parser.parsePage(html, url: url, fetchedAt: DateTime.now().toUtc());
+    return _parser.parsePage(html, url: url, fetchedAt: _clock.now().toUtc());
   }
 
   /// 离线解析（测试 / 重放）。
   ArticleDocument parse(String html, Uri url) =>
-      _parser.parsePage(html, url: url, fetchedAt: DateTime.now().toUtc());
+      _parser.parsePage(html, url: url, fetchedAt: _clock.now().toUtc());
 }

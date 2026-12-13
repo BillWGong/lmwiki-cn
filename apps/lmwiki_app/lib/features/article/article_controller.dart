@@ -65,6 +65,9 @@ class ArticleController extends AsyncNotifier<ArticleView> {
 
   final String slug;
 
+  /// 同一页面只允许一个验证请求；静默刷新与下拉刷新共享。
+  bool _refreshing = false;
+
   @override
   Future<ArticleView> build() async {
     final repository = await ref.watch(repositoryProvider.future);
@@ -96,6 +99,51 @@ class ArticleController extends AsyncNotifier<ArticleView> {
       }
       rethrow;
     }
+  }
+
+  /// 验证缓存是否过期并更新页面。
+  ///
+  /// [force] 用于下拉刷新与从官方编辑页返回；否则只在缓存新鲜度、
+  /// sitemap 水位或首页最近编辑表明需要验证时才发请求。
+  /// 失败时保留当前内容，不把已读页面清空。
+  Future<void> refresh({bool force = false}) async {
+    if (_refreshing) return;
+    _refreshing = true;
+    try {
+      final repository = await ref.read(repositoryProvider.future);
+      final fresh = await repository.revalidateArticle(slug, force: force);
+      if (!ref.mounted) return;
+      final current = state.value;
+      if (fresh is FullArticleView) {
+        if (!fresh.cached) {
+          ref.read(networkStatusProvider.notifier).markOnline();
+          _evictOverflow(repository);
+        }
+        if (_shouldReplace(current, fresh)) {
+          state = AsyncData<ArticleView>(fresh);
+        }
+        return;
+      }
+      // 上游确认删除 / 不可访问：必须让旧正文从界面消失。
+      if (fresh is MissingArticleView && current is FullArticleView) {
+        state = AsyncData<ArticleView>(fresh);
+      }
+    } catch (_) {
+      // 网络或站点故障不覆盖已展示内容；页面仍保留缓存与来源信息。
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  static bool _shouldReplace(ArticleView? current, FullArticleView fresh) {
+    if (current is! FullArticleView) return true;
+    if (current.contentHash != fresh.contentHash) return true;
+    if (current.title != fresh.title) return true;
+    if (current.tags.join('\u0001') != fresh.tags.join('\u0001')) return true;
+    if (current.stale != fresh.stale) return true;
+    if (current.errorCode != fresh.errorCode) return true;
+    if (current.discussionCount != fresh.discussionCount) return true;
+    return false;
   }
 
   /// 正文落库后按设置上限淘汰最久未读的缓存；收藏词由数据层豁免。

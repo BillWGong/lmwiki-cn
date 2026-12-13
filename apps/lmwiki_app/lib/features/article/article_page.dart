@@ -1,6 +1,8 @@
 /// 词条详情页：原生渲染，不使用 WebView。
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -208,7 +210,8 @@ class _ArticleContentView extends ConsumerStatefulWidget {
       _ArticleContentViewState();
 }
 
-class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
+class _ArticleContentViewState extends ConsumerState<_ArticleContentView>
+    with WidgetsBindingObserver {
   late ScrollController _scrollController;
   final GlobalKey<_ArticleBodySectionState> _bodyKey =
       GlobalKey<_ArticleBodySectionState>();
@@ -217,6 +220,14 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
   void initState() {
     super.initState();
     _scrollController = _createController();
+    WidgetsBinding.instance.addObserver(this);
+    // 缓存命中且有已知变更迹象时，在首帧后静默验证；不阻塞阅读。
+    if (widget.view.needsRefresh) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(ref.read(articleProvider(widget.slug).notifier).refresh());
+      });
+    }
   }
 
   @override
@@ -231,9 +242,27 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _savePosition(widget.slug);
     _scrollController.dispose();
     super.dispose();
+  }
+
+  /// 从后台恢复时按新鲜度验证，不强制刷新（避免每次切回都请求）。
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    unawaited(ref.read(articleProvider(widget.slug).notifier).refresh());
+  }
+
+  /// 从官方编辑页返回后强制验证：用户可能已提交修改，也可能没有；
+  /// 无法可靠判断时以一次受控正文请求为准，不用请求失败覆盖缓存。
+  Future<void> _afterOfficialPage(Uri uri, String title) async {
+    await openOfficialWeb(context, uri, title: title);
+    if (!mounted) return;
+    await ref
+        .read(articleProvider(widget.slug).notifier)
+        .refresh(force: true);
   }
 
   ScrollController _createController() {
@@ -259,12 +288,16 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
         ? ReadingFontFamily.serif
         : ReadingFontFamily.sans;
     return SelectionArea(
-      child: NotificationListener<ScrollEndNotification>(
-        onNotification: (ScrollEndNotification notification) {
-          _savePosition(widget.slug);
-          return false;
-        },
-        child: ListView(
+      child: RefreshIndicator(
+        color: colors.accent,
+        onRefresh: () =>
+            ref.read(articleProvider(widget.slug).notifier).refresh(force: true),
+        child: NotificationListener<ScrollEndNotification>(
+          onNotification: (ScrollEndNotification notification) {
+            _savePosition(widget.slug);
+            return false;
+          },
+          child: ListView(
           controller: _scrollController,
           padding: const EdgeInsets.only(bottom: AppSpacing.huge),
           children: <Widget>[
@@ -305,6 +338,8 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
                               block.level <= 4,
                         ),
                         onOpenToc: () => _bodyKey.currentState?.openToc(),
+                        onOpenEdit: (Uri uri) =>
+                            _afterOfficialPage(uri, '编辑词条'),
                       ),
                     ),
                     Padding(
@@ -343,6 +378,7 @@ class _ArticleContentViewState extends ConsumerState<_ArticleContentView> {
             ),
           ],
         ),
+        ),
       ),
     );
   }
@@ -379,12 +415,14 @@ class _ArticleHeader extends StatelessWidget {
     required this.colors,
     required this.hasToc,
     required this.onOpenToc,
+    required this.onOpenEdit,
   });
 
   final FullArticleView view;
   final AppColors colors;
   final bool hasToc;
   final VoidCallback onOpenToc;
+  final ValueChanged<Uri> onOpenEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -477,8 +515,7 @@ class _ArticleHeader extends StatelessWidget {
                     child: _HeaderAction(
                       icon: Icons.edit_outlined,
                       label: '编辑',
-                      onTap: () =>
-                          openOfficialWeb(context, edit, title: '编辑词条'),
+                      onTap: () => onOpenEdit(edit),
                     ),
                   ),
               ],
@@ -852,6 +889,7 @@ class _ArticleBodySectionState extends State<_ArticleBodySection> {
       _referenceOffset = null;
     }
     if (oldWidget.view.slug != widget.view.slug ||
+        oldWidget.view.contentHash != widget.view.contentHash ||
         oldWidget.view.blocks.length != widget.view.blocks.length) {
       _rebuildAnchors();
     }

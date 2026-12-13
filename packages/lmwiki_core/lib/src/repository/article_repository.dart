@@ -48,6 +48,8 @@ final class FullArticleView extends ArticleView {
     this.errorCode,
     this.discussionUrl,
     this.discussionCount,
+    this.contentHash = '',
+    this.needsRefresh = false,
   });
 
   final int articleId;
@@ -72,6 +74,12 @@ final class FullArticleView extends ArticleView {
   /// 词条关联讨论串（来自页面 `#discuss-button`）；没有则为空。
   final String? discussionUrl;
   final int? discussionCount;
+
+  /// 正文内容哈希：用于判断静默刷新后正文是否真的变化。
+  final String contentHash;
+
+  /// 缓存可用但已知可能过期（首页最近编辑、sitemap 水位或 TTL）。
+  final bool needsRefresh;
 }
 
 /// 受限词条：只有标题、标签、原因与站外链接，**没有 blocks**。
@@ -128,6 +136,15 @@ abstract interface class LmWikiRepository {
   Future<SearchResults> search(SearchQuery query);
 
   Future<ArticleView> openArticle(String slug, {bool offline = false});
+
+  /// 验证已缓存词条是否更新；[force] 用于下拉刷新与编辑后返回。
+  ///
+  /// 失败时保留旧缓存并在 [FullArticleView.errorCode] 中给出原因。
+  Future<ArticleView> revalidateArticle(
+    String slug, {
+    bool force = false,
+    bool offline = false,
+  });
 
   /// 深链接校正：`pageId` 优先于 `slug`（词条被重命名时以 pageId 为准）。
   ///
@@ -222,8 +239,24 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
 
   @override
   Future<ArticleView> openArticle(String slug, {bool offline = false}) async {
-    final outcome = await _sync.open(slug, offline: offline);
+    return _viewOf(await _sync.open(slug, offline: offline), fallbackSlug: slug);
+  }
+
+  @override
+  Future<ArticleView> revalidateArticle(
+    String slug, {
+    bool force = false,
+    bool offline = false,
+  }) async {
+    return _viewOf(
+      await _sync.revalidate(slug, force: force, offline: offline),
+      fallbackSlug: slug,
+    );
+  }
+
+  ArticleView _viewOf(ArticleOutcome outcome, {required String fallbackSlug}) {
     final entry = outcome.entry;
+    final slug = entry?.slug ?? fallbackSlug;
     switch (outcome.kind) {
       case ArticleOutcomeKind.cached:
       case ArticleOutcomeKind.fetched:
@@ -243,14 +276,16 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
           errorCode: outcome.errorCode,
           discussionUrl: article.discussionUrl,
           discussionCount: article.discussionCount,
+          contentHash: article.contentHash,
+          needsRefresh: outcome.needsRevalidate,
         );
       case ArticleOutcomeKind.restricted:
         return RestrictedArticleView(
-          slug: entry?.slug ?? slug,
+          slug: slug,
           title: entry?.title ?? slug,
           tags: entry?.tags ?? const <String>[],
           reasons: outcome.reasons,
-          sourceUrl: 'https://lostmedia.wikidot.com${entry?.slug ?? slug}',
+          sourceUrl: 'https://lostmedia.wikidot.com$slug',
         );
       case ArticleOutcomeKind.missing:
         return MissingArticleView(
@@ -261,7 +296,7 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
         );
       case ArticleOutcomeKind.degraded:
         return MissingArticleView(
-          slug: entry?.slug ?? slug,
+          slug: slug,
           title: entry?.title ?? '',
           tags: entry?.tags ?? const <String>[],
           message: outcome.message ?? '暂时无法获取',
@@ -367,6 +402,17 @@ class LmWikiRepositoryImpl implements LmWikiRepository {
   @override
   void saveHome(HomeSnapshot snapshot) {
     _db.setSyncState(_homeSnapshotKey, encodeHomeSnapshot(snapshot));
+    // 首页最近编辑 / 最新发现是上游变化的可靠信号：
+    // 对应缓存若已存在，下次打开时先验证，避免继续读旧版正文。
+    for (final edit in snapshot.recentEdits) {
+      _db.markDocumentNeedsRevalidate(edit.slug);
+    }
+    for (final found in snapshot.found) {
+      _db.markDocumentNeedsRevalidate(found.slug);
+    }
+    for (final created in snapshot.recentCreated) {
+      _db.markDocumentNeedsRevalidate(created.slug);
+    }
   }
 
   /// 受限词条不得出现在首页任何模块（HO-5）。

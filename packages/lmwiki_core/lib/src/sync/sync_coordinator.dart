@@ -85,6 +85,7 @@ final class ArticleOutcome {
     this.reasons = const <String>[],
     this.message,
     this.errorCode,
+    this.needsRevalidate = false,
   });
 
   final ArticleOutcomeKind kind;
@@ -95,6 +96,9 @@ final class ArticleOutcome {
 
   /// 降级 / 回退时的稳定错误码，便于 UI 区分断网、超时与站点故障。
   final String? errorCode;
+
+  /// 缓存可用但已知可能需要验证更新（首页最近编辑、sitemap 水位或 TTL）。
+  final bool needsRevalidate;
 }
 
 /// 同步协调器。
@@ -116,7 +120,11 @@ class SyncCoordinator {
         _policy = policy,
         _clock = clock,
         _articleAdapter = ArticleAdapter(
-            scheduler: scheduler, baseUrl: baseUrl, parser: parser);
+          scheduler: scheduler,
+          baseUrl: baseUrl,
+          parser: parser,
+          clock: clock,
+        );
 
   final LmWikiDatabase _db;
   final RequestScheduler _scheduler;
@@ -128,6 +136,13 @@ class SyncCoordinator {
   final ArticleAdapter _articleAdapter;
 
   static const Duration _indexTtl = Duration(hours: 24);
+
+  /// 缓存正文的默认新鲜期。超过后再次打开会在展示缓存的同时静默验证。
+  static const Duration articleRevalidateInterval = Duration(minutes: 10);
+
+  /// 同一词条正在进行的重新验证请求（并发合并）。
+  final Map<String, Future<ArticleOutcome>> _revalidating =
+      <String, Future<ArticleOutcome>>{};
 
   /// 首启 / 过期后的轻量同步：`/all:all` + sitemap.xml（≤2 请求）。
   Future<SyncReport> bootstrap({bool force = false}) async {
@@ -339,7 +354,11 @@ class SyncCoordinator {
         cached.parserVersion == ArticleDocument.currentParserVersion) {
       _db.recordRead(entry.id!, scrollProgress: null);
       return ArticleOutcome(
-          kind: ArticleOutcomeKind.cached, article: cached, entry: entry);
+        kind: ArticleOutcomeKind.cached,
+        article: cached,
+        entry: entry,
+        needsRevalidate: _needsRevalidate(entry, cached),
+      );
     }
     if (offline) {
       return ArticleOutcome(
@@ -369,6 +388,116 @@ class SyncCoordinator {
         entry: entry,
         message: error.code,
         errorCode: error.code,
+      );
+    }
+  }
+
+  /// 验证已缓存词条是否更新。
+  ///
+  /// 与 [open] 的区别：缓存新鲜且没有已知变更时直接返回，不发请求；
+  /// 需要验证时复用同一请求（并发合并），失败保留旧缓存。
+  /// 强制刷新（下拉刷新、从编辑页返回）传 [force]。
+  Future<ArticleOutcome> revalidate(
+    String slug, {
+    bool force = false,
+    bool offline = false,
+    RequestPriority priority = RequestPriority.userInteractive,
+  }) async {
+    var normalized = slug.startsWith('/') ? slug : '/$slug';
+    final alias = _db.resolveAlias(normalized);
+    if (alias != null) normalized = alias;
+
+    final entry = _db.findIndexBySlug(normalized);
+    if (entry == null) {
+      return const ArticleOutcome(
+          kind: ArticleOutcomeKind.missing, message: '词条不在索引中');
+    }
+    final restriction = _db.getRestriction(entry.id!);
+    if (entry.tier.isBlocked || (restriction?.isBlocked ?? false)) {
+      return ArticleOutcome(
+        kind: ArticleOutcomeKind.restricted,
+        entry: entry,
+        reasons: restriction?.reasons ?? const <String>['tag_rule'],
+      );
+    }
+    final cached = _db.loadDocument(slug: normalized);
+    if (cached == null) {
+      return open(normalized, offline: offline);
+    }
+    if (offline) {
+      return ArticleOutcome(
+        kind: ArticleOutcomeKind.cached,
+        article: cached,
+        entry: entry,
+        message: '离线，展示本地缓存',
+        errorCode: 'network_unavailable',
+        needsRevalidate: true,
+      );
+    }
+    if (!force && !_needsRevalidate(entry, cached)) {
+      return ArticleOutcome(
+          kind: ArticleOutcomeKind.cached, article: cached, entry: entry);
+    }
+    final pending = _revalidating[normalized];
+    if (pending != null) return pending;
+
+    final future = _revalidateNow(entry, cached, priority: priority);
+    _revalidating[normalized] = future;
+    try {
+      return await future;
+    } finally {
+      _revalidating.remove(normalized);
+    }
+  }
+
+  /// 判断缓存是否需要验证：已知变更优先，其次水位与新鲜期。
+  bool _needsRevalidate(ArticleIndexEntry entry, ArticleDocument document) {
+    if (document.parserVersion != ArticleDocument.currentParserVersion) {
+      return true;
+    }
+    final id = entry.id;
+    if (id != null && _db.documentNeedsRevalidate(id)) return true;
+    final hint = entry.lastModifiedHint;
+    if (hint != null &&
+        hint.isAfter(document.fetchedAt.add(const Duration(minutes: 2)))) {
+      return true;
+    }
+    return _clock.now().difference(document.fetchedAt) >
+        articleRevalidateInterval;
+  }
+
+  Future<ArticleOutcome> _revalidateNow(
+    ArticleIndexEntry entry,
+    ArticleDocument cached, {
+    required RequestPriority priority,
+  }) async {
+    try {
+      return await _refreshArticle(entry, priority: priority);
+    } on LmWikiError catch (error) {
+      if (error is HttpStatusError &&
+          (error.statusCode == 404 || error.statusCode == 410)) {
+        // 上游确认删除 / 不可访问：只失效正文，保留索引、收藏与历史。
+        final id = entry.id;
+        if (id != null) _db.deleteDocument(id);
+        _db.applyIndexChanges(
+          upserts: const <ArticleIndexEntry>[],
+          removedSlugs: <String>[entry.slug],
+          snapshotAt: _clock.now(),
+        );
+        return ArticleOutcome(
+          kind: ArticleOutcomeKind.missing,
+          entry: _db.findIndexBySlug(entry.slug),
+          message: '词条已被删除或不再可访问',
+        );
+      }
+      // 网络失败、超时、站点故障与预算不足都不得覆盖有效缓存。
+      return ArticleOutcome(
+        kind: ArticleOutcomeKind.cached,
+        article: cached,
+        entry: entry,
+        message: '在线更新失败，展示缓存：${error.code}',
+        errorCode: error.code,
+        needsRevalidate: true,
       );
     }
   }
