@@ -671,9 +671,9 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 
 ### 14.4 GitHub 与基线
 
-- 开发分支：`phase5.2/skill-driven-refinement`（HEAD `bd8c15b`）；稳定基线 `main` 保持 `9893daa`。
+- 开发分支：`phase5.2/skill-driven-refinement`（HEAD `ed057a9`）；稳定基线 `main` 保持 `9893daa`。
 - 私有仓库：`https://github.com/BillWGong/lmwiki-cn`，已验证 `visibility=PRIVATE`、`isPrivate=true`。
-- 已同步：`main` 41 个提交、开发分支 44 个提交；标签 `phase5.1-baseline`、`phase5.1-cplus`。
+- 已同步：`main` 41 个提交、开发分支 48 个提交；标签 `phase5.1-baseline`、`phase5.1-cplus`。
 - 全历史安全审计：未发现 API Key、Token、密码、Cookie、私钥、keystore、`.env`、数据库或 APK
   进入历史；仅有两个 4.4MB 的设计对比 PNG。`.gitignore` 已补充签名、APK、Kotlin 缓存与
   golden 失败目录。
