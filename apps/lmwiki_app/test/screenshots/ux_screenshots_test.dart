@@ -50,6 +50,8 @@ Future<void> _loadFont(String family, String path) async {
 Future<void> _loadFonts() async {
   await _loadFont('PingFang SC', '$_fontDir/NotoSansCJK-Regular.ttc');
   await _loadFont('Songti SC', _songti);
+  // 宋体缺字（如 en dash）时回退到可用的 CJK 字体，避免截图出现豆腐块。
+  await _loadFont('Noto Serif SC', '$_fontDir/NotoSansCJK-Regular.ttc');
   // 测试环境没有 SF Mono，用 CJK 字体顶替，避免编号显示成方块。
   await _loadFont('SF Mono', '$_fontDir/NotoSansCJK-Regular.ttc');
   await _loadFont('MaterialIcons', _materialIcons);
@@ -65,15 +67,65 @@ class _FixtureTransport implements HttpTransport {
     HttpRequestSpec spec, {
     CancelToken? cancelToken,
   }) async {
+    // 社区脉搏需要论坛首页；截图里使用真实夹具，不伪造板块与用户。
+    final isForum = spec.url.path == '/forum/start';
+    final html = isForum
+        ? File('../../research/fixtures/community/forum_start.html')
+              .readAsStringSync()
+        : body;
     return HttpResponseData(
       statusCode: 200,
       headers: const <String, String>{
         'content-type': 'text/html; charset=utf-8',
       },
-      bodyBytes: utf8.encode(body),
+      bodyBytes: utf8.encode(html),
       finalUrl: spec.url,
     );
   }
+
+  @override
+  void close() {}
+}
+
+/// 上游返回 404，用于截取真实错误态；4xx 不触发调度器重试。
+class _ErrorTransport implements HttpTransport {
+  const _ErrorTransport();
+
+  @override
+  Future<HttpResponseData> send(
+    HttpRequestSpec spec, {
+    CancelToken? cancelToken,
+  }) async {
+    return HttpResponseData(
+      statusCode: 404,
+      headers: const <String, String>{},
+      bodyBytes: const <int>[],
+      finalUrl: spec.url,
+    );
+  }
+
+  @override
+  void close() {}
+}
+
+/// 正文图片用本地示例位图；头像走官方地址时失败，展示真实的首字母降级。
+class _ScreenshotMediaLoader extends MediaLoader {
+  _ScreenshotMediaLoader(this.bytes);
+
+  final Uint8List bytes;
+
+  @override
+  Future<Uint8List> load(Uri url) {
+    if (url.path == '/avatar.php') {
+      return Future<Uint8List>.error(
+        StateError('avatar skipped in screenshot'),
+      );
+    }
+    return Future<Uint8List>.value(bytes);
+  }
+
+  @override
+  void forget(Uri url) {}
 
   @override
   void close() {}
@@ -239,6 +291,44 @@ ArticleDocument _longDocument() {
   );
 }
 
+/// 长标题 + 少内容 + 无图片：检查首屏排版与空态，不压缩真实标题。
+ArticleDocument _longTitleDocument() {
+  return ArticleDocument(
+    slug: '/long-title',
+    url: 'https://lostmedia.wikidot.com/long-title',
+    title: '一段只在深夜电视里出现过的城市监控录像与它的三次重播记录（1996–2001）',
+    tags: const <String>['丢失', '电视', 'cn'],
+    blocks: <ContentBlock>[
+      ParagraphBlock(
+        inlines: <InlineContent>[
+          const TextInline(
+            text:
+                '这是一条内容很少的词条：目前只有重播时间和两位观众的回忆，'
+                '没有找到可验证的录像带，也没有任何视频站转载记录。',
+          ),
+        ],
+      ),
+      HeadingBlock(
+        level: 2,
+        inlines: <InlineContent>[const TextInline(text: '已知线索')],
+      ),
+      ParagraphBlock(
+        inlines: <InlineContent>[
+          const TextInline(text: '重播集中在 1996 年冬天，片头没有台标，只有一段持续数秒的雪花。'),
+        ],
+      ),
+    ],
+    metadata: ArticleMetadata(
+      createdAt: DateTime.utc(2026, 12, 10),
+      createdBy: 'BillWGong',
+      lastEditedAt: DateTime.utc(2026, 12, 10),
+      lastEditedBy: 'BillWGong',
+    ),
+    fetchedAt: DateTime.utc(2026, 12, 12),
+    contentHash: 'hash-long-title',
+  );
+}
+
 AppEnvironment _environment({bool offline = false}) => createTestEnvironment(
   enableHomeModules: true,
   offline: offline,
@@ -256,13 +346,18 @@ AppEnvironment _environment({bool offline = false}) => createTestEnvironment(
     ),
     sampleEntry(slug: '/duowei', title: '多维爱眼体操', tags: <String>['部分发现', '音频']),
     sampleEntry(
+      slug: '/long-title',
+      title: '一段只在深夜电视里出现过的城市监控录像与它的三次重播记录（1996–2001）',
+      tags: <String>['丢失', '电视', 'cn'],
+    ),
+    sampleEntry(
       slug: '/adult',
       title: '含内容警告的词条',
       tags: <String>['成人内容'],
       tier: ContentTier.restricted,
     ),
   ],
-  documents: <ArticleDocument>[_longDocument()],
+  documents: <ArticleDocument>[_longDocument(), _longTitleDocument()],
 );
 
 Future<void> _pump(
@@ -293,6 +388,7 @@ Future<void> _pumpArticle(
   WidgetTester tester,
   String slug, {
   MediaLoader? media,
+  bool dark = false,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
@@ -317,7 +413,7 @@ Future<void> _pumpArticle(
       ],
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(),
+        theme: dark ? AppTheme.dark() : AppTheme.light(),
         routerConfig: router,
       ),
     ),
@@ -454,6 +550,32 @@ void main() {
     );
   }, skip: !enabled);
 
+  testWidgets('词条阅读（深色）', (WidgetTester tester) async {
+    final bytes = await _sampleImage(tester);
+    await _pumpArticle(
+      tester,
+      'long',
+      media: FakeMediaLoader(bytes: bytes),
+      dark: true,
+    );
+    await _primeImages(tester, bytes);
+    await _settleImages(tester);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('../../../../docs/screenshots/ux/19_article_dark.png'),
+    );
+  }, skip: !enabled);
+
+  testWidgets('长标题、少内容、无图词条', (WidgetTester tester) async {
+    await _pumpArticle(tester, 'long-title');
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile(
+        '../../../../docs/screenshots/ux/21_article_long_title.png',
+      ),
+    );
+  }, skip: !enabled);
+
   testWidgets('目录', (WidgetTester tester) async {
     await _pumpArticle(tester, 'long');
     await tester.tap(find.text('目录'));
@@ -476,14 +598,39 @@ void main() {
     );
   }, skip: !enabled);
 
-  testWidgets('社区动态', (WidgetTester tester) async {
-    await _pump(tester, _environment());
+  testWidgets('社区动态（浅色）', (WidgetTester tester) async {
+    await _pump(
+      tester,
+      _environment(),
+      media: _ScreenshotMediaLoader(base64Decode(onePixelPng)),
+    );
     await tapNav(tester, '社区');
+    // 论坛首页请求受全局 1.2s 间隔约束，等它完成后再截图。
+    await tester.pump(const Duration(milliseconds: 1400));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('最新发现'));
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('../../../../docs/screenshots/ux/08_activity.png'),
+    );
+  }, skip: !enabled);
+
+  testWidgets('社区动态（深色）', (WidgetTester tester) async {
+    await _pump(
+      tester,
+      _environment(),
+      settings: const AppSettings(theme: ThemePreference.dark),
+      media: _ScreenshotMediaLoader(base64Decode(onePixelPng)),
+    );
+    await tapNav(tester, '社区');
+    await tester.pump(const Duration(milliseconds: 1400));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('最新发现'));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('../../../../docs/screenshots/ux/20_activity_dark.png'),
     );
   }, skip: !enabled);
 
@@ -620,6 +767,42 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('../../../../docs/screenshots/ux/18_video_poster.png'),
+    );
+  }, skip: !enabled);
+
+  testWidgets('首页加载中', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          appEnvironmentProvider.overrideWithValue(_environment()),
+          settingsStoreProvider.overrideWithValue(MemorySettingsStore()),
+          mediaLoaderProvider.overrideWithValue(FakeMediaLoader()),
+        ],
+        child: const LmWikiApp(),
+      ),
+    );
+    await tester.pump();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('../../../../docs/screenshots/ux/22_home_loading.png'),
+    );
+  }, skip: !enabled);
+
+  testWidgets('首页加载失败', (WidgetTester tester) async {
+    final environment = createTestEnvironment(
+      enableHomeModules: true,
+      transportFactory: _ErrorTransport.new,
+      index: <ArticleIndexEntry>[sampleEntry(slug: '/long', title: '失传的动画短片')],
+    );
+    await _pump(tester, environment);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('重试'), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('../../../../docs/screenshots/ux/23_home_error.png'),
     );
   }, skip: !enabled);
 }

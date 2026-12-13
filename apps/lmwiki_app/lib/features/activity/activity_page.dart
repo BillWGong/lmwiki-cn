@@ -14,11 +14,14 @@ import '../../core/link_launcher.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/components/app_pressable.dart';
 import '../../design_system/components/foundation.dart';
 import '../../design_system/components/segmented_tabs.dart';
 import '../../design_system/components/states.dart';
 import '../../navigation/routes.dart';
+import '../community/forum_controllers.dart';
 import '../community/forum_pages.dart';
+import '../community/widgets/user_avatar.dart';
 import '../community/widgets/user_mention.dart';
 import '../home/home_controller.dart';
 import 'forum_feed_controller.dart';
@@ -90,6 +93,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               onChanged: (int value) => setState(() => _segment = value),
             ),
             if (_segment == 0) ...<Widget>[
+              const _CommunityPulse(),
               _DynamicFilters(
                 tab: _tab,
                 showSubscribed: subscriptions.isNotEmpty,
@@ -151,7 +155,11 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
         final item = items[index];
         return _ActivityRow(
           title: item.title,
-          meta: item.tags.take(3).join(' · '),
+          meta: <String>[
+            '新建',
+            if (item.tags.isNotEmpty) item.tags.take(3).join(' · '),
+          ].join(' · '),
+          leading: const _EventGlyph(icon: Icons.add, emphasized: true),
           onTap: () => context.push(AppRoutes.article(item.slug)),
         );
       },
@@ -167,7 +175,10 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
         final item = snapshot.recentEdits[index];
         return _ActivityRow(
           title: item.title,
-          meta: item.editedAt == null ? '' : _formatTime(item.editedAt!),
+          meta: <String>[
+            '编辑',
+            if (item.editedAt != null) _formatTime(item.editedAt!),
+          ].join(' · '),
           footer: UserMention(
             user: UserReference(
               name: item.editor.name,
@@ -176,7 +187,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               avatarUrl: item.editor.avatarUrl,
               source: 'home_recent_edits',
             ),
-            avatarSize: 18,
+            avatarSize: 20,
             style: context.text.micro,
           ),
           onTap: () => context.push(AppRoutes.article(item.slug)),
@@ -196,9 +207,18 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
         return _ActivityRow(
           title: item.title,
           meta: <String>[
-            if (item.dateLabel != null) item.dateLabel!,
             if (item.actors.isNotEmpty) '由 ${item.actors.join('、')} $phrase',
           ].join(' · '),
+          leading: const _EventGlyph(icon: Icons.explore_outlined),
+          trailing: item.dateLabel == null
+              ? null
+              : Text(
+                  item.dateLabel!,
+                  style: context.text.mono.copyWith(
+                    fontSize: 10.5,
+                    color: context.colors.inkTertiary,
+                  ),
+                ),
           onTap: () => context.push(AppRoutes.article(item.slug)),
         );
       },
@@ -394,9 +414,19 @@ class _ForumTab extends ConsumerWidget {
             return _ActivityRow(
               title: item.title,
               meta: <String>[
-                if (item.publishedAt != null) _formatTime(item.publishedAt!),
+                '讨论',
                 if (item.author != null) item.author!,
               ].join(' · '),
+              leading: const _EventGlyph(icon: Icons.forum_outlined),
+              trailing: item.publishedAt == null
+                  ? null
+                  : Text(
+                      _formatTime(item.publishedAt!),
+                      style: context.text.mono.copyWith(
+                        fontSize: 10.5,
+                        color: context.colors.inkTertiary,
+                      ),
+                    ),
               onTap: () {
                 final uri = Uri.tryParse(item.url);
                 final threadId = uri == null
@@ -423,12 +453,180 @@ class _ForumTab extends ConsumerWidget {
   }
 }
 
+class _CommunityPulse extends ConsumerWidget {
+  const _CommunityPulse();
+
+  /// 进入动态页时读取一次论坛首页快照（内存缓存 5 分钟），
+  /// 只用于展示「正在讨论」；不预取板块与主题正文。
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final forum = ref.watch(forumIndexProvider);
+    return forum.when(
+      loading: () => const SizedBox.shrink(),
+      error: (Object error, StackTrace stackTrace) => const SizedBox.shrink(),
+      data: (ForumIndex index) {
+        final categories =
+            <ForumCategory>[
+                for (final group in index.groups) ...group.categories,
+              ].where((ForumCategory c) => c.lastPostBy != null).toList()
+              ..sort((ForumCategory a, ForumCategory b) {
+                final left = a.lastPostAt;
+                final right = b.lastPostAt;
+                if (left == null && right == null) return 0;
+                if (left == null) return 1;
+                if (right == null) return -1;
+                return right.compareTo(left);
+              });
+        if (categories.isEmpty) return const SizedBox.shrink();
+        final colors = context.colors;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.md,
+            AppSpacing.page,
+            0,
+          ),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+            decoration: BoxDecoration(
+              color: colors.surfaceAlt,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Container(
+                      width: 5,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: colors.accent,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '正在讨论',
+                      style: context.text.micro.copyWith(
+                        color: colors.accent,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    const Spacer(),
+                    AppPressable(
+                      onTap: () => context.push(AppRoutes.forum),
+                      semanticLabel: '查看全部论坛板块',
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              '全部板块',
+                              style: context.text.micro.copyWith(
+                                color: colors.inkSecondary,
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right,
+                              size: 14,
+                              color: colors.inkTertiary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                for (final category in categories.take(2))
+                  _PulseRow(category: category),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _PulseRow extends StatelessWidget {
+  const _PulseRow({required this.category});
+
+  final ForumCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = category.lastPostBy!;
+    final time = category.lastPostAt;
+    return AppPressable(
+      onTap: () => context.push(AppRoutes.forumCategory(category.id)),
+      semanticLabel: '${category.title}，${user.name} 最近回复',
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: <Widget>[
+            UserAvatar(user: user, size: 28),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    category.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall.copyWith(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    <String>[
+                      user.name,
+                      if (time != null) _formatPulseTime(time),
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.micro.copyWith(
+                      color: context.colors.inkTertiary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${category.threadCount} 主题',
+              style: context.text.micro.copyWith(
+                color: context.colors.inkTertiary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _formatPulseTime(DateTime time) {
+    final local = time.toLocal();
+    return '${local.month}月${local.day}日 '
+        '${local.hour.toString().padLeft(2, '0')}:'
+        '${local.minute.toString().padLeft(2, '0')}';
+  }
+}
+
 class _ActivityRow extends StatelessWidget {
   const _ActivityRow({
     required this.title,
     required this.meta,
     required this.onTap,
     this.footer,
+    this.leading,
+    this.trailing,
   });
 
   final String title;
@@ -438,10 +636,17 @@ class _ActivityRow extends StatelessWidget {
   /// 作者等可点击的身份信息，放在标题下方。
   final Widget? footer;
 
+  /// 事件类型图示；没有头像的动态使用它建立视觉节奏。
+  final Widget? leading;
+
+  /// 右侧日期等次要信息，形成可扫读的时间列。
+  final Widget? trailing;
+
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
+      semanticLabel: title,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.page,
@@ -450,6 +655,10 @@ class _ActivityRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
+            if (leading != null) ...<Widget>[
+              leading!,
+              const SizedBox(width: 10),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -476,8 +685,38 @@ class _ActivityRow extends StatelessWidget {
                 ],
               ),
             ),
+            if (trailing != null) ...<Widget>[
+              const SizedBox(width: AppSpacing.sm),
+              Padding(padding: const EdgeInsets.only(top: 3), child: trailing!),
+            ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _EventGlyph extends StatelessWidget {
+  const _EventGlyph({required this.icon, this.emphasized = false});
+
+  final IconData icon;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      width: 28,
+      height: 28,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: emphasized ? colors.accentSoft : colors.surfaceAlt,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(
+        icon,
+        size: 15,
+        color: emphasized ? colors.accent : colors.inkSecondary,
       ),
     );
   }

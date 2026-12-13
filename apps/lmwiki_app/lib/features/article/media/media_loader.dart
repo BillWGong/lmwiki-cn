@@ -247,8 +247,8 @@ class MediaLoader {
     if (error is TimeoutException) {
       return const MediaLoadError('图片加载超时，请重试');
     }
-    if (error is SocketException) {
-      return const MediaLoadError('网络似乎不可用，图片没有加载');
+    if (error is HandshakeException || error is SocketException) {
+      return const MediaLoadError('图片所在域名在当前网络无法连接，可尝试切换网络');
     }
     return const MediaLoadError('图片加载失败');
   }

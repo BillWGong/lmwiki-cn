@@ -23,14 +23,7 @@ class StatusBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Container(
-            width: 5,
-            height: 5,
-            decoration: BoxDecoration(
-              color: visual.color,
-              shape: BoxShape.circle,
-            ),
-          ),
+          Icon(visual.icon, size: 13, color: visual.color),
           const SizedBox(width: AppSpacing.xs),
           Text(
             visual.label,

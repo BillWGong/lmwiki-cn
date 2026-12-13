@@ -90,28 +90,40 @@ class ArticleBody extends StatelessWidget {
           padding: EdgeInsets.only(top: topPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              for (var index = 0; index < blocks.length; index++)
-                _BlockView(
-                  block: blocks[index],
-                  onInternalLink: onInternalLink,
-                  onExternalLink: onExternalLink,
-                  fontFamily: fontFamily,
-                  scale: scale,
-                  lineHeight: lineHeight,
-                  anchorKey: headingKeys[index],
-                  footnoteKeys: footnoteKeys,
-                  footnoteRefCounts: footnoteRefCounts,
-                  activeFootnote: activeFootnote,
-                  onFootnoteReturn: onFootnoteReturn,
-                  media: media,
-                  embedPlayerBuilder: embedPlayerBuilder,
-                ),
-            ],
+            children: _buildBlocks(),
           ),
         ),
       ),
     );
+  }
+
+  List<Widget> _buildBlocks() {
+    final result = <Widget>[];
+    var leadSeen = false;
+    for (var index = 0; index < blocks.length; index++) {
+      final block = blocks[index];
+      final isLead = !leadSeen && block is ParagraphBlock;
+      if (isLead) leadSeen = true;
+      result.add(
+        _BlockView(
+          block: block,
+          onInternalLink: onInternalLink,
+          onExternalLink: onExternalLink,
+          fontFamily: fontFamily,
+          scale: scale,
+          lineHeight: lineHeight,
+          anchorKey: headingKeys[index],
+          footnoteKeys: footnoteKeys,
+          footnoteRefCounts: footnoteRefCounts,
+          activeFootnote: activeFootnote,
+          onFootnoteReturn: onFootnoteReturn,
+          media: media,
+          embedPlayerBuilder: embedPlayerBuilder,
+          isLeadParagraph: isLead,
+        ),
+      );
+    }
+    return result;
   }
 }
 
@@ -133,6 +145,7 @@ class _BlockView extends StatelessWidget {
     this.onFootnoteReturn,
     this.media,
     this.embedPlayerBuilder,
+    this.isLeadParagraph = false,
   });
 
   final ContentBlock block;
@@ -148,6 +161,9 @@ class _BlockView extends StatelessWidget {
   final ValueChanged<int>? onFootnoteReturn;
   final MediaLoader? media;
   final EmbedPlayerBuilder? embedPlayerBuilder;
+
+  /// 正文第一段：稍微放大，建立编辑式阅读入口。
+  final bool isLeadParagraph;
 
   TextStyle _bodyStyle(BuildContext context) {
     final text = context.text;
@@ -199,11 +215,17 @@ class _BlockView extends StatelessWidget {
           ),
         );
       case final ParagraphBlock paragraph:
+        final style = isLeadParagraph
+            ? _bodyStyle(context).copyWith(
+                fontSize: (_bodyStyle(context).fontSize ?? 16) + 1.2,
+                height: lineHeight,
+              )
+            : _bodyStyle(context);
         return Padding(
           padding: EdgeInsets.only(bottom: AppSpacing.paragraph * scale),
           child: _InlineText(
             inlines: paragraph.inlines,
-            style: _bodyStyle(context),
+            style: style,
             onInternalLink: onInternalLink,
             onExternalLink: onExternalLink,
           ),

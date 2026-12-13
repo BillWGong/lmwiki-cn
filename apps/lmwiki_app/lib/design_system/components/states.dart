@@ -95,7 +95,7 @@ class _SkeletonRowsState extends State<SkeletonRows>
       child: AnimatedBuilder(
         animation: _controller,
         builder: (BuildContext context, Widget? child) {
-          final opacity = reduce ? 0.5 : 0.35 + _controller.value * 0.35;
+          final opacity = reduce ? 0.6 : 0.5 + _controller.value * 0.3;
           return Opacity(opacity: opacity, child: child);
         },
         child: Column(

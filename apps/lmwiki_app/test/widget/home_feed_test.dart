@@ -96,12 +96,12 @@ void main() {
     expect(find.text('最近创建'), findsOneWidget);
     expect(find.text('最近编辑'), findsOneWidget);
     expect(find.text('全站通告'), findsOneWidget);
-    expect(find.text('随机看看'), findsOneWidget);
+    expect(find.text('随机档案'), findsOneWidget);
 
     // HO-5：受限词条不出现在首页任何模块。
     expect(find.textContaining('KANG虚拟机'), findsNothing);
     // 正常词条正常展示。
-    expect(find.textContaining('美美'), findsWidgets);
+    expect(find.textContaining('多维爱眼体操'), findsWidgets);
   });
 
   testWidgets('更多入口进入对应动态分类，并保留原模块内容', (WidgetTester tester) async {
@@ -139,7 +139,7 @@ void main() {
     expect(find.text('暂时没有可显示的站点动态'), findsOneWidget);
     expect(find.text('站点概览'), findsNothing);
     expect(find.text('最新发现'), findsNothing);
-    expect(find.text('随机看看'), findsOneWidget);
+    expect(find.text('随机档案'), findsOneWidget);
   });
 
   testWidgets('预算耗尽时继续展示持久化快照，且不显示无效重试', (WidgetTester tester) async {

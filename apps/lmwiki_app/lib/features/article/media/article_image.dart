@@ -11,6 +11,7 @@ import 'package:lmwiki_core/lmwiki_core.dart';
 import '../../../design_system/app_colors.dart';
 import '../../../design_system/app_spacing.dart';
 import '../../../design_system/app_typography.dart';
+import '../../../core/link_launcher.dart';
 import 'image_viewer.dart';
 import 'media_loader.dart';
 
@@ -186,11 +187,17 @@ class _ArticleImageState extends State<ArticleImage> {
                     final retryable = error is MediaLoadError
                         ? error.retryable
                         : true;
+                    final message = error is MediaLoadError
+                        ? error.message
+                        : (retryable ? '图片没有加载出来' : '这张图片暂时无法显示');
                     return _ImageFrame(
                       height: 132,
                       child: _ImageFailure(
-                        message: retryable ? '图片没有加载出来' : '这张图片暂时无法显示',
+                        message: message,
                         onRetry: retryable ? _retry : null,
+                        onOpenExternal: retryable && _uri != null
+                            ? () => openExternalLink(context, _uri!)
+                            : null,
                       ),
                     );
                   }
@@ -209,6 +216,9 @@ class _ArticleImageState extends State<ArticleImage> {
                     alignment: widget.alignment,
                     cacheWidth: cacheWidth,
                     gaplessPlayback: true,
+                    semanticLabel: widget.alt.isNotEmpty
+                        ? widget.alt
+                        : (widget.caption.isNotEmpty ? widget.caption : '词条图片'),
                     // 解码完成前先占位，避免图片加载时正文跳动。
                     frameBuilder:
                         (
@@ -377,10 +387,15 @@ class _ImageFrame extends StatelessWidget {
 }
 
 class _ImageFailure extends StatelessWidget {
-  const _ImageFailure({required this.message, this.onRetry});
+  const _ImageFailure({
+    required this.message,
+    this.onRetry,
+    this.onOpenExternal,
+  });
 
   final String message;
   final VoidCallback? onRetry;
+  final VoidCallback? onOpenExternal;
 
   @override
   Widget build(BuildContext context) {
@@ -394,14 +409,31 @@ class _ImageFailure extends StatelessWidget {
           ),
           textAlign: TextAlign.center,
         ),
-        if (onRetry != null)
-          TextButton(
-            onPressed: onRetry,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(0, AppSpacing.touchTarget),
-              visualDensity: VisualDensity.compact,
-            ),
-            child: const Text('重试'),
+        if (onRetry != null || onOpenExternal != null)
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 4,
+            children: <Widget>[
+              if (onRetry != null)
+                TextButton(
+                  onPressed: onRetry,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, AppSpacing.touchTarget),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: const Text('重试'),
+                ),
+              if (onOpenExternal != null)
+                TextButton(
+                  onPressed: onOpenExternal,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, AppSpacing.touchTarget),
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: context.colors.inkSecondary,
+                  ),
+                  child: const Text('在浏览器打开'),
+                ),
+            ],
           ),
       ],
     );

@@ -325,6 +325,11 @@ class _ViewerPageState extends State<_ViewerPage>
                     key: ValueKey<String>('viewer-image-$_attempt'),
                     fit: BoxFit.contain,
                     gaplessPlayback: true,
+                    semanticLabel: widget.image.alt.isNotEmpty
+                        ? widget.image.alt
+                        : (widget.image.caption.isNotEmpty
+                              ? widget.image.caption
+                              : '词条图片'),
                     errorBuilder:
                         (
                           BuildContext context,

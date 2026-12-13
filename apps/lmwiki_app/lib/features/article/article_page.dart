@@ -16,6 +16,7 @@ import '../../design_system/app_colors.dart';
 import '../../design_system/app_motion.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/components/app_pressable.dart';
 import '../../design_system/components/app_top_bar.dart';
 import '../../design_system/components/badges.dart';
 import '../../design_system/components/foundation.dart';
@@ -414,57 +415,83 @@ class _ArticleHeader extends StatelessWidget {
         const SizedBox(height: 9),
         Text(view.title, style: context.text.display),
         if (hasCreated || hasEdited) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          if (hasCreated)
-            _AuthorLine(
-              label: '创建',
-              reference: metadata.createdByRef,
-              name: metadata.createdBy,
-              time: metadata.createdAt,
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            decoration: BoxDecoration(
+              color: colors.surfaceAlt,
+              borderRadius: BorderRadius.circular(10),
             ),
-          if (hasEdited)
-            _AuthorLine(
-              label: '最近编辑',
-              reference: metadata.lastEditedByRef,
-              name: metadata.lastEditedBy,
-              time: metadata.lastEditedAt,
+            child: Column(
+              children: <Widget>[
+                if (hasCreated)
+                  _AuthorLine(
+                    label: '创建',
+                    reference: metadata.createdByRef,
+                    name: metadata.createdBy,
+                    time: metadata.createdAt,
+                  ),
+                if (hasCreated && hasEdited) const SizedBox(height: 6),
+                if (hasEdited)
+                  _AuthorLine(
+                    label: '最近编辑',
+                    reference: metadata.lastEditedByRef,
+                    name: metadata.lastEditedBy,
+                    time: metadata.lastEditedAt,
+                  ),
+              ],
             ),
+          ),
         ],
-        const SizedBox(height: AppSpacing.xs),
-        Row(
-          children: <Widget>[
-            if (hasToc)
-              _HeaderAction(
-                icon: Icons.toc_outlined,
-                label: '目录',
-                onTap: onOpenToc,
-              ),
-            if (discussion != null)
-              _HeaderAction(
-                icon: Icons.forum_outlined,
-                label: view.discussionCount == null
-                    ? '讨论'
-                    : '讨论 ${view.discussionCount}',
-                onTap: () {
-                  final threadId = CommunityUrls.parseThreadPath(
-                    discussion.path,
-                  );
-                  if (threadId == null) {
-                    openExternalLink(context, discussion);
-                    return;
-                  }
-                  context.push(AppRoutes.forumThread(threadId));
-                },
-              ),
-            if (edit != null)
-              _HeaderAction(
-                icon: Icons.edit_outlined,
-                label: '编辑',
-                onTap: () => openOfficialWeb(context, edit, title: '编辑词条'),
-              ),
-          ],
-        ),
         const SizedBox(height: AppSpacing.sm),
+        if (hasToc || discussion != null || edit != null)
+          Container(
+            decoration: BoxDecoration(
+              border: Border.all(color: colors.line),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: <Widget>[
+                if (hasToc)
+                  Expanded(
+                    child: _HeaderAction(
+                      icon: Icons.toc_outlined,
+                      label: '目录',
+                      onTap: onOpenToc,
+                    ),
+                  ),
+                if (discussion != null)
+                  Expanded(
+                    child: _HeaderAction(
+                      icon: Icons.forum_outlined,
+                      label: view.discussionCount == null
+                          ? '讨论'
+                          : '讨论 ${view.discussionCount}',
+                      onTap: () {
+                        final threadId = CommunityUrls.parseThreadPath(
+                          discussion.path,
+                        );
+                        if (threadId == null) {
+                          openExternalLink(context, discussion);
+                          return;
+                        }
+                        context.push(AppRoutes.forumThread(threadId));
+                      },
+                    ),
+                  ),
+                if (edit != null)
+                  Expanded(
+                    child: _HeaderAction(
+                      icon: Icons.edit_outlined,
+                      label: '编辑',
+                      onTap: () =>
+                          openOfficialWeb(context, edit, title: '编辑词条'),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        const SizedBox(height: AppSpacing.md),
       ],
     );
   }
@@ -503,15 +530,24 @@ class _AuthorLine extends StatelessWidget {
       color: context.colors.inkTertiary,
     );
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
       child: Row(
         children: <Widget>[
-          SizedBox(width: 58, child: Text(label, style: style)),
+          SizedBox(
+            width: 54,
+            child: Text(
+              label,
+              style: context.text.micro.copyWith(
+                color: context.colors.inkTertiary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
           if (reference != null)
             Flexible(
               child: UserMention(
                 user: reference!,
-                avatarSize: 20,
+                avatarSize: 22,
                 style: context.text.caption.copyWith(
                   color: context.colors.inkSecondary,
                 ),
@@ -523,7 +559,7 @@ class _AuthorLine extends StatelessWidget {
                 name: name?.trim() ?? '',
                 source: 'article_byline',
               ),
-              size: 20,
+              size: 22,
             ),
             const SizedBox(width: AppSpacing.xs),
             Flexible(
@@ -556,18 +592,29 @@ class _HeaderAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextButton.icon(
-      onPressed: onTap,
-      style: TextButton.styleFrom(
-        foregroundColor: context.colors.ink,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-        minimumSize: const Size(0, 40),
-        tapTargetSize: MaterialTapTargetSize.padded,
-      ),
-      icon: Icon(icon, size: 16, color: context.colors.inkSecondary),
-      label: Text(
-        label,
-        style: context.text.caption.copyWith(fontWeight: FontWeight.w500),
+    final colors = context.colors;
+    return AppPressable(
+      onTap: onTap,
+      semanticLabel: label,
+      child: SizedBox(
+        height: 42,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(icon, size: 16, color: colors.inkSecondary),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.caption.copyWith(
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

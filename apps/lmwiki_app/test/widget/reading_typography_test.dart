@@ -28,6 +28,9 @@ Future<void> _pump(WidgetTester tester, {double scale = 1}) async {
               ParagraphBlock(
                 inlines: <InlineContent>[const TextInline(text: '段落正文')],
               ),
+              ParagraphBlock(
+                inlines: <InlineContent>[const TextInline(text: '第二段正文')],
+              ),
             ],
             fontFamily: ReadingFontFamily.serif,
             scale: scale,
@@ -54,9 +57,13 @@ void main() {
   testWidgets('正文使用 16 号字并保留中文行高', (WidgetTester tester) async {
     await _pump(tester);
     final paragraph = _styleOf(tester, '段落正文');
-    expect(paragraph?.fontSize, 16);
+    expect(paragraph?.fontSize, closeTo(16 + 1.2, 0.01));
     expect(paragraph?.height, 1.75);
     expect(paragraph?.fontFamilyFallback, contains('Songti SC'));
+
+    // 首段略大，其后段落回到 16 号。
+    final second = _styleOf(tester, '第二段正文');
+    expect(second?.fontSize, 16);
 
     final padding = tester.widget<Padding>(
       find

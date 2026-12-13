@@ -112,10 +112,25 @@ class StatusVisual {
     if (type == MediaType.unknown) return null;
     return StatusVisual(
       label: type.label,
-      icon: Icons.category_outlined,
+      icon: mediaTypeIcon(type),
       color: colors.inkSecondary,
     );
   }
+
+  /// 媒体类型图示：用于首页、动态与徽标，让不同类型有可识别的形状。
+  static IconData mediaTypeIcon(MediaType type) => switch (type) {
+    MediaType.audio => Icons.headphones_outlined,
+    MediaType.animation => Icons.animation,
+    MediaType.movie => Icons.local_movies_outlined,
+    MediaType.series => Icons.live_tv_outlined,
+    MediaType.video => Icons.videocam_outlined,
+    MediaType.comic => Icons.auto_stories_outlined,
+    MediaType.image => Icons.image_outlined,
+    MediaType.game => Icons.sports_esports_outlined,
+    MediaType.app => Icons.apps,
+    MediaType.text => Icons.description_outlined,
+    MediaType.other || MediaType.unknown => Icons.insert_drive_file_outlined,
+  };
 }
 
 /// 一条词条最多展示 3 个徽标（状态、类型、维护标记）。
