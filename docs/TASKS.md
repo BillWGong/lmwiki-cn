@@ -418,3 +418,18 @@ P5-06 → P6-07；P5-10 → P6-07
 | P5.5-03 | 版本管理、反馈、统计与访问控制 | 部分完成（匿名统计已做；版本/反馈/访问控制待做） |
 | P5.5-04 | 本地端到端测试、安全审计 | 部分完成（pytest 6 项、管理端构建；安全审计待做） |
 | P5.5-05 | 宝塔部署文档与演练（待服务器信息） | 文档完成；真实部署 blocked |
+
+### 14.7 Phase 5.4 真机复验热修复（快速修复，不扩展阶段）
+
+| ID | 任务 | 优先级 | 状态 |
+| --- | --- | --- | --- |
+| P5.4-23 | AUTH-07 冷启动身份恢复、静默复验与超时 | P0 | done（真机待验） |
+| P5.4-24 | FORUM-02 讨论区时间显示到时分 | P1 | done（真机待验） |
+| P5.4-25 | FORUM-03 零评论讨论区空状态与发起讨论 | P1 | done（真机待验） |
+| P5.4-26 | PROFILE-06 Karma 统一组件 | P2 | done（中性图标；原版动态图标受规则阻塞） |
+| P5.4-27 | BRAND-03 品牌图标替换 | P1 | blocked（品牌书面授权未确认；SVG 已定位，未打包） |
+
+回归证据（2026-12-13）：`official_session_test`、`session_probe_test`、`session_restore_test`、
+`time_labels_test`、`karma_badge_test`、`community_parser_test`（含真实零评论夹具）、
+`community_pages_test`；`flutter analyze` 与 `dart analyze` 均为 0 issue。
+真机验收仍由负责人完成，上述状态不等同于验收通过。
