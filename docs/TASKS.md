@@ -324,3 +324,16 @@ P5-06 → P6-07；P5-10 → P6-07
 | P5.2-09 | 全量回归、analyze、截图、APK | P0 | P5.2-02..08 | core/app 测试全过；APK 构建 | done（真机验收未做） |
 | P5.2-10 | 私有 GitHub 仓库、全历史安全审计与首次推送 | P0 | P5.2-09 | 仓库 Private、分支/标签同步、审计记录 | in_progress |
 | P5.2-11 | Android 真机复验：登录、头像、正文图片、三页视觉与新图标 | P0 | P5.2-09 | 负责人人工验收 | pending |
+
+### 12.1 Phase 5.2 第二轮反馈修复（2026-12-13）
+
+| ID | 任务 | 优先级 | 验收 | 状态 |
+| --- | --- | --- | --- | --- |
+| P5.2-12 | 正文字重根因与默认黑体；宋体保留常规字重；标题/章节/引用层级 | P0 | 字体 face 取证；`reading_typography_test` | done |
+| P5.2-13 | 最新发现按日期倒序，跨年与缺失日期不推断 | P0 | `home_adapter_test` 跨年用例；首页焦点 | done |
+| P5.2-14 | 探索页本地浏览：随机、最近搜索、订阅标签、类型/状态/年代 | P0 | `browse_controller` + `search_reading_test`；无上游请求 | done |
+| P5.2-15 | 设计一致性：收藏图标、媒体图标去重、搜索/筛选、作者/操作栏、破坏性确认 | P1 | 截图与 Widget 测试 | done |
+| P5.2-16 | 媒体诊断分类（头像/正文、重定向、网络、超时、策略、解码） | P1 | `media_loader_test` + 诊断页 | done |
+| P5.2-17 | 截图目录 before/current/compare 与夹具声明 | P1 | `phase5_2/README.md`；历史 `ux/` 不再作为当前 | done |
+| P5.2-18 | 签名/applicationId 兼容检查、回归、APK、提交推送 | P0 | 证书一致；测试全过；远程分支更新 | in_progress |
+| P5.2-19 | Android 真机复验登录、头像、正文图片、探索与三页视觉 | P0 | 负责人人工验收 | pending |

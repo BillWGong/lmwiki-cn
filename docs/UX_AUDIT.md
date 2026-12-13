@@ -472,11 +472,12 @@ C+ 原型逐项修复。负责人提到的三张真实 Android 截图未出现�
 
 ### 3. 截图索引
 
-新截图（`docs/screenshots/ux/`，360×800）：
+新截图（`docs/screenshots/phase5_2/current/`，360×800）：
 
 | 文件 | 内容 |
 | --- | --- |
-| `01_home_light.png` / `02_home_dark.png` | 首页明暗 |
+| `01_home_light.png` / `02_home_dark.png` | 首页明暗（最新发现为 12/8） |
+| `03_explore_browse.png` / `04_explore_filter.png` / `24_explore_media.png` | 探索本地浏览、标签筛选、按媒体类型结果 |
 | `05_article.png` / `19_article_dark.png` | 词条明暗（含图片/目录/作者面板） |
 | `08_activity.png` / `20_activity_dark.png` | 社区动态明暗（含正在讨论） |
 | `21_article_long_title.png` | 3 行长标题、少内容、无图 |
@@ -485,7 +486,7 @@ C+ 原型逐项修复。负责人提到的三张真实 Android 截图未出现�
 | `14_offline.png` | 离线首页 |
 | `15`/`16`/`17`/`18` | 长图折叠、全屏查看器、视频海报 |
 
-新旧并排（同尺寸等比，`docs/screenshots/phase5_2/`）：
+新旧并排（同尺寸等比，`docs/screenshots/phase5_2/compare/`）：
 
 - `01_home_old_vs_new.png`
 - `02_home_dark_old_vs_new.png`
@@ -494,13 +495,15 @@ C+ 原型逐项修复。负责人提到的三张真实 Android 截图未出现�
 
 说明：截图来自 Flutter 测试渲染，不是 Android 真机截图；测试环境加载
 Noto Sans CJK / Songti / MaterialIcons，真机字体回退与物理尺寸仍需人工验收。
+`Songti.ttc` 首 face 为 Black，只影响宋体选项的测试渲染；默认黑体不使用该 face。
 正文图片使用本地生成的示例位图，头像在截图中使用首字母降级；这不代表真实媒体可用性。
 
 ### 4. 本轮未解决 / 待真机
 
 - 官方登录需要真实账号与验证码，本轮只验证了 URL、表单字段与页面结构；
   **未完成真实登录**，也未验证登录后编辑/回复与重启后的会话恢复。
-- `lostmedia.wdfiles.com` 在当前网络 TLS 被重置，真实正文图片无法在本机验证；
+- `lostmedia.wdfiles.com` 在当前开发网络 TLS 被重置，真实正文图片无法在本机验证；
+  这不等于 Android 真机必然失败，需在负责人网络单独验收。
   已按网络错误分类并给出「在浏览器打开」，但没有放宽域名白名单。
 - 社区「正在讨论」首次进入会多一次 `/forum/start` 请求（内存缓存 5 分钟）；
   是否在真机网络下明显增加预算消耗，需要观察诊断页计数。
@@ -519,3 +522,63 @@ Noto Sans CJK / Songti / MaterialIcons，真机字体回退与物理尺寸仍需
 | G. 错误恢复 | 首页 404 → 重试 / 随机档案 | 错误面板说明影响范围，保留可用出口 | 通过 |
 
 仍待真机：TalkBack 顺序、动态字体 200%、官方 WebView 的表单键盘遮挡与验证码。
+
+## Phase 5.2 第二轮：负责人初审反馈修复（2026-12-13）
+
+> 初审结论：认可 Skills 驱动方向，保留品牌、明暗主题、首页档案卡与社区讨论面板；
+> 未通过最终视觉/功能验收。本轮只修反馈项，不改变整体方向。
+
+### 1. 正文字重过重
+
+- **根因不是 `TextStyle`**：代码正文一直是无显式字重的常规体；
+  真正原因是测试字体 `Songti.ttc` 的第 0 个 face 是 `Songti SC Black`（`fc-scan` weight 210），
+  Flutter `FontLoader` 按 family 注册时默认取 Black，截图因此整体发黑。
+- 真机/其他字体环境不会自动使用这个 Black face；但为避免误判并提升长文阅读，
+  默认字体改为黑体（`ReadingFont.sans`），正文显式 `w400`。
+- 宋体保留为可选；宋体正文同样 `w400`，不合成粗体，不做整段加粗。
+- 标题/章节/正文/引用层级：标题 25/35 默认黑体，章节 18/600，正文 16/29，
+  引用为正文 0.96 倍 + 次级色 + 左侧强调线；原文 `bold` 保留为 `w600`。
+- 回归：`reading_typography_test` 覆盖默认黑体、宋体常规字重、真实粗体、
+  引用层级与字号缩放。
+
+### 2. 最新发现排序
+
+- 原站 `.found-month` 的 `li` 按日期升序（12/1 → 12/8），旧实现直接取第一条。
+- 现按日期倒序：`2026年12月` + `12月8日` 解析为完整日期；跨年按年份比较；
+  只有月/日时按月日比较；缺失日期不推断、排在后面并保持原站顺序。
+- 首页焦点从 12/1 变为 12/8；新增 `home_adapter_test` 跨年与缺失日期用例。
+
+### 3. 探索页产品化
+
+- 无输入时展示本地探索：随机档案、最近搜索（≤6、去重、本机持久化）、
+  已订阅标签、按媒体类型/发现状态浏览（真实计数）、有 `YYYY年代` 标签时的年代入口。
+- 所有入口只读 SQLite 索引；受限内容在 SQL 层排除；没有新增上游请求。
+- 新增 `browse_controller`、数据库 `browseIndex`/`mediaTypeCounts`/`statusCounts`/`tagCounts`
+  与探索 Widget 测试（类型浏览、订阅标签、最近搜索）。
+
+### 4. 设计一致性
+
+| 项 | 处理 |
+| --- | --- |
+| 收藏图标 | 导航 `bookmark_border`；已收藏 `bookmark`；收藏页取消收藏从 `star` 改为 `bookmark` |
+| 媒体图标重复 | 首页最近创建行首已有媒体圆标，徽标不再重复类型图标与文字 |
+| 搜索框 | 统一 10 圆角、44 高、描边与清除按钮；新增 `AppRadius.input` |
+| 筛选 chip | 探索/动态统一 32 高，外层 44 提供触控高度 |
+| 作者面板 | 移除灰底与内边距，压缩为两行署名；操作栏保留 48 触控高 |
+| 正文留白 | 词条正文顶部从 20 收紧到 12 |
+| 破坏性操作 | 清理缓存/历史保留确认弹窗；确认按钮改 danger 色 |
+
+### 5. 媒体诊断
+
+诊断页新增头像与正文图片分开的请求/失败计数，以及重定向、网络失败、超时、
+策略拒绝、解码失败分类；不展示 URL、账号、Cookie 或令牌。
+
+### 6. 截图目录
+
+- `docs/screenshots/phase5_2/before/`：`9893daa` 基线；
+- `docs/screenshots/phase5_2/current/`：当前实现；
+- `docs/screenshots/phase5_2/compare/`：4 组并排；
+- `docs/screenshots/ux/`：恢复为 Phase 4–5.1 历史截图，不再作为当前版本。
+
+夹具声明见 `docs/screenshots/phase5_2/README.md`：测试词条、用户、统计与示例图片
+只用于内部审查，不进入生产数据或对外宣传。

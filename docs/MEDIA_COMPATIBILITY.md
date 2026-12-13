@@ -100,3 +100,25 @@
 - `apps/lmwiki_app/test/unit/media_loader_test.dart`：重定向逐跳校验、错误分类。
 - `apps/lmwiki_app/test/widget/article_media_test.dart`：失败提示、重试、浏览器入口。
 - `apps/lmwiki_app/test/unit/official_web_test.dart`：登录 URL、路径与 `originSiteId`。
+
+## 9. Phase 5.2 第二轮：诊断口径（2026-12-13）
+
+诊断页把两条链路分开，避免把头像与正文图片混为一谈：
+
+| 指标 | 含义 |
+| --- | --- |
+| 正文图片 / 头像 请求 | 已发出的请求数（不含缓存命中） |
+| 请求失败 | 网络、超时、HTTP 状态、内容类型、大小限制等失败 |
+| 重定向 | 实际跟随的 3xx 次数（含 `avatar.php` → CloudFront） |
+| 网络失败 | `SocketException` / `HandshakeException` / 连接重置 |
+| 加载超时 | 连接、请求或读取超时 |
+| 策略拒绝 | `MediaPolicy` 拒绝的地址或跨域跳转（未发出请求） |
+| 解码失败 | `Image.memory` 解码失败（格式/损坏/设备解码器） |
+
+注意：
+
+- 开发机对 `lostmedia.wdfiles.com` 的 TLS 重置是**本机网络现象**，
+  不能直接推断 Android 真机也会失败；真机需在负责人网络下单独验证。
+- 诊断信息不包含 URL、用户名、账号、Cookie 或令牌，也不上传。
+- 截图测试中的示例位图与首字母头像只用于内部视觉审查，不代表真实媒体可用性，
+  不得作为对外宣传截图。

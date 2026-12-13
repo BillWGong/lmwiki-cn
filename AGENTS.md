@@ -87,6 +87,12 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
   客户端凭据只能来自用户输入并存入 Keystore，不经环境变量或配置文件。
 - **项目级 Skills**：位于 `.trae/skills/`，只作设计与审查参考，不替代项目约束；
   不得向技能上传凭据、Cookie、数据库或私有数据；新增/升级必须更新 `docs/SKILLS.md`。
+- **正文字重**：默认阅读字体为黑体、常规 `w400`；宋体为可选且不得合成粗体；
+  只有原文 `bold` 标记可使用 `w600`，禁止把整段正文加粗来表达层级。
+- **探索页**：无查询时只展示本地索引入口（随机、最近搜索、订阅标签、类型/状态/年代）；
+  不因探索页新增上游请求，受限内容在 SQL 层排除。
+- **截图目录**：当前版本在 `docs/screenshots/phase5_2/current/`，基线在 `before/`，
+  并排在 `compare/`；`docs/screenshots/ux/` 是历史截图，不得当作当前版本。
 - `packages/lmwiki_core` 禁止 `import 'package:flutter/*'`。
 - **凭据边界**：API Key 只经 `core/data/auth` 读取并只写入 Keystore；SQLite 只存
   `accountRef`/`userName`/`userId`/`keyScope`/`verifiedAt`；禁止任何模块自行持有 Key。

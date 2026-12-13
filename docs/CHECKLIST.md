@@ -642,12 +642,12 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
 
 | 项 | 结果 |
 | --- | --- |
-| `dart test`（core） | 169 通过，2 skipped |
-| `flutter test`（app） | 129 通过，31 skipped（截图/真机用例默认跳过） |
+| `dart test`（core） | 171 通过，2 skipped |
+| `flutter test`（app） | 135 通过，32 skipped（截图/真机用例默认跳过） |
 | `flutter analyze` | 0 issue |
-| 截图测试 | `UX_SCREENSHOTS=1 flutter test test/screenshots/ux_screenshots_test.dart --update-goldens`，20 项通过 |
+| 截图测试 | `UX_SCREENSHOTS=1 flutter test test/screenshots/ux_screenshots_test.dart --update-goldens`，21 项通过 |
 | 组件 golden | 徽标由圆点改图标后同步更新，浅色/深色通过 |
-| APK | `apps/lmwiki_app/build/app/outputs/flutter-apk/app-release.apk`（66.5MB，sha256 `eddd5fa2…d1b7dd`） |
+| APK | `apps/lmwiki_app/build/app/outputs/flutter-apk/app-release.apk`（66.6MB，sha256 `445b561f…f2739d`） |
 
 ### 14.2 功能与设计
 
@@ -679,3 +679,26 @@ Phase 0 遗留的 9 项未验证能力（XML-RPC、wikitext、修订历史、附
   golden 失败目录。
 - 未上传：`research/.cache/`（可重新抓取的实验缓存）、`build/`（APK 与构建产物）、
   `local.properties`、`.dart_tool/`、`.venv/`、`.DS_Store` 等本地/生成文件。
+
+### 14.5 第二轮反馈修复验收（2026-12-13）
+
+- [x] 字体 face 取证：`Songti.ttc` 首 face 为 Black；默认正文改为黑体常规
+- [x] 宋体选项保留且 `fontWeight=w400`；真实粗体仍为 `w600`
+- [x] 标题/章节/引用层级与正文顶部留白收紧
+- [x] 最新发现按日期倒序；跨年与缺失日期不推断
+- [x] 探索页：随机、最近搜索、订阅标签、媒体类型、发现状态、年代标签
+- [x] 探索所有入口只读本地索引，不新增上游请求
+- [x] 收藏图标、媒体图标去重、搜索框/筛选 chip 统一
+- [x] 作者面板压缩；操作栏 48 触控高
+- [x] 清理缓存/历史确认按钮 danger 语义
+- [x] 诊断页区分头像/正文图片及重定向、网络、超时、策略、解码失败
+- [x] 截图目录 before/current/compare；历史 `ux/` 明确为旧版
+- [ ] 真实登录、头像、正文图片与真机视觉仍待负责人验收
+
+签名与安装兼容：
+
+- `applicationId=community.lmwiki.lmwiki_app`，`versionCode=1`，`versionName=0.1.0`。
+- release APK 与 debug APK 证书 SHA-256 均为
+  `ec1815ed72574156d5cffe90a600d25036832a7ecb99115910d7ae97837ad6bf`
+  （Android Debug），与之前安装包一致；可使用 `adb install -r` 覆盖安装，不清数据。
+- 设备当前未连接，未执行安装。
