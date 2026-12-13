@@ -452,19 +452,23 @@ class _BrowseHome extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.page,
                     ),
-                    child: Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
+                    child: GridView.count(
+                      crossAxisCount: 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: AppSpacing.sm,
+                      crossAxisSpacing: AppSpacing.sm,
+                      childAspectRatio: 3.1,
                       children: <Widget>[
                         for (final type in MediaType.values)
                           if (type != MediaType.unknown &&
                               (value.mediaTypeCounts[type] ?? 0) > 0)
-                            _BrowseChip(
+                            _MediaTile(
                               key: ValueKey<String>(
                                 'browse-media-${type.wire}',
                               ),
                               label: type.label,
-                              count: value.mediaTypeCounts[type],
+                              count: value.mediaTypeCounts[type] ?? 0,
                               icon: StatusVisual.mediaTypeIcon(type),
                               onTap: () => onBrowse((
                                 mediaType: type,
@@ -578,6 +582,68 @@ class _BrowseSectionHeader extends StatelessWidget {
           ),
           ?trailing,
         ],
+      ),
+    );
+  }
+}
+
+/// 媒体类型入口：双列网格，图标、名称与真实数量。
+class _MediaTile extends StatelessWidget {
+  const _MediaTile({
+    super.key,
+    required this.label,
+    required this.count,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      button: true,
+      label: '$label，$count 个词条',
+      excludeSemantics: true,
+      child: AppPressable(
+        onTap: onTap,
+        borderRadius: AppRadius.borderM,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            border: Border.all(color: colors.line),
+            borderRadius: AppRadius.borderM,
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(icon, size: 18, color: colors.inkSecondary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.caption.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                '$count',
+                style: context.text.micro.copyWith(
+                  color: colors.inkTertiary,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -86,7 +86,6 @@ class MePage extends ConsumerWidget {
             if (!isTest && session.status == OfficialSessionStatus.unverified)
               const SizedBox(height: 1, child: SessionProbe()),
             const _GroupLabel('阅读'),
-            const _GroupLabel('阅读'),
             _MenuRow(label: '收藏', onTap: () => context.go(AppRoutes.bookmarks)),
             _MenuRow(
               label: '阅读历史',

@@ -190,7 +190,7 @@ ArticleDocument _article() {
       lastEditedAt: DateTime.utc(2026, 12, 8),
       lastEditedBy: 'H_W',
     ),
-    fetchedAt: DateTime.utc(2026, 12, 12),
+    fetchedAt: DateTime.now().toUtc(),
     contentHash: 'hash-long',
     plainText: '失传的动画短片',
   );

@@ -73,7 +73,8 @@ ArticleDocument _longDocument() {
       lastEditedAt: DateTime.utc(2026, 12, 6),
       lastEditedBy: 'BillWGong',
     ),
-    fetchedAt: DateTime.utc(2026, 12, 12),
+    // 视为刚刚抓取，避免测试中触发在线验证。
+    fetchedAt: DateTime.now().toUtc(),
     contentHash: 'hash-doc',
   );
 }

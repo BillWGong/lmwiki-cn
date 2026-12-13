@@ -3,7 +3,7 @@
 /// 运行：
 /// `UX_SCREENSHOTS=1 flutter test test/screenshots/ux_screenshots_test.dart --update-goldens`
 ///
-/// 输出到 `docs/screenshots/phase5_2/current/`（历史 Phase 5.1 在 `ux/`）。
+/// 输出到 `docs/screenshots/phase5_3/current/`（历史 Phase 5.1 在 `ux/`）。
 /// 需要 macOS 上的 Noto Sans CJK 与宋体字体；截图用于人工视觉审查，
 /// 最终仍以 Android 真机为准。
 library;
@@ -287,7 +287,7 @@ ArticleDocument _longDocument() {
       lastEditedAt: DateTime.utc(2026, 12, 8),
       lastEditedBy: 'BillWGong',
     ),
-    fetchedAt: DateTime.utc(2026, 12, 12),
+    fetchedAt: DateTime.now().toUtc(),
     contentHash: 'hash-long',
   );
 }
@@ -325,7 +325,7 @@ ArticleDocument _longTitleDocument() {
       lastEditedAt: DateTime.utc(2026, 12, 10),
       lastEditedBy: 'BillWGong',
     ),
-    fetchedAt: DateTime.utc(2026, 12, 12),
+    fetchedAt: DateTime.now().toUtc(),
     contentHash: 'hash-long-title',
   );
 }
@@ -521,7 +521,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/01_home_light.png',
+        '../../../../docs/screenshots/phase5_3/current/01_home_light.png',
       ),
     );
   }, skip: !enabled);
@@ -535,7 +535,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/02_home_dark.png',
+        '../../../../docs/screenshots/phase5_3/current/02_home_dark.png',
       ),
     );
   }, skip: !enabled);
@@ -553,7 +553,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/03_explore_browse.png',
+        '../../../../docs/screenshots/phase5_3/current/03_explore_browse.png',
       ),
     );
     await tester.tap(find.text('丢失').first);
@@ -562,7 +562,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/04_explore_filter.png',
+        '../../../../docs/screenshots/phase5_3/current/04_explore_filter.png',
       ),
     );
   }, skip: !enabled);
@@ -582,7 +582,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/24_explore_media.png',
+        '../../../../docs/screenshots/phase5_3/current/24_explore_media.png',
       ),
     );
   }, skip: !enabled);
@@ -595,7 +595,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/05_article.png',
+        '../../../../docs/screenshots/phase5_3/current/05_article.png',
       ),
     );
   }, skip: !enabled);
@@ -613,7 +613,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/19_article_dark.png',
+        '../../../../docs/screenshots/phase5_3/current/19_article_dark.png',
       ),
     );
   }, skip: !enabled);
@@ -623,7 +623,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/21_article_long_title.png',
+        '../../../../docs/screenshots/phase5_3/current/21_article_long_title.png',
       ),
     );
   }, skip: !enabled);
@@ -635,7 +635,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/06_article_toc.png',
+        '../../../../docs/screenshots/phase5_3/current/06_article_toc.png',
       ),
     );
   }, skip: !enabled);
@@ -647,7 +647,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/07_article_footnote.png',
+        '../../../../docs/screenshots/phase5_3/current/07_article_footnote.png',
       ),
     );
   }, skip: !enabled);
@@ -667,7 +667,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/08_activity.png',
+        '../../../../docs/screenshots/phase5_3/current/08_activity.png',
       ),
     );
   }, skip: !enabled);
@@ -687,7 +687,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/20_activity_dark.png',
+        '../../../../docs/screenshots/phase5_3/current/20_activity_dark.png',
       ),
     );
   }, skip: !enabled);
@@ -701,7 +701,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/09_bookmarks.png',
+        '../../../../docs/screenshots/phase5_3/current/09_bookmarks.png',
       ),
     );
   }, skip: !enabled);
@@ -712,7 +712,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/10_me.png',
+        '../../../../docs/screenshots/phase5_3/current/10_me.png',
       ),
     );
 
@@ -721,7 +721,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/11_settings.png',
+        '../../../../docs/screenshots/phase5_3/current/11_settings.png',
       ),
     );
 
@@ -736,7 +736,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/12_storage.png',
+        '../../../../docs/screenshots/phase5_3/current/12_storage.png',
       ),
     );
   }, skip: !enabled);
@@ -755,7 +755,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/13_diagnostics.png',
+        '../../../../docs/screenshots/phase5_3/current/13_diagnostics.png',
       ),
     );
   }, skip: !enabled);
@@ -765,7 +765,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/13_restricted.png',
+        '../../../../docs/screenshots/phase5_3/current/13_restricted.png',
       ),
     );
   }, skip: !enabled);
@@ -775,7 +775,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/14_offline.png',
+        '../../../../docs/screenshots/phase5_3/current/14_offline.png',
       ),
     );
   }, skip: !enabled);
@@ -793,7 +793,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/15_long_image_collapsed.png',
+        '../../../../docs/screenshots/phase5_3/current/15_long_image_collapsed.png',
       ),
     );
 
@@ -804,7 +804,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/16_long_image_expanded.png',
+        '../../../../docs/screenshots/phase5_3/current/16_long_image_expanded.png',
       ),
     );
   }, skip: !enabled);
@@ -826,7 +826,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/17_image_viewer.png',
+        '../../../../docs/screenshots/phase5_3/current/17_image_viewer.png',
       ),
     );
   }, skip: !enabled);
@@ -841,7 +841,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/18_video_poster.png',
+        '../../../../docs/screenshots/phase5_3/current/18_video_poster.png',
       ),
     );
   }, skip: !enabled);
@@ -864,7 +864,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/22_home_loading.png',
+        '../../../../docs/screenshots/phase5_3/current/22_home_loading.png',
       ),
     );
   }, skip: !enabled);
@@ -881,7 +881,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../../docs/screenshots/phase5_2/current/23_home_error.png',
+        '../../../../docs/screenshots/phase5_3/current/23_home_error.png',
       ),
     );
   }, skip: !enabled);

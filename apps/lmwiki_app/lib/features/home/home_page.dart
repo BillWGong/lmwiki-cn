@@ -793,7 +793,7 @@ class _StatsStrip extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.page,
-        AppSpacing.md,
+        AppSpacing.sm,
         AppSpacing.page,
         0,
       ),
@@ -804,7 +804,7 @@ class _StatsStrip extends StatelessWidget {
             if (index > 0)
               Container(
                 width: 1,
-                height: 26,
+                height: 22,
                 margin: const EdgeInsets.symmetric(horizontal: 14),
                 color: context.colors.line,
               ),
@@ -815,12 +815,12 @@ class _StatsStrip extends StatelessWidget {
                   Text(
                     '${entries[index].$1}',
                     style: context.text.display.copyWith(
-                      fontSize: 22,
+                      fontSize: 19,
                       height: 1.1,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 1),
                   Text(
                     entries[index].$2,
                     style: context.text.micro.copyWith(

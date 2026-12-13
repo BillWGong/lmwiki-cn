@@ -11,6 +11,7 @@ import 'package:lmwiki_core/lmwiki_core.dart';
 import '../../bootstrap/app_providers.dart';
 import '../../app/app_errors.dart';
 import '../../core/link_launcher.dart';
+import '../../core/tag_labels.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
@@ -153,12 +154,12 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
       itemCount: items.length,
       itemBuilder: (BuildContext context, int index) {
         final item = items[index];
+        final labels = officialTagLabels(item.tags);
         return _ActivityRow(
           title: item.title,
-          meta: <String>[
-            '新建',
-            if (item.tags.isNotEmpty) item.tags.take(3).join(' · '),
-          ].join(' · '),
+          meta: <String>['新建', if (labels.isNotEmpty) labels.join(' · ')].join(
+            ' · ',
+          ),
           leading: const _EventGlyph(icon: Icons.add, emphasized: true),
           onTap: () => context.push(AppRoutes.article(item.slug)),
         );
@@ -599,11 +600,10 @@ class _PulseRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              '${category.threadCount} 主题',
-              style: context.text.micro.copyWith(
-                color: context.colors.inkTertiary,
-              ),
+            Icon(
+              Icons.chevron_right,
+              size: 15,
+              color: context.colors.inkTertiary,
             ),
           ],
         ),
