@@ -44,10 +44,12 @@ class ForumHomeBody extends ConsumerWidget {
     return forum.when(
       loading: () => const SkeletonRows(rows: 4),
       error: (Object error, StackTrace stackTrace) => isBudgetExhausted(error)
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.hourglass_disabled_outlined,
               title: '今日请求已达上限',
               hint: '论坛内容需要联网，明天再试；已缓存的词条仍可阅读。',
+              actionLabel: '网络设置',
+              onAction: () => context.push(AppRoutes.settings),
             )
           : ErrorInline(
               error: error,
@@ -253,10 +255,12 @@ class ForumCategoryPageView extends ConsumerWidget {
       child: feed.when(
         loading: () => const SkeletonRows(rows: 4),
         error: (Object error, StackTrace stackTrace) => isBudgetExhausted(error)
-            ? const EmptyState(
+            ? EmptyState(
                 icon: Icons.hourglass_disabled_outlined,
                 title: '今日请求已达上限',
                 hint: '这个板块需要联网加载，明天再试。',
+                actionLabel: '网络设置',
+                onAction: () => context.push(AppRoutes.settings),
               )
             : ErrorInline(
                 error: error,
@@ -533,10 +537,12 @@ class _ForumThreadPageViewState extends ConsumerState<ForumThreadPageView> {
       child: thread.when(
         loading: () => const SkeletonRows(rows: 4),
         error: (Object error, StackTrace stackTrace) => isBudgetExhausted(error)
-            ? const EmptyState(
+            ? EmptyState(
                 icon: Icons.hourglass_disabled_outlined,
                 title: '今日请求已达上限',
                 hint: '主题内容需要联网加载，明天再试。',
+                actionLabel: '网络设置',
+                onAction: () => context.push(AppRoutes.settings),
               )
             : ErrorInline(
                 error: error,

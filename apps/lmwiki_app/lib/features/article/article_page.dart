@@ -804,13 +804,17 @@ class _MissingView extends StatelessWidget {
           ? (_degradedHint(view.errorCode) ?? '暂时无法取得这个词条，请稍后再试。')
           : '可以在探索页搜索标题，或下拉刷新首页后再试。',
       actionLabel: budget
-          ? '打开原文'
+          ? '网络设置'
           : degraded
           ? '重试'
           : '打开原文',
-      onAction: budget ? openSource : (degraded ? onRetry : openSource),
-      secondaryActionLabel: degraded && !budget ? '打开原文' : null,
-      onSecondaryAction: degraded && !budget ? openSource : null,
+      onAction: budget
+          ? () => context.push(AppRoutes.settings)
+          : (degraded ? onRetry : openSource),
+      secondaryActionLabel: budget
+          ? '打开原文'
+          : (degraded ? '打开原文' : null),
+      onSecondaryAction: budget || degraded ? openSource : null,
     );
   }
 
