@@ -105,7 +105,7 @@ void main() {
         sampleEntry(
           slug: '/audio',
           title: '旧广播录音',
-          tags: <String>['丢失', '音频'],
+          tags: <String>['丢失', '音频', '1990年代'],
           status: MediaStatus.lost,
           type: MediaType.audio,
         ),
@@ -155,6 +155,18 @@ void main() {
     expect(find.text('标签 · 丢失'), findsOneWidget);
     expect(find.text('旧广播录音'), findsOneWidget);
     expect(find.text('受限词条'), findsNothing);
+
+    await tester.tap(find.text('清除'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('按年代标签'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('browse-decade-1990年代')),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('标签 · 1990年代'), findsOneWidget);
+    expect(find.text('旧广播录音'), findsOneWidget);
   });
 
   testWidgets('提交搜索后清空输入，最近搜索可再次点开', (WidgetTester tester) async {
