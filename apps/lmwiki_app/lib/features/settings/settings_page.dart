@@ -855,11 +855,12 @@ class CommunityHelpPage extends StatelessWidget {
   }
 }
 
-class ExperimentalPage extends StatelessWidget {
+class ExperimentalPage extends ConsumerWidget {
   const ExperimentalPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
     return AppDetailScaffold(
       title: '实验性功能',
       fallbackLocation: '/settings',
@@ -867,9 +868,27 @@ class ExperimentalPage extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
         children: <Widget>[
           _Section(
-            title: '实验性功能',
+            title: '显示',
             children: <Widget>[
-              _SettingRow(label: '横屏体验', value: '开发中'),
+              _SwitchRow(
+                label: '横屏体验',
+                description:
+                    '允许应用根据设备方向进入横屏布局，一级导航会移到侧边。'
+                    '关闭后保持竖屏。',
+                value: settings.landscapeEnabled,
+                onChanged: (bool value) async {
+                  try {
+                    await ref
+                        .read(settingsProvider.notifier)
+                        .setLandscapeEnabled(value);
+                  } catch (error) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(userMessageFor(error))),
+                    );
+                  }
+                },
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.page,
@@ -878,7 +897,7 @@ class ExperimentalPage extends StatelessWidget {
                   AppSpacing.lg,
                 ),
                 child: Text(
-                  '实验性功能尚未开放。开放后会在此单独列出，并说明可能的影响。',
+                  '这是实验性功能。部分页面在宽屏下仍按单栏展示，旋转时会保留阅读位置。',
                   style: context.text.caption.copyWith(
                     color: context.colors.inkTertiary,
                   ),

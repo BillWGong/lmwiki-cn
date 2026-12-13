@@ -248,6 +248,9 @@ class SettingsController extends AsyncNotifier<AppSettings> {
     ),
   );
 
+  Future<void> setLandscapeEnabled(bool enabled) =>
+      _update((AppSettings s) => s.copyWith(landscapeEnabled: enabled));
+
   /// 记录一次搜索词；去重并保留最近 6 条，只写本机设置文件。
   Future<void> recordSearch(String query) {
     final trimmed = query.trim();

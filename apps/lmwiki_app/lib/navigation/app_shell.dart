@@ -7,17 +7,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../bootstrap/app_providers.dart';
+import '../core/app_settings.dart';
+import '../design_system/app_colors.dart';
+import '../design_system/app_spacing.dart';
+import '../design_system/app_typography.dart';
 import '../design_system/components/app_detail_scaffold.dart';
 import '../design_system/components/bottom_nav.dart';
 import '../design_system/components/states.dart';
 import 'routes.dart';
 
 class AppShell extends ConsumerWidget {
-  const AppShell({
-    super.key,
-    required this.shell,
-    required this.location,
-  });
+  const AppShell({super.key, required this.shell, required this.location});
 
   final StatefulNavigationShell shell;
 
@@ -43,7 +43,31 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final offline = ref.watch(networkStatusProvider);
+    final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
     final atRoot = rootPaths.contains(location);
+    final wide =
+        settings.landscapeEnabled && MediaQuery.sizeOf(context).width >= 640;
+    Widget content = Column(
+      children: <Widget>[
+        if (offline) const OfflineBanner(),
+        Expanded(child: shell),
+      ],
+    );
+    if (wide) {
+      content = Row(
+        children: <Widget>[
+          _NavRail(
+            destinations: destinations,
+            currentIndex: shell.currentIndex,
+            onSelected: (int index) => shell.goBranch(
+              index,
+              initialLocation: index == shell.currentIndex,
+            ),
+          ),
+          Expanded(child: content),
+        ],
+      );
+    }
     return PopScope(
       canPop: !atRoot,
       onPopInvokedWithResult: (bool didPop, Object? result) async {
@@ -70,19 +94,86 @@ class AppShell extends ConsumerWidget {
         await SystemNavigator.pop();
       },
       child: Scaffold(
-        body: Column(
-          children: <Widget>[
-            if (offline) const OfflineBanner(),
-            Expanded(child: shell),
-          ],
+        body: content,
+        bottomNavigationBar: wide
+            ? null
+            : AppBottomNav(
+                destinations: destinations,
+                currentIndex: shell.currentIndex,
+                onSelected: (int index) => shell.goBranch(
+                  index,
+                  initialLocation: index == shell.currentIndex,
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+/// 横屏/宽屏侧栏：与底部导航使用同一组入口与选中态语义。
+class _NavRail extends StatelessWidget {
+  const _NavRail({
+    required this.destinations,
+    required this.currentIndex,
+    required this.onSelected,
+  });
+
+  final List<AppNavDestination> destinations;
+  final int currentIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return SafeArea(
+      key: const ValueKey<String>('nav-rail'),
+      right: false,
+      child: Container(
+        width: 88,
+        decoration: BoxDecoration(
+          color: colors.surface,
+          border: Border(right: BorderSide(color: colors.line)),
         ),
-        bottomNavigationBar: AppBottomNav(
-          destinations: destinations,
-          currentIndex: shell.currentIndex,
-          onSelected: (int index) => shell.goBranch(
-            index,
-            initialLocation: index == shell.currentIndex,
-          ),
+        child: Column(
+          children: <Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            for (var index = 0; index < destinations.length; index++)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: index == currentIndex,
+                  label: destinations[index].label,
+                  excludeSemantics: true,
+                  child: InkWell(
+                    onTap: () => onSelected(index),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        Icon(
+                          destinations[index].icon,
+                          size: 21,
+                          color: index == currentIndex
+                              ? colors.accent
+                              : colors.inkSecondary,
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          destinations[index].label,
+                          style: context.text.micro.copyWith(
+                            color: index == currentIndex
+                                ? colors.accent
+                                : colors.inkSecondary,
+                            fontWeight: index == currentIndex
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

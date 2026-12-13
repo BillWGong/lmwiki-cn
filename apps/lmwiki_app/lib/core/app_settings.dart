@@ -118,6 +118,7 @@ final class AppSettings {
     this.webBrowserPackage,
     this.performanceMode = PerformanceMode.smart,
     this.customMotion = MotionConfig.balanced,
+    this.landscapeEnabled = false,
   });
 
   static const AppSettings defaults = AppSettings();
@@ -151,6 +152,9 @@ final class AppSettings {
   /// 自定义模式下的逐项动效开关。
   final MotionConfig customMotion;
 
+  /// 实验性横屏：默认关闭，保持竖屏阅读。
+  final bool landscapeEnabled;
+
   AppSettings copyWith({
     ThemePreference? theme,
     ReadingFont? readingFont,
@@ -165,6 +169,7 @@ final class AppSettings {
     bool clearWebBrowserPackage = false,
     PerformanceMode? performanceMode,
     MotionConfig? customMotion,
+    bool? landscapeEnabled,
   }) {
     return AppSettings(
       theme: theme ?? this.theme,
@@ -181,6 +186,7 @@ final class AppSettings {
           : (webBrowserPackage ?? this.webBrowserPackage),
       performanceMode: performanceMode ?? this.performanceMode,
       customMotion: customMotion ?? this.customMotion,
+      landscapeEnabled: landscapeEnabled ?? this.landscapeEnabled,
     );
   }
 
@@ -209,6 +215,7 @@ final class AppSettings {
     'webBrowserPackage': webBrowserPackage,
     'performanceMode': performanceMode.wire,
     'customMotion': customMotion.toJson(),
+    'landscapeEnabled': landscapeEnabled,
   };
 
   /// 容错解析：字段缺失或越界时退回默认值，不因一个坏字段丢弃全部设置。
@@ -236,7 +243,8 @@ final class AppSettings {
               .toList(growable: false)
         : const <String>[];
     final rawPackage = json['webBrowserPackage'];
-    final browserPackage = rawPackage is String &&
+    final browserPackage =
+        rawPackage is String &&
             RegExp(r'^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$').hasMatch(rawPackage)
         ? rawPackage
         : null;
@@ -259,6 +267,9 @@ final class AppSettings {
         json['performanceMode'] as String?,
       ),
       customMotion: MotionConfig.fromJson(json['customMotion']),
+      landscapeEnabled: json['landscapeEnabled'] is bool
+          ? json['landscapeEnabled']! as bool
+          : defaults.landscapeEnabled,
     );
   }
 }
