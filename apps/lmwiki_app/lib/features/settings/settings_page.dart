@@ -127,6 +127,11 @@ class SettingsPage extends ConsumerWidget {
                   _Section(
                     title: '隐私',
                     children: <Widget>[
+                      _SettingRow(
+                        label: '隐私与统计',
+                        value: settings.analyticsActive ? '已参与' : '未参与',
+                        onTap: () => context.push(AppRoutes.settingsPrivacy),
+                      ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(
                           AppSpacing.page,
@@ -974,6 +979,152 @@ class AdvancedPage extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+class PrivacyPage extends ConsumerWidget {
+  const PrivacyPage({super.key});
+
+  static String _shortId(String id) =>
+      id.length <= 8 ? id : '${id.substring(0, 8)}…';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider).value ?? AppSettings.defaults;
+    return AppDetailScaffold(
+      title: '隐私与统计',
+      fallbackLocation: '/settings',
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+        children: <Widget>[
+          _Section(
+            title: '使用统计',
+            children: <Widget>[
+              _SwitchRow(
+                label: '参与使用统计',
+                description:
+                    '上报启动与前台次数、打开的词条标识、应用版本与系统平台；'
+                    '在应用内登录后同时记录公开用户名。',
+                value: settings.analyticsActive,
+                onChanged: (bool value) => _toggle(context, ref, value),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                ),
+                child: Text(
+                  '关闭后立即停止上报。不会上传正文、搜索词、Cookie 或凭据；'
+                  '已上报的原始事件会在 90 天内自动删除。',
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkTertiary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          _Section(
+            title: '匿名标识',
+            children: <Widget>[
+              _SettingRow(
+                label: '统计标识',
+                value: settings.analyticsDeviceId == null
+                    ? '尚未生成'
+                    : _shortId(settings.analyticsDeviceId!),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton(
+                    onPressed: settings.analyticsDeviceId == null
+                        ? null
+                        : () => _reset(context, ref),
+                    child: const Text('重置统计标识'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          _Section(
+            title: '说明',
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                ),
+                child: Text(
+                  AppInfo.privacyNote,
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _toggle(
+    BuildContext context,
+    WidgetRef ref,
+    bool value,
+  ) async {
+    try {
+      await ref.read(settingsProvider.notifier).setAnalyticsEnabled(value);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(userMessageFor(error))));
+    }
+  }
+
+  Future<void> _reset(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('重置统计标识'),
+        content: const Text(
+          '重置后将以新的匿名标识上报，历史数据不会与之后的记录关联。',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('重置'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref.read(settingsProvider.notifier).resetAnalyticsDeviceId();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('统计标识已重置')));
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(userMessageFor(error))));
+    }
   }
 }
 

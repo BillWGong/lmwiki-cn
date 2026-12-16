@@ -113,6 +113,92 @@ def test_announcement_and_event_stats(client):
     assert stats["requests"]
 
 
+def test_event_batch_login_and_article_stats(client):
+    batch = client.post(
+        "/api/v1/events/batch",
+        json={
+            "events": [
+                {
+                    "installation_id": "install-abcdef12",
+                    "name": "app_open",
+                    "app_version": "0.1.0",
+                    "platform": "android",
+                },
+                {
+                    "installation_id": "install-abcdef12",
+                    "name": "article_open",
+                    "slug": "/kang",
+                    "app_version": "0.1.0",
+                    "platform": "android",
+                },
+                {
+                    "installation_id": "install-abcdef12",
+                    "name": "article_open",
+                    "slug": "/kang",
+                    "app_version": "0.1.0",
+                    "platform": "android",
+                },
+                {
+                    "installation_id": "install-abcdef12",
+                    "name": "session_signed_in",
+                    "username": "ExampleUser",
+                    "app_version": "0.1.0",
+                    "platform": "android",
+                },
+            ]
+        },
+    )
+    assert batch.status_code == 200
+    assert batch.json()["accepted"] == 4
+
+    # 同一天重复上报 app_open 与登录被去重，词条打开保留逐次计数。
+    duplicate = client.post(
+        "/api/v1/events",
+        json={
+            "installation_id": "install-abcdef12",
+            "name": "app_open",
+            "platform": "android",
+        },
+    )
+    assert duplicate.json()["accepted"] == 0
+    client.post(
+        "/api/v1/events",
+        json={
+            "installation_id": "install-abcdef12",
+            "name": "session_signed_in",
+            "username": "ExampleUser",
+        },
+    )
+
+    stats = client.get("/api/v1/admin/stats?days=7", headers=_auth()).json()
+    assert stats["totals"]["opens"] == 2
+    assert stats["totals"]["logins"] == 1
+    assert stats["articles"][0]["slug"] == "kang"
+    assert stats["articles"][0]["opens"] == 2
+    assert stats["logins"][0]["username"] == "ExampleUser"
+    assert stats["logins"][0]["events"] == 1
+    assert stats["daily"][0]["devices"] == 1
+    assert stats["daily"][0]["opens"] == 2
+
+
+def test_event_validation(client):
+    missing_slug = client.post(
+        "/api/v1/events",
+        json={"installation_id": "install-abcdef12", "name": "article_open"},
+    )
+    assert missing_slug.status_code == 422
+    missing_user = client.post(
+        "/api/v1/events",
+        json={"installation_id": "install-abcdef12", "name": "session_signed_in"},
+    )
+    assert missing_user.status_code == 422
+    unknown = client.post(
+        "/api/v1/events",
+        json={"installation_id": "install-abcdef12", "name": "search"},
+    )
+    assert unknown.status_code == 422
+
+
 def test_remote_config_roundtrip(client):
     response = client.put(
         "/api/v1/admin/config",

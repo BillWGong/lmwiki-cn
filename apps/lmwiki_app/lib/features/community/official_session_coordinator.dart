@@ -26,6 +26,8 @@ class OfficialSessionCoordinator extends ConsumerStatefulWidget {
 
 class _OfficialSessionCoordinatorState
     extends ConsumerState<OfficialSessionCoordinator> {
+  String? _reportedUser;
+
   @override
   void initState() {
     super.initState();
@@ -60,6 +62,14 @@ class _OfficialSessionCoordinatorState
   void _remember(OfficialSessionState session) {
     final identity = session.identity;
     if (!session.isSignedIn || identity == null || !identity.isUsable) return;
+    if (_reportedUser != identity.name) {
+      final reporter = ref.read(analyticsReporterProvider);
+      if (reporter != null) {
+        _reportedUser = identity.name;
+        // 只上报公开用户名，用于后台的登录用户统计（ADR 0031）。
+        reporter.track('session_signed_in', username: identity.name);
+      }
+    }
     unawaited(
       ref
           .read(settingsProvider.notifier)

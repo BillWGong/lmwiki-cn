@@ -63,6 +63,21 @@ export interface Stats {
   new_installs: number;
   versions: { version: string; count: number }[];
   requests: { day: string; count: number }[];
+  daily: { day: string; devices: number; opens: number; logins: number }[];
+  logins: {
+    username: string;
+    events: number;
+    days: number;
+    first_seen: string;
+    last_seen: string;
+  }[];
+  articles: {
+    slug: string;
+    opens: number;
+    devices: number;
+    last_open: string;
+  }[];
+  totals: { devices: number; opens: number; logins: number };
 }
 
 export const api = {

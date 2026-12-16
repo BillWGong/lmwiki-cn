@@ -33,7 +33,7 @@
 | 附件/图片 | `lostmedia.wdfiles.com`、`*.wdfiles.com` | 正文图片、附件 | `local--files` / `local--resized-images` 白名单 |
 | B 站播放器 | `player.bilibili.com`、`www.bilibili.com/blackboard/*` | 官方站外播放器 | 受控 WebView，不承载正文 |
 | 外部链接 | 用户点击的 https 站点 | 浏览器打开 | 不内嵌、不预取 |
-| 后台服务（规划） | 待定 | Banner/公告/统计/反馈/更新 | HTTPS、独立域名、离线可降级 |
+| 后台服务 | `lmwikiapp.lz-s.cn` | Banner/公告/远程配置/使用统计 | HTTPS、独立域名、离线可降级 |
 
 不探测词条正文中出现的任意外部链接。
 

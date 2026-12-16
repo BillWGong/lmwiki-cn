@@ -48,6 +48,17 @@ class _ArticlePageState extends ConsumerState<ArticlePage> {
   final ValueNotifier<double> _progress = ValueNotifier<double>(0);
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref
+          .read(analyticsReporterProvider)
+          ?.track('article_open', slug: widget.slug);
+    });
+  }
+
+  @override
   void dispose() {
     _scrollOffset.dispose();
     _progress.dispose();

@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lmwiki_core/lmwiki_core.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/analytics.dart';
 import '../core/app_settings.dart';
 import '../core/device_profile_reader.dart';
 import '../core/motion_profile.dart';
@@ -56,6 +57,28 @@ final settingsProvider = AsyncNotifierProvider<SettingsController, AppSettings>(
   name: 'settings',
   retry: (int retryCount, Object error) => null,
 );
+
+/// 使用统计上报器；未同意、已关闭或未配置后台地址时为 null。
+///
+/// 只监听「是否生效」与设备标识，避免改主题等设置时重建上报器。
+final analyticsReporterProvider = Provider<AnalyticsReporter?>((Ref ref) {
+  final environment = ref.watch(appEnvironmentProvider);
+  final state = ref.watch(
+    settingsProvider.select((AsyncValue<AppSettings> value) {
+      final settings = value.value ?? AppSettings.defaults;
+      return (settings.analyticsActive, settings.analyticsDeviceId);
+    }),
+  );
+  final endpoint = environment.analyticsUrl;
+  final deviceId = state.$2;
+  if (endpoint == null || !state.$1 || deviceId == null) return null;
+  final reporter = AnalyticsReporter(
+    endpoint: endpoint,
+    installationId: deviceId,
+  );
+  ref.onDispose(reporter.dispose);
+  return reporter;
+}, name: 'analyticsReporter');
 
 /// 设备能力读取入口；测试可覆盖为固定结果。
 final deviceProfileReaderProvider = Provider<DeviceProfileReader>(
@@ -270,6 +293,33 @@ class SettingsController extends AsyncNotifier<AppSettings> {
     if (trimmed.isEmpty) return Future<void>.value();
     return _update((AppSettings s) => s.withRecentSearch(trimmed));
   }
+
+  /// 记录隐私政策同意结果；拒绝统计时保持「仅阅读」。
+  Future<void> acceptPrivacyConsent({required bool analytics}) => _update(
+    (AppSettings s) => s.copyWith(
+      analyticsConsentVersion: AppSettings.privacyVersion,
+      analyticsEnabled: analytics,
+      analyticsDeviceId: s.analyticsDeviceId ?? generateAnalyticsDeviceId(),
+    ),
+  );
+
+  /// 开启或关闭使用统计；开启时补齐同意版本与匿名标识。
+  Future<void> setAnalyticsEnabled(bool enabled) => _update(
+    (AppSettings s) => s.copyWith(
+      analyticsEnabled: enabled,
+      analyticsConsentVersion: enabled
+          ? AppSettings.privacyVersion
+          : s.analyticsConsentVersion,
+      analyticsDeviceId: enabled
+          ? (s.analyticsDeviceId ?? generateAnalyticsDeviceId())
+          : s.analyticsDeviceId,
+    ),
+  );
+
+  /// 重置匿名标识；旧标识对应的历史事件仍按保留期自动删除。
+  Future<void> resetAnalyticsDeviceId() => _update(
+    (AppSettings s) => s.copyWith(analyticsDeviceId: generateAnalyticsDeviceId()),
+  );
 
   Future<void> clearRecentSearches() =>
       _update((AppSettings s) => s.copyWith(recentSearches: const <String>[]));

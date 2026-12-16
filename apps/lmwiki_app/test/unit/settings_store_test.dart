@@ -117,4 +117,35 @@ void main() {
     expect(settings.theme, ThemePreference.dark);
     expect(settings.readingFont, ReadingFont.sans);
   });
+
+  test('默认未同意统计，同意前不上报', () async {
+    final settings = await store.load();
+    expect(settings.analyticsEnabled, isTrue);
+    expect(settings.hasAnalyticsConsent, isFalse);
+    expect(settings.analyticsActive, isFalse);
+    expect(settings.analyticsDeviceId, isNull);
+  });
+
+  test('隐私同意、开关与匿名标识可持久化', () async {
+    const settings = AppSettings(
+      analyticsConsentVersion: AppSettings.privacyVersion,
+      analyticsEnabled: false,
+      analyticsDeviceId: '0123456789abcdef0123456789abcdef',
+    );
+    await store.save(settings);
+    final loaded = await store.load();
+    expect(loaded.hasAnalyticsConsent, isTrue);
+    expect(loaded.analyticsEnabled, isFalse);
+    expect(loaded.analyticsActive, isFalse);
+    expect(loaded.analyticsDeviceId, '0123456789abcdef0123456789abcdef');
+  });
+
+  test('非法统计标识被拒绝', () async {
+    await File('${directory.path}/settings.json').writeAsString(
+      '{"analyticsDeviceId":"not-a-valid-id","analyticsConsentVersion":1}',
+    );
+    final settings = await store.load();
+    expect(settings.analyticsDeviceId, isNull);
+    expect(settings.hasAnalyticsConsent, isTrue);
+  });
 }

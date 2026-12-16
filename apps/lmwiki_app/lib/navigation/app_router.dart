@@ -232,6 +232,14 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
                   child: const AdvancedPage(),
                 ),
           ),
+          GoRoute(
+            path: 'privacy',
+            pageBuilder: (BuildContext context, GoRouterState state) =>
+                AppTransitions.article(
+                  key: state.pageKey,
+                  child: const PrivacyPage(),
+                ),
+          ),
         ],
       ),
       GoRoute(

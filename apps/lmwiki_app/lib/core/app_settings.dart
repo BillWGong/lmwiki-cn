@@ -172,9 +172,15 @@ final class AppSettings {
     this.customMotion = MotionConfig.balanced,
     this.landscapeEnabled = false,
     this.officialAccount,
+    this.analyticsConsentVersion = 0,
+    this.analyticsEnabled = true,
+    this.analyticsDeviceId,
   });
 
   static const AppSettings defaults = AppSettings();
+
+  /// 当前隐私说明版本。提升版本后会在下次启动重新征询同意。
+  static const int privacyVersion = 1;
 
   final ThemePreference theme;
   final ReadingFont readingFont;
@@ -211,6 +217,20 @@ final class AppSettings {
   /// 上次确认的官方账号公开身份；不包含凭据。
   final OfficialAccountCache? officialAccount;
 
+  /// 用户已同意的隐私说明版本；0 表示尚未同意（ADR 0031）。
+  final int analyticsConsentVersion;
+
+  /// 是否参与使用统计；关闭后立即停止上报。
+  final bool analyticsEnabled;
+
+  /// 匿名安装标识；只在用户同意后生成，可重置。
+  final String? analyticsDeviceId;
+
+  bool get hasAnalyticsConsent =>
+      analyticsConsentVersion >= AppSettings.privacyVersion;
+
+  bool get analyticsActive => hasAnalyticsConsent && analyticsEnabled;
+
   AppSettings copyWith({
     ThemePreference? theme,
     ReadingFont? readingFont,
@@ -228,6 +248,9 @@ final class AppSettings {
     bool? landscapeEnabled,
     OfficialAccountCache? officialAccount,
     bool clearOfficialAccount = false,
+    int? analyticsConsentVersion,
+    bool? analyticsEnabled,
+    String? analyticsDeviceId,
   }) {
     return AppSettings(
       theme: theme ?? this.theme,
@@ -248,6 +271,10 @@ final class AppSettings {
       officialAccount: clearOfficialAccount
           ? null
           : (officialAccount ?? this.officialAccount),
+      analyticsConsentVersion:
+          analyticsConsentVersion ?? this.analyticsConsentVersion,
+      analyticsEnabled: analyticsEnabled ?? this.analyticsEnabled,
+      analyticsDeviceId: analyticsDeviceId ?? this.analyticsDeviceId,
     );
   }
 
@@ -278,6 +305,9 @@ final class AppSettings {
     'customMotion': customMotion.toJson(),
     'landscapeEnabled': landscapeEnabled,
     'officialAccount': officialAccount?.toJson(),
+    'analyticsConsentVersion': analyticsConsentVersion,
+    'analyticsEnabled': analyticsEnabled,
+    'analyticsDeviceId': analyticsDeviceId,
   };
 
   /// 容错解析：字段缺失或越界时退回默认值，不因一个坏字段丢弃全部设置。
@@ -310,6 +340,16 @@ final class AppSettings {
             RegExp(r'^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$').hasMatch(rawPackage)
         ? rawPackage
         : null;
+    final rawConsent = json['analyticsConsentVersion'];
+    final consent = rawConsent is int && rawConsent >= 0 && rawConsent <= 100
+        ? rawConsent
+        : defaults.analyticsConsentVersion;
+    final rawDeviceId = json['analyticsDeviceId'];
+    final deviceId =
+        rawDeviceId is String &&
+            RegExp(r'^[0-9a-f]{32}$').hasMatch(rawDeviceId)
+        ? rawDeviceId
+        : null;
     return AppSettings(
       theme: ThemePreference.fromWire(json['theme'] as String?),
       readingFont: ReadingFont.fromWire(json['readingFont'] as String?),
@@ -333,6 +373,11 @@ final class AppSettings {
           ? json['landscapeEnabled']! as bool
           : defaults.landscapeEnabled,
       officialAccount: OfficialAccountCache.fromJson(json['officialAccount']),
+      analyticsConsentVersion: consent,
+      analyticsEnabled: json['analyticsEnabled'] is bool
+          ? json['analyticsEnabled']! as bool
+          : defaults.analyticsEnabled,
+      analyticsDeviceId: deviceId,
     );
   }
 }

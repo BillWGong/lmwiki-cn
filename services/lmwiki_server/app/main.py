@@ -1,7 +1,8 @@
 """LMWiki CN Admin API。
 
 公共接口只提供 Banner、公告与远程配置；统计接口需要管理员令牌。
-所有时间使用 UTC ISO 8601；不记录 Cookie、Wikidot 身份或正文。
+所有时间使用 UTC ISO 8601；不记录 Cookie、正文或凭据。
+登录事件可带 Wikidot 公开用户名，使用范围见 ADR 0031 与 docs/PRIVACY.md。
 """
 
 from __future__ import annotations
@@ -13,9 +14,9 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
-from .db import connect, init_db
+from .db import connect, init_db, prune_events
 
 app = FastAPI(title="LMWiki CN Admin API", version="0.1.0")
 
@@ -57,6 +58,8 @@ def require_admin(authorization: Optional[str] = Header(default=None)) -> None:
 @app.on_event("startup")
 def _startup() -> None:
     init_db()
+    with connect() as connection:
+        prune_events(connection)
 
 
 @app.middleware("http")
@@ -98,10 +101,46 @@ class AnnouncementBody(BaseModel):
 
 
 class EventBody(BaseModel):
-    installation_id: str = Field(min_length=8, max_length=64)
-    name: str = Field(min_length=1, max_length=64)
+    """客户端事件。
+
+    `username` 只随登录事件上报；`slug` 只随词条打开事件上报。
+    正文、搜索词、IP、Cookie 一律不接收（ADR 0031）。
+    """
+
+    installation_id: str = Field(
+        min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+    )
+    name: str = Field(
+        pattern="^(app_open|app_foreground|article_open|session_signed_in)$"
+    )
     app_version: Optional[str] = Field(default=None, max_length=40)
     platform: Optional[str] = Field(default=None, max_length=20)
+    username: Optional[str] = Field(default=None, max_length=100)
+    slug: Optional[str] = Field(
+        default=None, max_length=200, pattern=r"^/?[A-Za-z0-9._~%/-]+$"
+    )
+
+    @model_validator(mode="after")
+    def _normalize(self) -> "EventBody":
+        if self.username is not None:
+            self.username = self.username.strip()
+            if not self.username or any(
+                character in self.username for character in "<>\r\n\t"
+            ):
+                raise ValueError("invalid username")
+        if self.slug is not None:
+            self.slug = self.slug.lstrip("/")
+            if not self.slug:
+                raise ValueError("invalid slug")
+        if self.name == "session_signed_in" and not self.username:
+            raise ValueError("session_signed_in requires username")
+        if self.name == "article_open" and not self.slug:
+            raise ValueError("article_open requires slug")
+        return self
+
+
+class EventBatchBody(BaseModel):
+    events: List[EventBody] = Field(min_length=1, max_length=20)
 
 
 class ConfigBody(BaseModel):
@@ -180,36 +219,68 @@ def public_config() -> Dict[str, Any]:
     return {"banners": banners, "announcements": announcements, "config": values}
 
 
-@app.post("/api/v1/events")
-def record_event(body: EventBody) -> Dict[str, str]:
+_MAX_EVENTS_PER_DEVICE_DAY = 500
+
+
+def _record_events(bodies: List[EventBody]) -> int:
+    """写入事件并返回实际入库条数；重复的每日事件被唯一索引忽略。"""
     now = _now()
+    day = _today()
+    accepted = 0
     with connect() as connection:
-        connection.execute(
-            """
-            INSERT INTO installations(id, first_seen, last_seen, app_version, platform)
-            VALUES(?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-                last_seen = excluded.last_seen,
-                app_version = excluded.app_version,
-                platform = excluded.platform
-            """,
-            (body.installation_id, now, now, body.app_version, body.platform),
-        )
-        connection.execute(
-            """
-            INSERT INTO events(installation_id, name, app_version, platform, day, created_at)
-            VALUES(?, ?, ?, ?, ?, ?)
-            """,
-            (
-                body.installation_id,
-                body.name,
-                body.app_version,
-                body.platform,
-                _today(),
-                now,
-            ),
-        )
-    return {"status": "recorded"}
+        for body in bodies:
+            used = connection.execute(
+                "SELECT COUNT(*) AS total FROM events "
+                "WHERE installation_id = ? AND day = ?",
+                (body.installation_id, day),
+            ).fetchone()["total"]
+            if used >= _MAX_EVENTS_PER_DEVICE_DAY:
+                raise HTTPException(status_code=429, detail="event limit exceeded")
+            connection.execute(
+                """
+                INSERT INTO installations(id, first_seen, last_seen, app_version, platform)
+                VALUES(?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    last_seen = excluded.last_seen,
+                    app_version = excluded.app_version,
+                    platform = excluded.platform
+                """,
+                (body.installation_id, now, now, body.app_version, body.platform),
+            )
+            cursor = connection.execute(
+                """
+                INSERT OR IGNORE INTO events(
+                    installation_id, name, app_version, platform,
+                    username, slug, day, created_at
+                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    body.installation_id,
+                    body.name,
+                    body.app_version,
+                    body.platform,
+                    body.username,
+                    body.slug,
+                    day,
+                    now,
+                ),
+            )
+            if cursor.rowcount > 0:
+                accepted += 1
+        prune_events(connection)
+    return accepted
+
+
+@app.post("/api/v1/events")
+def record_event(body: EventBody) -> Dict[str, Any]:
+    accepted = _record_events([body])
+    return {"status": "recorded", "accepted": accepted}
+
+
+@app.post("/api/v1/events/batch")
+def record_events(body: EventBatchBody) -> Dict[str, Any]:
+    accepted = _record_events(body.events)
+    return {"status": "recorded", "accepted": accepted}
 
 
 @app.get("/api/v1/admin/banners", dependencies=[Depends(require_admin)])
@@ -450,6 +521,54 @@ def stats(days: int = 30) -> Dict[str, Any]:
             "SELECT COUNT(*) AS total FROM installations WHERE substr(first_seen, 1, 10) >= ?",
             (since,),
         ).fetchone()["total"]
+        daily = connection.execute(
+            """
+            SELECT day,
+                   COUNT(DISTINCT installation_id) AS devices,
+                   SUM(CASE WHEN name = 'article_open' THEN 1 ELSE 0 END) AS opens,
+                   SUM(CASE WHEN name = 'session_signed_in' THEN 1 ELSE 0 END) AS logins
+            FROM events WHERE day >= ?
+            GROUP BY day ORDER BY day
+            """,
+            (since,),
+        ).fetchall()
+        logins = connection.execute(
+            """
+            SELECT username,
+                   COUNT(*) AS events,
+                   COUNT(DISTINCT day) AS days,
+                   MIN(created_at) AS first_seen,
+                   MAX(created_at) AS last_seen
+            FROM events
+            WHERE name = 'session_signed_in' AND username IS NOT NULL
+            GROUP BY username
+            ORDER BY last_seen DESC
+            LIMIT 200
+            """
+        ).fetchall()
+        articles = connection.execute(
+            """
+            SELECT slug,
+                   COUNT(*) AS opens,
+                   COUNT(DISTINCT installation_id) AS devices,
+                   MAX(created_at) AS last_open
+            FROM events
+            WHERE name = 'article_open' AND slug IS NOT NULL AND day >= ?
+            GROUP BY slug
+            ORDER BY opens DESC, last_open DESC
+            LIMIT 50
+            """,
+            (since,),
+        ).fetchall()
+        totals = connection.execute(
+            """
+            SELECT COUNT(DISTINCT installation_id) AS devices,
+                   SUM(CASE WHEN name = 'article_open' THEN 1 ELSE 0 END) AS opens,
+                   SUM(CASE WHEN name = 'session_signed_in' THEN 1 ELSE 0 END) AS logins
+            FROM events WHERE day >= ?
+            """,
+            (since,),
+        ).fetchone()
     return {
         "dau": dau,
         "wau": wau,
@@ -462,4 +581,37 @@ def stats(days: int = 30) -> Dict[str, Any]:
         "requests": [
             {"day": row["day"], "count": row["requests"]} for row in requests
         ],
+        "daily": [
+            {
+                "day": row["day"],
+                "devices": row["devices"],
+                "opens": row["opens"] or 0,
+                "logins": row["logins"] or 0,
+            }
+            for row in daily
+        ],
+        "logins": [
+            {
+                "username": row["username"],
+                "events": row["events"],
+                "days": row["days"],
+                "first_seen": row["first_seen"],
+                "last_seen": row["last_seen"],
+            }
+            for row in logins
+        ],
+        "articles": [
+            {
+                "slug": row["slug"],
+                "opens": row["opens"],
+                "devices": row["devices"],
+                "last_open": row["last_open"],
+            }
+            for row in articles
+        ],
+        "totals": {
+            "devices": totals["devices"] or 0,
+            "opens": totals["opens"] or 0,
+            "logins": totals["logins"] or 0,
+        },
     }

@@ -1,7 +1,7 @@
 # 项目状态
 
 > 每次会话开始、上下文压缩恢复、接收新任务、进入新阶段前必须重新读取。
-> 最后更新：2026-12-13（Phase 5.4 真机验收热修复完成，等待负责人复验）
+> 最后更新：2026-12-16（Phase 5.5 生产部署、隐私同意与使用统计上线）
 
 ## 1. Git 基线
 
@@ -28,7 +28,7 @@
 | Phase 5.2 | 完成开发 | Skills 驱动精修，真机待验项转入 5.3 |
 | Phase 5.3 | 完成开发 | 会话状态、缓存验证、预算开关、通告路由、嵌套回复、字体、APK；真机验收待负责人 |
 | **Phase 5.4** | **热修复完成，待真机复验** | 上下文、身份、主页、网络诊断、动效性能、设置分级、阅读/图库、存储、横屏；2026-12-13 真机热修复 AUTH-07/FORUM-02/FORUM-03/PROFILE-06，BRAND-03 待授权 |
-| Phase 5.5 | 本地后台完成 | FastAPI + SQLite 与 React 管理端；生产部署与客户端对接待服务器信息 |
+| Phase 5.5 | 生产部署完成 | `https://lmwikiapp.lz-s.cn`（HTTPS、systemd、certbot）；Banner/公告/远程配置、隐私同意与使用统计 |
 | Phase 6 | 未开始 | 测试与发布审查；不合并 main |
 
 ## 3. 当前已实现能力（事实）
@@ -51,7 +51,11 @@
 - 设置：外观/阅读/性能/网页/网络/存储/通知/实验/高级/关于分级。
 - 深链接：`lmwiki://` 与原站论坛/通告路径回流，仍经白名单与内容分级。
 - 横屏：默认竖屏；实验开关开启后宽屏使用侧栏导航。
-- 后台（本地）：FastAPI + SQLite、Banner/公告/远程配置/匿名统计、React 管理端与宝塔部署文档。
+- 后台（生产）：FastAPI + SQLite、Banner/公告/远程配置；管理端 React 部署在
+  `https://lmwikiapp.lz-s.cn`，HTTPS 证书自动续期。
+- 使用统计（ADR 0031）：首次启动隐私同意；设置 → 隐私与统计可关闭或重置标识。
+  事件覆盖启动/前台、词条打开与登录；后台可看 DAU/WAU/MAU、登录用户、
+  词条打开趋势与排行；原始事件保留 90 天。
 - 署名：关于页与 README 统一 BillWGong。
 - 字体：内置拉丁/越南语子集，黑体/宋体回退链，OFL 许可。
 - APK：Universal 67.19 MB；ARM64 23.03 MB；签名与已安装版本兼容。
@@ -69,7 +73,7 @@
 - 100+ MB 用户数据需负责人按存储页分类在真机确认来源（STORAGE-01）。
 - 原站 Logo 未获书面许可，未替换（BRAND-03）：Launcher 仍为 Flutter 模板图标，
   App 内仍为 `ArchiveMark`；原站 SVG 资源已定位但不得打包。
-- 后台生产部署与客户端远程配置对接等待服务器地址、HTTPS 与授权（ADMIN-01）。
+- 后台生产部署与客户端统计上报已完成；客户端尚未读取远程 Banner/公告配置（ADMIN-01）。
 
 ## 5. 阻塞与待授权
 
@@ -78,19 +82,19 @@
 | 原站 Logo 使用 | `/system:cc` 未覆盖图像/品牌，未找到书面许可；原站 SVG `local--files/start/cn-logo-2.svg` 已定位但无授权元数据 | 站务书面授权后再替换 Launcher/Adaptive/Round/启动画面/顶栏/关于页 |
 | 真实账号身份验收 | 需要真实 Wikidot 登录 | 负责人在真机完成登录并查看「我的」 |
 | 真实图片/视频验收 | 需要负责人网络环境 | 真机人工验收 |
-| 后台生产部署 | 需要服务器地址、宝塔信息、授权 | 负责人提供后再实施 |
-| 客户端远程配置 | 需要正式 HTTPS 后台地址 | 负责人提供 `LMWIKI_ADMIN_URL` |
+| 客户端远程配置 | 后台已上线，客户端尚未读取 Banner/公告 | 后续接入 `GET /api/v1/config` |
 | 正式发布签名 | 当前为 Debug 证书验收版 | 发布准备阶段处理 |
 | Phase 6 | 未获授权 | 不进入 |
 
-## 6. 质量快照（Phase 5.4 热修复 `b999d51`）
+## 6. 质量快照（2026-12-16，Phase 5.5 统计上线）
 
 - `lmwiki_core`：185 通过 + 2 skipped；`dart analyze` 0 issue。
-- `lmwiki_app`：191 通过 + 32 skipped；`flutter analyze` 0 issue。
-- 说明：本机在完整测试期间负载较高，core 的搜索性能护栏曾抖动；
-  单独复跑 `search_test` 通过（5 s），代码未涉及搜索路径。
-- `lmwiki_server`：6 项 pytest 通过。
-- `lmwiki_admin`：`npm run build` 通过。
+- `lmwiki_app`：201 通过 + 32 skipped；`flutter analyze` 0 issue。
+- `lmwiki_server`：8 项 pytest 通过（批量、去重、登录用户、词条排行、非法事件）。
+- `lmwiki_admin`：`npm run build` 通过，已部署到 `/www/wwwroot/lmwikiapp`。
+- 线上：`https://lmwikiapp.lz-s.cn/` 返回 200；`/api/v1/config` 200；
+  `/api/v1/admin/stats` 返回新增字段；非法 `article_open` 返回 422。
+- 后台数据库已迁移：`events` 新增 `username`、`slug` 与三个去重唯一索引。
 - APK（Release，调试证书，与已安装版本签名兼容）：
   - 热修复 ARM64：`lmwiki-5.4.5-arm64.apk`，23,227,748 bytes（约 22.2 MiB），
     SHA-256 `1bfc6e96…90ff45`
@@ -100,7 +104,7 @@
 - 真机：构建时未检测到已连接设备（`adb devices` 为空），本轮未安装；
   待负责人连接后执行 `adb install -r` 覆盖安装（保留用户数据）。
 
-## 7. 下一步（Phase 5.4.1 → 5.4.4 → 热修复）
+## 7. 下一步（Phase 5.4 真机复验 → Phase 5.5）
 
 0. 本轮热修复（AUTH-07 / FORUM-02 / FORUM-03 / PROFILE-06）已提交，
    ARM64 APK 已构建；构建时设备未连接，待负责人安装后复验。
@@ -113,5 +117,7 @@
 6. ~~Phase 5.4.4：实验性横屏与响应式~~ 侧栏与方向策略完成，逐页双栏待后续。
 7. 搜索框/标题/头像共享元素、品牌刷新动画、主动离线、正文内搜索与分享卡片待补齐。
 8. ~~全量回归、截图、APK 构建与推送~~ 已完成；等待负责人真机统一验收。
-9. 后台：等待服务器信息后部署，并以 `LMWIKI_ADMIN_URL` 接入客户端 Banner/公告；不阻塞本地阅读。
-10. 未获授权前不合并 `main`、不进入 Phase 6。
+9. 后台：生产部署完成；后续接入客户端远程配置（Banner/公告）并补安全审计。
+10. 使用统计：需负责人用新 APK 在真机确认同意弹层、设置开关与后台数据；
+    APK 未在本轮构建，需另行构建后安装。
+11. 未获授权前不合并 `main`、不进入 Phase 6。

@@ -19,8 +19,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final launchWatch = Stopwatch()..start();
   final supportDirectory = await getApplicationSupportDirectory();
+  const configuredAdminUrl = String.fromEnvironment('LMWIKI_ADMIN_URL');
   final environment = AppEnvironment(
     dataDirectory: Directory(p.join(supportDirectory.path, 'lmwiki')),
+    analyticsUrl: _analyticsUrl(configuredAdminUrl),
   );
   // 根容器与进程同寿命：不随界面销毁重建，保证仓库/数据库单实例。
   final container = ProviderContainer(
@@ -37,4 +39,14 @@ Future<void> main() async {
     trace.record('first_frame', launchWatch.elapsed);
     trace.flush();
   });
+}
+
+/// 统计后台地址：默认自有 HTTPS 后台；构建参数非法时关闭上报。
+Uri? _analyticsUrl(String configured) {
+  final raw = configured.trim();
+  if (raw.isEmpty) return AppEnvironment.defaultAnalyticsUrl;
+  final uri = Uri.tryParse(raw);
+  return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty
+      ? uri
+      : null;
 }

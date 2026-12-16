@@ -1,6 +1,8 @@
 /// 应用根组件与生命周期协调。
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,8 +12,11 @@ import '../core/app_settings.dart';
 import '../core/frame_health.dart';
 import '../core/orientation_policy.dart';
 import '../core/sync_status.dart';
+import '../design_system/app_colors.dart';
 import '../design_system/app_motion.dart';
+import '../design_system/app_spacing.dart';
 import '../design_system/app_theme.dart';
+import '../design_system/app_typography.dart';
 import '../features/community/official_session_coordinator.dart';
 import '../navigation/app_router.dart';
 import 'app_info.dart';
@@ -45,11 +50,172 @@ class LmWikiApp extends ConsumerWidget {
       ],
       builder: (BuildContext context, Widget? child) => AppMotionScope(
         config: motion,
-        child: OrientationPolicy(
-          child: OfficialSessionCoordinator(
-            child: LifecycleSync(
-              child: FrameHealthMonitor(
-                child: child ?? const SizedBox.shrink(),
+        child: AnalyticsGate(
+          child: OrientationPolicy(
+            child: OfficialSessionCoordinator(
+              child: LifecycleSync(
+                child: FrameHealthMonitor(
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 使用统计与隐私同意：首次启动在界面上方显示选择，未同意不上报。
+class AnalyticsGate extends ConsumerStatefulWidget {
+  const AnalyticsGate({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<AnalyticsGate> createState() => _AnalyticsGateState();
+}
+
+class _AnalyticsGateState extends ConsumerState<AnalyticsGate>
+    with WidgetsBindingObserver {
+  bool _launchReported = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _reportLaunch();
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      unawaited(ref.read(analyticsReporterProvider)?.flush());
+      return;
+    }
+    if (state != AppLifecycleState.resumed) return;
+    final reporter = ref.read(analyticsReporterProvider);
+    if (reporter == null) return;
+    reporter.track('app_foreground');
+    unawaited(reporter.flush());
+  }
+
+  void _reportLaunch() {
+    if (_launchReported) return;
+    final reporter = ref.read(analyticsReporterProvider);
+    if (reporter == null) return;
+    _launchReported = true;
+    reporter.track('app_open');
+    unawaited(reporter.flush());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<AsyncValue<AppSettings>>(settingsProvider, (
+      AsyncValue<AppSettings>? previous,
+      AsyncValue<AppSettings> next,
+    ) {
+      final settings = next.value;
+      if (settings != null && settings.analyticsActive) _reportLaunch();
+    });
+    final settingsAsync = ref.watch(settingsProvider);
+    final settings = settingsAsync.value;
+    final environment = ref.watch(appEnvironmentProvider);
+    final needsConsent =
+        environment.analyticsUrl != null &&
+        settings != null &&
+        !settings.hasAnalyticsConsent;
+    return Stack(
+      children: <Widget>[
+        widget.child,
+        if (needsConsent) const Positioned.fill(child: _PrivacyConsentOverlay()),
+      ],
+    );
+  }
+}
+
+class _PrivacyConsentOverlay extends ConsumerWidget {
+  const _PrivacyConsentOverlay();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    Future<void> decide(bool analytics) async {
+      try {
+        await ref
+            .read(settingsProvider.notifier)
+            .acceptPrivacyConsent(analytics: analytics);
+      } catch (_) {
+        // 设置写入失败时保持未同意状态，下次启动重新征询。
+      }
+    }
+
+    return Material(
+      color: const Color(0xD9000000),
+      child: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.page),
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 460),
+              decoration: BoxDecoration(
+                color: context.colors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.nav),
+              ),
+              padding: const EdgeInsets.all(AppSpacing.xxl),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text('隐私与统计', style: context.text.heading),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    '为了解功能使用情况，应用会在你同意后上报：启动与回到前台的次数、'
+                    '打开的词条标识、应用版本与系统平台。',
+                    style: context.text.caption.copyWith(
+                      color: context.colors.inkSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    '如果在应用内登录了 Wikidot 账号，还会记录公开用户名，'
+                    '用于统计登录用户。不会上传正文、搜索词、Cookie、凭据或广告标识。',
+                    style: context.text.caption.copyWith(
+                      color: context.colors.inkSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    '可随时在「设置 → 隐私与统计」关闭统计或重置匿名标识。',
+                    style: context.text.caption.copyWith(
+                      color: context.colors.inkSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => decide(true),
+                      child: const Text('同意并继续'),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: () => decide(false),
+                      child: const Text('仅阅读，不参与统计'),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

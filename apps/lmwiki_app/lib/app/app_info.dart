@@ -38,8 +38,10 @@ abstract final class AppInfo {
   /// 授权例外说明（`docs/CONTENT_POLICY.md`）。
   static const String licenseNote = '图片、音频等媒体可能另有授权，请以原文站点为准。';
 
-  /// 隐私说明：无账号、无遥测。
-  static const String privacyNote = '无需账号即可阅读；不收集使用数据，也不会上传阅读记录。';
+  /// 隐私说明：同意后才上报匿名统计，登录时记录公开用户名。
+  static const String privacyNote =
+      '同意后可上报匿名使用统计；在应用内登录时会记录公开用户名。'
+      '不会上传正文、搜索词、Cookie 或凭据，可随时在设置中关闭或重置标识。';
 
   /// 正式站点域名白名单：站内跳转与深链接只允许这些地址。
   static const Set<String> allowedHosts = <String>{
