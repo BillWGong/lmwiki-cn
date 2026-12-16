@@ -9,10 +9,22 @@ import 'package:lmwiki_app/app/app.dart';
 import 'package:lmwiki_app/bootstrap/app_bootstrap.dart';
 import 'package:lmwiki_app/bootstrap/app_providers.dart';
 import 'package:lmwiki_app/core/analytics.dart';
+import 'package:lmwiki_app/core/app_settings.dart';
 import 'package:lmwiki_app/core/perf_trace.dart';
 
 import '../support/memory_settings_store.dart';
 import '../support/test_env.dart';
+
+/// 模拟真机上的异步设置读取：首帧时设置尚未加载完成。
+class _DelayedSettingsStore extends MemorySettingsStore {
+  _DelayedSettingsStore(super.settings);
+
+  @override
+  Future<AppSettings> load() async {
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    return super.load();
+  }
+}
 
 void main() {
   setUp(() async {
@@ -105,5 +117,24 @@ void main() {
     );
     expect(container.read(analyticsReporterProvider), isNotNull);
     expect(sends, isNotEmpty);
+  });
+
+  testWidgets('已同意状态下冷启动异步读取设置后仍上报启动事件', (WidgetTester tester) async {
+    final store = _DelayedSettingsStore(
+      const AppSettings(
+        analyticsConsentVersion: AppSettings.privacyVersion,
+        analyticsEnabled: true,
+        analyticsDeviceId: '0123456789abcdef0123456789abcdef',
+      ),
+    );
+    final container = containerFor(store);
+    addTearDown(container.dispose);
+    await pumpApp(tester, container);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('隐私与统计'), findsNothing);
+    expect(sends, isNotEmpty);
+    expect(sends.first.first['name'], 'app_open');
   });
 }

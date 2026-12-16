@@ -12,6 +12,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+
 import '../app/app_info.dart';
 
 /// 生成匿名安装标识：16 字节随机数的十六进制串，不使用任何硬件标识。
@@ -97,13 +99,19 @@ final class AnalyticsReporter {
     _sending = true;
     bool ok;
     try {
+      if (kDebugMode) {
+        debugPrint(
+          'analytics: send ${batch.length} -> ${_batchUri(endpoint)}',
+        );
+      }
       ok = await _sender(
         endpoint,
         batch
             .map((AnalyticsEvent event) => event.toJson(installationId))
             .toList(growable: false),
       );
-    } catch (_) {
+    } catch (error) {
+      if (kDebugMode) debugPrint('analytics: send error $error');
       ok = false;
     } finally {
       _sending = false;
@@ -142,8 +150,12 @@ final class AnalyticsReporter {
         const Duration(seconds: 12),
       );
       await response.drain<void>();
+      if (kDebugMode) {
+        debugPrint('analytics: status ${response.statusCode}');
+      }
       return response.statusCode >= 200 && response.statusCode < 300;
-    } catch (_) {
+    } catch (error) {
+      if (kDebugMode) debugPrint('analytics: post error $error');
       return false;
     } finally {
       client.close(force: true);

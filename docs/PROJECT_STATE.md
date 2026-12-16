@@ -89,15 +89,17 @@
 ## 6. 质量快照（2026-12-16，Phase 5.5 统计上线）
 
 - `lmwiki_core`：185 通过 + 2 skipped；`dart analyze` 0 issue。
-- `lmwiki_app`：201 通过 + 32 skipped；`flutter analyze` 0 issue。
+- `lmwiki_app`：203 通过 + 32 skipped；`flutter analyze` 0 issue。
 - `lmwiki_server`：8 项 pytest 通过（批量、去重、登录用户、词条排行、非法事件）。
 - `lmwiki_admin`：`npm run build` 通过，已部署到 `/www/wwwroot/lmwikiapp`。
 - 线上：`https://lmwikiapp.lz-s.cn/` 返回 200；`/api/v1/config` 200；
   `/api/v1/admin/stats` 返回新增字段；非法 `article_open` 返回 422。
 - 后台数据库已迁移：`events` 新增 `username`、`slug` 与三个去重唯一索引。
 - APK（Release，调试证书，与已安装版本签名兼容）：
-  - 统计版 ARM64：`lmwiki-5.5-arm64.apk`，23,227,748 bytes（约 22.2 MiB），
-    SHA-256 `69cc9626…c3fc446`
+  - 统计修复版 ARM64：`lmwiki-5.5.1-arm64.apk`，23,227,748 bytes（约 22.2 MiB），
+    SHA-256 `d63c8aea…bbef1bcb`；修复冷启动设置异步加载时未上报启动事件
+  - 统计版 ARM64（已废弃）：`lmwiki-5.5-arm64.apk`，
+    SHA-256 `69cc9626…c3fc446`；首次授权后不会上报，不要继续使用
   - 热修复 ARM64：`lmwiki-5.4.5-arm64.apk`，23,227,748 bytes（约 22.2 MiB），
     SHA-256 `1bfc6e96…90ff45`
   - 上一版 ARM64：23,448,553 bytes（约 22.4 MiB），SHA-256 `6840b54b…67e37d`
@@ -105,6 +107,10 @@
 - 产物位于 `apps/lmwiki_app/build/releases/`（APK 不入 Git）。
 - 真机：构建时未检测到已连接设备（`adb devices` 为空）；APK 已产出，
   待负责人连接后执行 `adb install -r` 覆盖安装（保留用户数据）。
+- 统计上报缺陷（2026-12-16）：冷启动时设置异步加载完成后，`AnalyticsGate`
+  在设置变更回调中读取 `analyticsReporterProvider` 得到尚未重算的 null，
+  导致 `app_open` 从未发出。已改为在 `build` 中 watch 上报器，拿到非空实例后
+  于帧后上报一次；新增「已同意状态冷启动」widget 测试复现并覆盖。
 
 ## 7. 下一步（Phase 5.4 真机复验 → Phase 5.5）
 
@@ -120,6 +126,6 @@
 7. 搜索框/标题/头像共享元素、品牌刷新动画、主动离线、正文内搜索与分享卡片待补齐。
 8. ~~全量回归、截图、APK 构建与推送~~ 已完成；等待负责人真机统一验收。
 9. 后台：生产部署完成；后续接入客户端远程配置（Banner/公告）并补安全审计。
-10. 使用统计：`lmwiki-5.5-arm64.apk` 已构建；待负责人真机安装后确认
-    同意弹层、设置开关与后台数据。
+10. 使用统计：上报缺陷已修复，`lmwiki-5.5.1-arm64.apk` 已构建；
+    待负责人真机覆盖安装后确认同意弹层、设置开关与后台数据。
 11. 未获授权前不合并 `main`、不进入 Phase 6。

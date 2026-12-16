@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../bootstrap/app_providers.dart';
+import '../core/analytics.dart';
 import '../core/app_settings.dart';
 import '../core/frame_health.dart';
 import '../core/orientation_policy.dart';
@@ -84,10 +85,6 @@ class _AnalyticsGateState extends ConsumerState<AnalyticsGate>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _reportLaunch();
-    });
   }
 
   @override
@@ -109,24 +106,24 @@ class _AnalyticsGateState extends ConsumerState<AnalyticsGate>
     unawaited(reporter.flush());
   }
 
-  void _reportLaunch() {
+  /// 首次拿到可用上报器时上报启动事件。
+  ///
+  /// 不能写在设置变更回调里直接读取上报器：设置刚加载完成时依赖它的
+  /// Provider 尚未重算，读到的是 null（真机上导致从未上报）。
+  void _scheduleLaunch(AnalyticsReporter reporter) {
     if (_launchReported) return;
-    final reporter = ref.read(analyticsReporterProvider);
-    if (reporter == null) return;
     _launchReported = true;
-    reporter.track('app_open');
-    unawaited(reporter.flush());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      reporter.track('app_open');
+      unawaited(reporter.flush());
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<AsyncValue<AppSettings>>(settingsProvider, (
-      AsyncValue<AppSettings>? previous,
-      AsyncValue<AppSettings> next,
-    ) {
-      final settings = next.value;
-      if (settings != null && settings.analyticsActive) _reportLaunch();
-    });
+    final reporter = ref.watch(analyticsReporterProvider);
+    if (reporter != null) _scheduleLaunch(reporter);
     final settingsAsync = ref.watch(settingsProvider);
     final settings = settingsAsync.value;
     final environment = ref.watch(appEnvironmentProvider);

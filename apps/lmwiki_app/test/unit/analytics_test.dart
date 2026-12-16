@@ -1,6 +1,10 @@
 /// 统计上报：批量化、队列上限、失败冷却与标识格式。
 library;
 
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lmwiki_app/core/analytics.dart';
 
@@ -83,6 +87,33 @@ void main() {
     reporter.track('app_open');
     reporter.dispose();
     reporter.track('article_open', slug: '/kang');
+    expect(reporter.pending, 0);
+  });
+
+  test('真实 HTTP 发送到 /api/v1/events/batch', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final received = Completer<Map<String, Object?>>();
+    server.listen((HttpRequest request) async {
+      expect(request.uri.path, '/api/v1/events/batch');
+      final body = await utf8.decoder.bind(request).join();
+      received.complete(jsonDecode(body) as Map<String, Object?>);
+      request.response.statusCode = 200;
+      await request.response.close();
+    });
+    addTearDown(() => server.close(force: true));
+
+    final reporter = AnalyticsReporter(
+      endpoint: Uri.parse('http://127.0.0.1:${server.port}/'),
+      installationId: '0123456789abcdef0123456789abcdef',
+    );
+    addTearDown(reporter.dispose);
+    reporter.track('app_open');
+    await reporter.flush();
+
+    final payload = await received.future;
+    final events = payload['events'] as List<Object?>;
+    expect(events, hasLength(1));
+    expect((events.first as Map<String, Object?>)['name'], 'app_open');
     expect(reporter.pending, 0);
   });
 }
