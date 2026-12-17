@@ -25,6 +25,8 @@
   词条打开趋势与排行；原始事件保留 90 天。
 - 修复统计上报：冷启动设置异步加载后未上报启动事件（`AnalyticsGate` 改为
   监听上报器可用后再发送）；重新构建 `lmwiki-5.5.1-arm64.apk`。
+- 官网上线 `https://lmwiki.lz-s.cn`：纸白画布与手机界面示意、特性/原则/下载/
+  隐私/FAQ 单页，直链 APK 下载与 SHA-256 复制；源站 Let's Encrypt，Cloudflare 代理。
 - APK：ARM64 23,448,553 bytes；Universal 67,747,792 bytes；调试证书，兼容 5.3 安装。
 - 署名：关于页与 README 统一 BillWGong。
 -（后续条目随 Phase 5.4 提交补充）

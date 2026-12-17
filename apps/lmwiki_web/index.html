@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LMWiki CN · 失传媒体中文维基的非官方 Android 客户端</title>
+  <meta name="description" content="LMWiki CN 是失传媒体中文维基的第三方 Android 客户端：原生排版、离线缓存、中文搜索与社区只读浏览。免费下载 APK。">
+  <meta name="theme-color" content="#FBFBF8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0C0C0D" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="LMWiki CN">
+  <meta property="og:title" content="LMWiki CN · 失传媒体中文维基的非官方 Android 客户端">
+  <meta property="og:description" content="原生排版、离线缓存、中文搜索与社区只读浏览，为随身查阅而设计。">
+  <meta property="og:url" content="https://lmwiki.lz-s.cn/">
+  <meta property="og:image" content="https://lmwiki.lz-s.cn/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="LMWiki CN 首页">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect class="mark-frame" x="1.6" y="1.6" width="28.8" height="28.8" rx="7.5"/>
+          <rect class="mark-cell" x="7.2" y="7.2" width="7.4" height="7.4" rx="1.8"/>
+          <rect class="mark-cell" x="17.4" y="7.2" width="7.4" height="7.4" rx="1.8"/>
+          <rect class="mark-cell" x="7.2" y="17.4" width="7.4" height="7.4" rx="1.8"/>
+          <circle class="mark-dot" cx="21.1" cy="21.1" r="1.75"/>
+        </svg>
+        <span class="brand-name">LMWiki CN</span>
+      </a>
+
+      <nav class="nav" id="site-nav" aria-label="主导航">
+        <a href="#features">特性</a>
+        <a href="#principles">原则</a>
+        <a href="#download">下载</a>
+        <a href="#privacy">隐私</a>
+        <a href="#faq">常见问题</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-primary btn-small" href="/downloads/lmwiki-5.5.1-arm64.apk" download>下载 APK</a>
+        <button class="nav-toggle" id="nav-toggle" type="button" aria-label="打开菜单" aria-controls="site-nav" aria-expanded="false">
+          <svg class="icon-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot" aria-hidden="true"></span>非官方社区项目 · Android</p>
+          <h1>把失传媒体中文维基<br><span class="accent-text">装进口袋。</span></h1>
+          <p class="lead">LMWiki CN 是失传媒体中文维基的第三方 Android 客户端。原生排版、离线缓存、中文搜索与社区只读浏览，为随身查阅而设计。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-large" href="/downloads/lmwiki-5.5.1-arm64.apk" download>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>
+              下载 Android 版
+            </a>
+            <a class="btn btn-ghost btn-large" href="#features">
+              了解特性
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+            </a>
+          </div>
+          <dl class="hero-meta">
+            <div><dt>版本</dt><dd>0.1.0 · 公开测试版</dd></div>
+            <div><dt>安装包</dt><dd>ARM64 · 22.2 MB</dd></div>
+            <div><dt>系统要求</dt><dd>Android 7.0 及以上</dd></div>
+          </dl>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="phone-shadow"></div>
+          <div class="phone">
+            <div class="phone-screen">
+              <div class="status-bar">
+                <span class="status-time">9:41</span>
+                <svg class="status-icons" viewBox="0 0 44 12" aria-hidden="true">
+                  <rect x="0" y="7" width="2.5" height="4" rx="1"/>
+                  <rect x="4" y="5" width="2.5" height="6" rx="1"/>
+                  <rect x="8" y="3" width="2.5" height="8" rx="1"/>
+                  <path class="status-wifi" d="M17 4.4a7.5 7.5 0 0 1 9 0M18.8 6.9a4.6 4.6 0 0 1 5.4 0M21.5 9.2h.01"/>
+                  <rect class="status-battery" x="31" y="1.5" width="11" height="9" rx="2.6"/>
+                  <rect x="33" y="3.5" width="6.5" height="5" rx="1.2"/>
+                  <rect x="43" y="4.2" width="1.5" height="3.6" rx=".7"/>
+                </svg>
+              </div>
+
+              <div class="app-header">
+                <svg class="mark app-mark" viewBox="0 0 32 32">
+                  <rect class="mark-frame" x="1.6" y="1.6" width="28.8" height="28.8" rx="7.5"/>
+                  <rect class="mark-cell" x="7.2" y="7.2" width="7.4" height="7.4" rx="1.8"/>
+                  <rect class="mark-cell" x="17.4" y="7.2" width="7.4" height="7.4" rx="1.8"/>
+                  <rect class="mark-cell" x="7.2" y="17.4" width="7.4" height="7.4" rx="1.8"/>
+                  <circle class="mark-dot" cx="21.1" cy="21.1" r="1.75"/>
+                </svg>
+                <div>
+                  <div class="app-title">LMWiki CN</div>
+                  <div class="app-subtitle">失传媒体中文维基 · 非官方客户端</div>
+                </div>
+              </div>
+
+              <div class="app-search">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+                <span>搜索词条、标签或别名</span>
+              </div>
+
+              <div class="app-section-head">
+                <span><i class="teal-dot"></i>最新发现</span>
+                <span class="app-more">全部 ›</span>
+              </div>
+
+              <div class="app-card">
+                <span class="tag tag-warning">部分发现</span>
+                <div class="app-card-title">GUM 的作品</div>
+                <div class="app-card-desc">部分发现的 Vocaloid 职人音乐作品；2012 年</div>
+                <div class="app-card-link">阅读词条 →</div>
+              </div>
+
+              <div class="app-row">
+                <div class="app-row-icon">
+                  <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="m10 9.2 4.5 2.8-4.5 2.8V9.2Z"/></svg>
+                </div>
+                <div class="app-row-body">
+                  <div class="app-row-tag">部分发现</div>
+                  <div class="app-row-title">Johnny Kidd &amp; the Pirates 的影像</div>
+                  <div class="app-row-meta">部分发现的乐队影像；1959–1966</div>
+                </div>
+                <span class="app-chevron">›</span>
+              </div>
+
+              <div class="app-row">
+                <div class="app-row-icon">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/></svg>
+                </div>
+                <div class="app-row-body">
+                  <div class="app-row-tag tag-found">发现</div>
+                  <div class="app-row-title">Too Many Puppies</div>
+                  <div class="app-row-meta">发现的 Primus 歌曲 MV；1990 年左右</div>
+                </div>
+                <span class="app-chevron">›</span>
+              </div>
+
+              <div class="app-row">
+                <div class="app-row-icon">
+                  <svg viewBox="0 0 24 24"><path d="M9 18V6.8l10-2v10.4"/><circle cx="6.8" cy="18" r="2.2"/><circle cx="16.8" cy="15.2" r="2.2"/></svg>
+                </div>
+                <div class="app-row-body">
+                  <div class="app-row-tag">存在性待定</div>
+                  <div class="app-row-title">Stuart Sutcliffe 翻唱的《Love Me Tender》</div>
+                  <div class="app-row-meta">存在性待定的翻唱歌曲；1961 年</div>
+                </div>
+                <span class="app-chevron">›</span>
+              </div>
+
+              <div class="app-nav">
+                <div class="app-nav-item is-active">
+                  <svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5V20h-5v-5H9v5H4z"/></svg>
+                  <span>首页</span>
+                </div>
+                <div class="app-nav-item">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m15 9-1.8 4.2L9 15l1.8-4.2z"/></svg>
+                  <span>探索</span>
+                </div>
+                <div class="app-nav-item">
+                  <svg viewBox="0 0 24 24"><path d="M20 12a7 7 0 0 1-7 7H8l-4 2v-5.5A7 7 0 0 1 11 5h2a7 7 0 0 1 7 7Z"/></svg>
+                  <span>社区</span>
+                </div>
+                <div class="app-nav-item">
+                  <svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.5L7 20z"/></svg>
+                  <span>收藏</span>
+                </div>
+                <div class="app-nav-item">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+                  <span>我的</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="float-chip chip-one">
+            <svg viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z"/><path d="M4 11h16"/><path d="M9 15h6"/></svg>
+            离线继续阅读
+          </div>
+          <div class="float-chip chip-two">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            中文全文搜索
+          </div>
+          <span class="mockup-note">界面示意</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">特性</p>
+          <h2>为长期查阅而做的客户端</h2>
+          <p class="section-lead">从索引到正文，每一层都按移动端重新设计，而不是把网页装进壳里。</p>
+        </header>
+
+        <div class="feature-grid">
+          <article class="feature-card reveal">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8.5 4.5 5 4.5v13c3.5 0 5.5.5 7 2 1.5-1.5 3.5-2 7-2v-13c-3.5 0-5.5.5-7 2Zm0 0v13"/></svg>
+            </div>
+            <h3>原生阅读</h3>
+            <p>标题、目录、脚注、图库与媒体按原文结构原生呈现，长文滚动依旧流畅。</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z"/><path d="M4 11h16"/><path d="M9 15h6"/></svg>
+            </div>
+            <h3>离线缓存</h3>
+            <p>已读词条与索引保存在本机；断网时继续阅读，联网后静默校验更新。</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            </div>
+            <h3>中文全文搜索</h3>
+            <p>标题、标签与已缓存正文统一检索，两字关键词也能准确命中。</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24"><path d="M20 12a7 7 0 0 1-7 7H8l-4 2v-5.5A7 7 0 0 1 11 5h2a7 7 0 0 1 7 7Z"/><path d="M8.5 11h7M8.5 14h4"/></svg>
+            </div>
+            <h3>社区只读浏览</h3>
+            <p>论坛、讨论区与用户资料原生可读；登录与发帖通过官方页面完成，不接管你的会话。</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg>
+            </div>
+            <h3>明暗与无障碍</h3>
+            <p>跟随系统的明暗主题，黑体与宋体、字号与行距可调，照顾长时间阅读。</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 3 8.3 7 10 4-1.7 7-5.6 7-10V6l-7-3Z"/><path d="m9.5 12 1.8 1.8 3.5-3.6"/></svg>
+            </div>
+            <h3>隐私由你决定</h3>
+            <p>无需账号即可阅读；使用统计必须经你明确同意，随时可关闭并重置匿名标识。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="principles">
+      <div class="container principles-grid">
+        <header class="section-head">
+          <p class="eyebrow">设计原则</p>
+          <h2>克制、可靠、本地优先</h2>
+          <p class="section-lead">客户端不重建 Wiki，也不复制社区。它只做一件事：把原站内容更好地带到你手上。</p>
+        </header>
+
+        <ul class="principle-list">
+          <li class="reveal">
+            <span class="principle-index">01</span>
+            <div>
+              <h3>只拉你打开的词条</h3>
+              <p>首次同步只取索引，正文按需获取；不预取全站内容，减少对原站的打扰。</p>
+            </div>
+          </li>
+          <li class="reveal">
+            <span class="principle-index">02</span>
+            <div>
+              <h3>请求有预算，访问有间隔</h3>
+              <p>串行请求、固定间隔、每日上限与失败退避；每日上限可在设置里调整。</p>
+            </div>
+          </li>
+          <li class="reveal">
+            <span class="principle-index">03</span>
+            <div>
+              <h3>数据留在你的设备上</h3>
+              <p>收藏、历史、阅读位置与离线正文都保存在本机；清理缓存不会误删收藏与草稿。</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <div class="container">
+        <div class="download-card">
+          <div class="download-glow" aria-hidden="true"></div>
+          <div class="download-copy">
+            <p class="eyebrow eyebrow-light">下载</p>
+            <h2>LMWiki CN for Android</h2>
+            <p class="download-lead">一个安装包，直接安装。iOS 与 macOS 版本暂未提供。</p>
+            <dl class="spec-grid">
+              <div><dt>版本</dt><dd>0.1.0 · 公开测试版</dd></div>
+              <div><dt>架构</dt><dd>ARM64（arm64-v8a）</dd></div>
+              <div><dt>系统要求</dt><dd>Android 7.0 及以上</dd></div>
+              <div><dt>安装包大小</dt><dd>22.2 MB</dd></div>
+            </dl>
+          </div>
+
+          <div class="download-action">
+            <a class="btn btn-light btn-download" href="/downloads/lmwiki-5.5.1-arm64.apk" download>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>
+              下载 APK
+            </a>
+            <p class="download-filename">lmwiki-5.5.1-arm64.apk</p>
+            <div class="checksum">
+              <span class="checksum-label">SHA-256</span>
+              <div class="checksum-row">
+                <code id="sha256">d63c8aeaedeffc045bc97e7352a0c08f3bd10f2e08ed64b8c1a0d980bbef1bcb</code>
+                <button class="copy-button" type="button" data-copy-target="sha256" aria-label="复制 SHA-256 校验值">
+                  <svg class="icon-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="10" height="10" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+                  <svg class="icon-done" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                </button>
+              </div>
+            </div>
+            <p class="download-note">当前为公开测试版，使用调试证书签名。安装时如系统提示未知来源风险，请选择继续安装。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="privacy">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">透明与隐私</p>
+          <h2>清楚说明我们做什么，不做什么</h2>
+        </header>
+
+        <div class="privacy-grid">
+          <article class="privacy-card reveal">
+            <h3>非官方社区项目</h3>
+            <p>LMWiki CN 由社区志愿者开发，与失传媒体中文维基的站点运营方没有隶属关系，也不代表站点立场。</p>
+          </article>
+          <article class="privacy-card reveal">
+            <h3>内容来自原站</h3>
+            <p>词条正文版权归原作者所有，采用 CC BY-SA 4.0 授权；图片、音频等媒体可能另有授权，请以原文页面为准。</p>
+          </article>
+          <article class="privacy-card reveal">
+            <h3>统计需要你同意</h3>
+            <p>首次启动时会询问是否参与使用统计。同意后仅上报启动、词条打开与登录用户名，用于了解使用情况；原始事件保留 90 天后自动删除。</p>
+          </article>
+          <article class="privacy-card reveal">
+            <h3>阅读数据不上传</h3>
+            <p>正文、搜索词、阅读位置、收藏与登录凭据都留在本机。应用不会读取浏览器的登录状态，也不会上传你的阅读记录。</p>
+          </article>
+        </div>
+        <p class="privacy-footnote reveal">可在应用内「设置 → 隐私与统计」随时关闭统计、查看或重置匿名标识。</p>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="container narrow">
+        <header class="section-head">
+          <p class="eyebrow">常见问题</p>
+          <h2>安装与使用</h2>
+        </header>
+
+        <div class="faq-list">
+          <details class="reveal">
+            <summary>这是官方客户端吗？</summary>
+            <p>不是。LMWiki CN 是社区志愿者开发的第三方客户端，与站点运营方没有隶属关系；应用内与官网都不会使用官方身份或品牌授权。</p>
+          </details>
+          <details class="reveal">
+            <summary>如何安装 APK？</summary>
+            <p>点击页面上的「下载 APK」保存安装包，然后在通知栏或文件管理器中打开。首次安装时，系统可能要求允许浏览器或文件管理器安装未知应用，按提示授权即可。</p>
+          </details>
+          <details class="reveal">
+            <summary>为什么只有 Android 版本？</summary>
+            <p>项目坚持 Android 优先：当前版本只在 Android 真机上开发和验收。iOS 与桌面端暂未提供安装包。</p>
+          </details>
+          <details class="reveal">
+            <summary>需要注册或登录吗？</summary>
+            <p>不需要。阅读、搜索、收藏与离线缓存都可以直接使用。如需在应用内查看 Wikidot 账号资料或参与社区，可在应用内打开官方登录页面完成登录。</p>
+          </details>
+          <details class="reveal">
+            <summary>应用会收集哪些数据？</summary>
+            <p>只有在你于首次启动的隐私提示中点击「同意并继续」后，应用才会上报使用统计：启动与回到前台、打开的词条标识、应用版本与系统平台；在应用内登录后附带公开用户名。不会上报正文、搜索词、阅读记录或硬件标识，并可在设置中随时关闭或重置标识。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <div class="footer-title">
+          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect class="mark-frame" x="1.6" y="1.6" width="28.8" height="28.8" rx="7.5"/>
+            <rect class="mark-cell" x="7.2" y="7.2" width="7.4" height="7.4" rx="1.8"/>
+            <rect class="mark-cell" x="17.4" y="7.2" width="7.4" height="7.4" rx="1.8"/>
+            <rect class="mark-cell" x="7.2" y="17.4" width="7.4" height="7.4" rx="1.8"/>
+            <circle class="mark-dot" cx="21.1" cy="21.1" r="1.75"/>
+          </svg>
+          <span>LMWiki CN</span>
+        </div>
+        <p>失传媒体中文维基的非官方 Android 客户端。</p>
+      </div>
+      <nav class="footer-nav" aria-label="页脚导航">
+        <a href="https://lostmedia.wikidot.com/" target="_blank" rel="noopener noreferrer">失传媒体中文维基</a>
+        <a href="#privacy">隐私说明</a>
+        <a href="#download">下载</a>
+      </nav>
+    </div>
+    <div class="container footer-bottom">
+      <p>© <span id="year">2026</span> BillWGong · 非官方社区项目</p>
+      <p>词条内容采用 CC BY-SA 4.0 授权</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

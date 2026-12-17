@@ -28,7 +28,7 @@
 | Phase 5.2 | 完成开发 | Skills 驱动精修，真机待验项转入 5.3 |
 | Phase 5.3 | 完成开发 | 会话状态、缓存验证、预算开关、通告路由、嵌套回复、字体、APK；真机验收待负责人 |
 | **Phase 5.4** | **热修复完成，待真机复验** | 上下文、身份、主页、网络诊断、动效性能、设置分级、阅读/图库、存储、横屏；2026-12-13 真机热修复 AUTH-07/FORUM-02/FORUM-03/PROFILE-06，BRAND-03 待授权 |
-| Phase 5.5 | 生产部署完成 | `https://lmwikiapp.lz-s.cn`（HTTPS、systemd、certbot）；Banner/公告/远程配置、隐私同意与使用统计 |
+| Phase 5.5 | 生产部署完成 | 后台 `https://lmwikiapp.lz-s.cn`（HTTPS、systemd、certbot）；官网 `https://lmwiki.lz-s.cn` 与 APK 直链下载；隐私同意与使用统计 |
 | Phase 6 | 未开始 | 测试与发布审查；不合并 main |
 
 ## 3. 当前已实现能力（事实）
@@ -53,6 +53,10 @@
 - 横屏：默认竖屏；实验开关开启后宽屏使用侧栏导航。
 - 后台（生产）：FastAPI + SQLite、Banner/公告/远程配置；管理端 React 部署在
   `https://lmwikiapp.lz-s.cn`，HTTPS 证书自动续期。
+- 官网（生产）：`https://lmwiki.lz-s.cn` 单页静态站（`apps/lmwiki_web`，无外部依赖），
+  含特性、设计原则、下载、隐私与常见问题；APK 直链
+  `/downloads/lmwiki-5.5.1-arm64.apk`；Cloudflare 代理 + 源站 Let's Encrypt
+  （证书续期 dry-run 通过）。
 - 使用统计（ADR 0031）：首次启动隐私同意；设置 → 隐私与统计可关闭或重置标识。
   事件覆盖启动/前台、词条打开与登录；后台可看 DAU/WAU/MAU、登录用户、
   词条打开趋势与排行；原始事件保留 90 天。
@@ -94,6 +98,9 @@
 - `lmwiki_admin`：`npm run build` 通过，已部署到 `/www/wwwroot/lmwikiapp`。
 - 线上：`https://lmwikiapp.lz-s.cn/` 返回 200；`/api/v1/config` 200；
   `/api/v1/admin/stats` 返回新增字段；非法 `article_open` 返回 422。
+- 官网：`https://lmwiki.lz-s.cn/` 200；样式与脚本 200；APK 直链返回
+  `application/vnd.android.package-archive`、23,227,748 bytes，下载后 SHA-256
+  与本地一致；源站证书为 Let's Encrypt，续期 dry-run 通过；后台域名未受影响。
 - 后台数据库已迁移：`events` 新增 `username`、`slug` 与三个去重唯一索引。
 - APK（Release，调试证书，与已安装版本签名兼容）：
   - 统计修复版 ARM64：`lmwiki-5.5.1-arm64.apk`，23,227,748 bytes（约 22.2 MiB），
