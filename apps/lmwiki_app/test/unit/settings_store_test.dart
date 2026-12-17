@@ -148,4 +148,22 @@ void main() {
     expect(settings.analyticsDeviceId, isNull);
     expect(settings.hasAnalyticsConsent, isTrue);
   });
+
+  test('公告已读记录可持久化并容错解析', () async {
+    const settings = AppSettings(
+      seenAnnouncementIds: <int>[42, 7],
+      announcementDailySeen: <String, String>{'9': '2026-12-17'},
+    );
+    await store.save(settings);
+    final loaded = await store.load();
+    expect(loaded.seenAnnouncementIds, <int>[42, 7]);
+    expect(loaded.announcementDailySeen['9'], '2026-12-17');
+
+    await File('${directory.path}/settings.json').writeAsString(
+      '{"seenAnnouncementIds":[-1,"x",3],"announcementDailySeen":{"a":"bad","2":"2026-12-17"}}',
+    );
+    final tolerant = await store.load();
+    expect(tolerant.seenAnnouncementIds, <int>[3]);
+    expect(tolerant.announcementDailySeen, <String, String>{'2': '2026-12-17'});
+  });
 }

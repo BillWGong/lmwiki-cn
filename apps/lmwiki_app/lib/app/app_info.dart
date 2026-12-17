@@ -15,7 +15,7 @@ abstract final class AppInfo {
   static const String version = '0.1.0';
 
   /// 构建标识（用户可见，不使用内部阶段编号）。
-  static const String buildLabel = '公开测试版';
+  static const String buildLabel = '正式版';
 
   /// 开发者署名（永久产品原则 15）。
   static const String developer = 'BillWGong';

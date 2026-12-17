@@ -1,6 +1,14 @@
 # 变更记录
 
-## 0.1.0 — Phase 5.4（进行中，未发布）
+## 0.1.0 — 正式版（2026-12-17）
+
+- 客户端接入自有后台远程内容：启动、回前台（30 分钟节流）与下拉刷新读取 `/api/v1/config`，失败静默降级。
+- 首页 Banner 轮播：支持词条、论坛主题、通告与 https 外链跳转，遵循站内路由与内容分级。
+- 首页公告：公告条与弹窗，支持 `once` / `daily` / `launch` / `always` 展示方式与版本范围，已读状态本地保存。
+- 后台修复：公告与 Banner 的 ISO 8601 时间统一按 UTC 规范化，图片/外链强制 HTTPS，跳转目标校验；管理端补齐中文标签、目标格式提示与生效期展示。
+- 版本升级为 `0.1.0` 正式版（versionCode 2002，构建标识「正式版」）；官网、README 与线上 APK 同步更新。
+
+## 0.1.0 — Phase 5.4（开发记录）
 
 - 建立持久化项目上下文：`PROJECT_STATE.md`、`USER_FEEDBACK.md`、`PRODUCT.md`、
   `MOTION_SYSTEM.md`、`PERFORMANCE.md`、`NETWORK.md`、`PRIVACY.md`、`ADMIN_SYSTEM.md`。

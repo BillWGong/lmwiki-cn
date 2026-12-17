@@ -101,9 +101,11 @@ class _AnalyticsGateState extends ConsumerState<AnalyticsGate>
     }
     if (state != AppLifecycleState.resumed) return;
     final reporter = ref.read(analyticsReporterProvider);
-    if (reporter == null) return;
-    reporter.track('app_foreground');
-    unawaited(reporter.flush());
+    if (reporter != null) {
+      reporter.track('app_foreground');
+      unawaited(reporter.flush());
+    }
+    unawaited(ref.read(remoteConfigProvider.notifier).refresh());
   }
 
   /// 首次拿到可用上报器时上报启动事件。
@@ -128,7 +130,7 @@ class _AnalyticsGateState extends ConsumerState<AnalyticsGate>
     final settings = settingsAsync.value;
     final environment = ref.watch(appEnvironmentProvider);
     final needsConsent =
-        environment.analyticsUrl != null &&
+        environment.backendUrl != null &&
         settings != null &&
         !settings.hasAnalyticsConsent;
     return Stack(

@@ -22,7 +22,7 @@ Future<void> main() async {
   const configuredAdminUrl = String.fromEnvironment('LMWIKI_ADMIN_URL');
   final environment = AppEnvironment(
     dataDirectory: Directory(p.join(supportDirectory.path, 'lmwiki')),
-    analyticsUrl: _analyticsUrl(configuredAdminUrl),
+    backendUrl: _backendUrl(configuredAdminUrl),
   );
   // 根容器与进程同寿命：不随界面销毁重建，保证仓库/数据库单实例。
   final container = ProviderContainer(
@@ -41,10 +41,10 @@ Future<void> main() async {
   });
 }
 
-/// 统计后台地址：默认自有 HTTPS 后台；构建参数非法时关闭上报。
-Uri? _analyticsUrl(String configured) {
+/// 自有后台地址：默认 `https://lmwikiapp.lz-s.cn/`；构建参数非法时关闭远程配置与统计。
+Uri? _backendUrl(String configured) {
   final raw = configured.trim();
-  if (raw.isEmpty) return AppEnvironment.defaultAnalyticsUrl;
+  if (raw.isEmpty) return AppEnvironment.defaultBackendUrl;
   final uri = Uri.tryParse(raw);
   return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty
       ? uri

@@ -93,10 +93,17 @@ curl -s -H "Authorization: Bearer <token>" https://admin.example.com/api/v1/admi
 
 ## 4. 客户端对接
 
-客户端默认使用自有后台 `https://lmwikiapp.lz-s.cn/` 上报使用统计（需用户在首次启动时同意隐私说明，见 `docs/adr/0031-privacy-analytics.md`）。如需改为自定义后台地址，可在构建时注入 HTTPS 构建参数：
+客户端默认使用自有后台 `https://lmwikiapp.lz-s.cn/`：
+
+- 读取 `GET /api/v1/config` 展示公告与首页 Banner（启动、回到前台 30 分钟节流、下拉刷新）；请求不携带设备标识或账号信息。
+- 上报使用统计到 `/api/v1/events/batch`（需用户在首次启动时同意隐私说明，见 `docs/adr/0031-privacy-analytics.md`）。
+
+如需改为自定义后台地址，可在构建时注入 HTTPS 构建参数：
 
 ```bash
 flutter build apk --dart-define=LMWIKI_ADMIN_URL=https://admin.example.com
 ```
 
-不传该参数时使用默认地址；传入非 HTTPS 或非法地址时关闭统计上报。远程 Banner / 公告配置目前尚未在客户端读取，仅提供服务端与管理端接口。
+不传该参数时使用默认地址；传入非 HTTPS 或非法地址时关闭远程配置读取与统计上报。
+
+Banner 跳转目标格式：`article` 填词条 slug（如 `phigros`），`forum` 填主题 id（如 `18542417`），`notice` 填通告编号（如 `56`），`external` 填完整 `https://` 地址。公告的 `once` / `daily` / `launch` 会在首页自动弹窗一次，`always` 只显示常驻公告条。

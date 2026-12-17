@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .db import connect, init_db, prune_events
 
@@ -77,15 +77,59 @@ async def _count_requests(request: Request, call_next):
     return response
 
 
+def _normalize_time(value: Optional[str]) -> Optional[str]:
+    """把 ISO 8601 时间统一为 UTC（无时区按 UTC 处理）；空值视为未设置。"""
+    if value is None:
+        return None
+    text = value.strip()
+    if not text:
+        return None
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError as error:
+        raise ValueError("invalid timestamp, use ISO 8601") from error
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def _is_https_url(value: str) -> bool:
+    from urllib.parse import urlparse
+
+    try:
+        parsed = urlparse(value)
+    except ValueError:
+        return False
+    return parsed.scheme == "https" and bool(parsed.netloc) and "@" not in parsed.netloc
+
+
 class BannerBody(BaseModel):
     title: str = Field(min_length=1, max_length=120)
-    image_url: str = Field(min_length=1, max_length=500)
+    image_url: str = Field(min_length=1, max_length=500, pattern=r"^https://\S+$")
     target_type: str = Field(pattern="^(article|forum|notice|external)$")
     target: Optional[str] = Field(default=None, max_length=500)
     sort: int = 0
     enabled: bool = True
     starts_at: Optional[str] = None
     ends_at: Optional[str] = None
+
+    @field_validator("starts_at", "ends_at")
+    @classmethod
+    def _check_time(cls, value: Optional[str]) -> Optional[str]:
+        return _normalize_time(value)
+
+    @model_validator(mode="after")
+    def _normalize(self) -> "BannerBody":
+        if not _is_https_url(self.image_url):
+            raise ValueError("image_url must be an https url")
+        if self.target is not None:
+            self.target = self.target.strip() or None
+        if self.target_type == "external":
+            if not self.target or not _is_https_url(self.target):
+                raise ValueError("external banner requires an https target")
+        elif self.target_type == "article" and self.target:
+            self.target = self.target.lstrip("/")
+        return self
 
 
 class AnnouncementBody(BaseModel):
@@ -98,6 +142,19 @@ class AnnouncementBody(BaseModel):
     frequency: str = Field(default="once", pattern="^(once|daily|launch|always)$")
     min_version: Optional[str] = Field(default=None, max_length=40)
     max_version: Optional[str] = Field(default=None, max_length=40)
+
+    @field_validator("starts_at", "ends_at")
+    @classmethod
+    def _check_time(cls, value: Optional[str]) -> Optional[str]:
+        return _normalize_time(value)
+
+    @model_validator(mode="after")
+    def _normalize(self) -> "AnnouncementBody":
+        if self.min_version is not None:
+            self.min_version = self.min_version.strip() or None
+        if self.max_version is not None:
+            self.max_version = self.max_version.strip() or None
+        return self
 
 
 class EventBody(BaseModel):
@@ -147,11 +204,25 @@ class ConfigBody(BaseModel):
     values: Dict[str, Any] = Field(default_factory=dict)
 
 
+def _parse_time(value: Optional[str]) -> Optional[datetime]:
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
 def _active(start: Optional[str], end: Optional[str]) -> bool:
-    now = _now()
-    if start and start > now:
+    now = datetime.now(timezone.utc)
+    start_at = _parse_time(start)
+    end_at = _parse_time(end)
+    if start_at is not None and start_at > now:
         return False
-    if end and end < now:
+    if end_at is not None and end_at < now:
         return False
     return True
 

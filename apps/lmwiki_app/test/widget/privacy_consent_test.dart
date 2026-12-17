@@ -53,7 +53,7 @@ void main() {
       overrides: <Override>[
         appEnvironmentProvider.overrideWithValue(
           createTestEnvironment(
-            analyticsUrl: Uri.parse('https://example.com/'),
+            backendUrl: Uri.parse('https://example.com/'),
           ),
         ),
         settingsStoreProvider.overrideWithValue(store),

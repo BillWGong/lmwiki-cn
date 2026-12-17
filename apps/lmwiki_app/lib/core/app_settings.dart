@@ -175,6 +175,8 @@ final class AppSettings {
     this.analyticsConsentVersion = 0,
     this.analyticsEnabled = true,
     this.analyticsDeviceId,
+    this.seenAnnouncementIds = const <int>[],
+    this.announcementDailySeen = const <String, String>{},
   });
 
   static const AppSettings defaults = AppSettings();
@@ -226,6 +228,12 @@ final class AppSettings {
   /// 匿名安装标识；只在用户同意后生成，可重置。
   final String? analyticsDeviceId;
 
+  /// 「仅一次」公告已展示过的 id（只保留最近 100 条）。
+  final List<int> seenAnnouncementIds;
+
+  /// 「每日一次」公告上次展示的本地日期：`公告 id -> YYYY-MM-DD`。
+  final Map<String, String> announcementDailySeen;
+
   bool get hasAnalyticsConsent =>
       analyticsConsentVersion >= AppSettings.privacyVersion;
 
@@ -251,6 +259,8 @@ final class AppSettings {
     int? analyticsConsentVersion,
     bool? analyticsEnabled,
     String? analyticsDeviceId,
+    List<int>? seenAnnouncementIds,
+    Map<String, String>? announcementDailySeen,
   }) {
     return AppSettings(
       theme: theme ?? this.theme,
@@ -275,6 +285,9 @@ final class AppSettings {
           analyticsConsentVersion ?? this.analyticsConsentVersion,
       analyticsEnabled: analyticsEnabled ?? this.analyticsEnabled,
       analyticsDeviceId: analyticsDeviceId ?? this.analyticsDeviceId,
+      seenAnnouncementIds: seenAnnouncementIds ?? this.seenAnnouncementIds,
+      announcementDailySeen:
+          announcementDailySeen ?? this.announcementDailySeen,
     );
   }
 
@@ -308,6 +321,8 @@ final class AppSettings {
     'analyticsConsentVersion': analyticsConsentVersion,
     'analyticsEnabled': analyticsEnabled,
     'analyticsDeviceId': analyticsDeviceId,
+    'seenAnnouncementIds': seenAnnouncementIds,
+    'announcementDailySeen': announcementDailySeen,
   };
 
   /// 容错解析：字段缺失或越界时退回默认值，不因一个坏字段丢弃全部设置。
@@ -350,6 +365,30 @@ final class AppSettings {
             RegExp(r'^[0-9a-f]{32}$').hasMatch(rawDeviceId)
         ? rawDeviceId
         : null;
+    final rawSeen = json['seenAnnouncementIds'];
+    final seenIds = rawSeen is List
+        ? rawSeen
+              .whereType<int>()
+              .where((int id) => id > 0)
+              .toSet()
+              .take(100)
+              .toList(growable: false)
+        : const <int>[];
+    final rawDaily = json['announcementDailySeen'];
+    final daily = <String, String>{};
+    if (rawDaily is Map) {
+      for (final entry in rawDaily.entries) {
+        final key = entry.key;
+        final value = entry.value;
+        if (key is String &&
+            RegExp(r'^\d{1,12}$').hasMatch(key) &&
+            value is String &&
+            RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) {
+          daily[key] = value;
+          if (daily.length >= 100) break;
+        }
+      }
+    }
     return AppSettings(
       theme: ThemePreference.fromWire(json['theme'] as String?),
       readingFont: ReadingFont.fromWire(json['readingFont'] as String?),
@@ -378,6 +417,8 @@ final class AppSettings {
           ? json['analyticsEnabled']! as bool
           : defaults.analyticsEnabled,
       analyticsDeviceId: deviceId,
+      seenAnnouncementIds: seenIds,
+      announcementDailySeen: Map<String, String>.unmodifiable(daily),
     );
   }
 }

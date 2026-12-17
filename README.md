@@ -6,7 +6,7 @@
 > 词条内容来自失传媒体中文维基，版权归原作者；正文文本采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.zh) 授权。
 
 <p align="center">
-  <a href="https://lmwiki.lz-s.cn/downloads/lmwiki-5.5.1-arm64.apk"><img src="https://img.shields.io/badge/下载-Android%20APK-0F766E?style=for-the-badge&logo=android&logoColor=white" alt="下载 Android APK"></a>
+  <a href="https://lmwiki.lz-s.cn/downloads/lmwiki-0.1.0-arm64.apk"><img src="https://img.shields.io/badge/下载-Android%20APK-0F766E?style=for-the-badge&logo=android&logoColor=white" alt="下载 Android APK"></a>
   <a href="https://lmwiki.lz-s.cn"><img src="https://img.shields.io/badge/官网-lmwiki.lz--s.cn-101010?style=for-the-badge" alt="官网"></a>
   <a href="https://github.com/BillWGong/lmwiki-cn/issues"><img src="https://img.shields.io/badge/反馈-GitHub%20Issues-101010?style=for-the-badge&logo=github&logoColor=white" alt="问题反馈"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/许可证-GPL--3.0-0F766E?style=for-the-badge" alt="GPL-3.0"></a>
@@ -47,6 +47,7 @@
 - **离线看**：读过的词条和索引留在手机里，没网也能继续看；回到网络后自动检查更新。
 - **搜内容**：标题、标签和已缓存正文都能搜，两个字的关键词也能搜到；探索页可按标签、类型、状态与年代筛选。
 - **逛社区**：论坛、讨论区、通告和用户公开主页可只读浏览；登录、发帖、回复、编辑通过官方网页完成，不接管你的账号会话。
+- **看公告与活动**：首页展示后台发布的公告条与活动 Banner，重要公告首次启动时弹窗提醒；Banner 可直达词条、论坛、通告或站外页面。
 - **克制不打扰**：没有广告、没有推送轰炸；请求有间隔和每日上限（可在设置中关闭上限，但保留访问间隔与失败退避）。
 - **隐私可控**：不登录也能阅读、搜索、收藏；使用统计需要你首次明确同意，随时可以关闭或重置匿名标识。
 
@@ -54,12 +55,12 @@
 
 | 项目 | 说明 |
 | --- | --- |
-| 当前版本 | 0.1.0 公开测试版（调试证书签名） |
-| 安装包 | `lmwiki-5.5.1-arm64.apk`，约 22.2 MB |
+| 当前版本 | 0.1.0 正式版（调试证书签名，兼容旧版覆盖升级） |
+| 安装包 | `lmwiki-0.1.0-arm64.apk`，约 22.2 MB |
 | 系统要求 | Android 7.0 及以上，ARM64 设备 |
-| 下载地址 | <https://lmwiki.lz-s.cn/downloads/lmwiki-5.5.1-arm64.apk> |
+| 下载地址 | <https://lmwiki.lz-s.cn/downloads/lmwiki-0.1.0-arm64.apk> |
 | 官网 | <https://lmwiki.lz-s.cn> |
-| SHA-256 | `d63c8aeaedeffc045bc97e7352a0c08f3bd10f2e08ed64b8c1a0d980bbef1bcb` |
+| SHA-256 | `646eb39d01a157c8f377107cb0416059ae86b631c23711859b1551141c4bdce7` |
 
 安装步骤：
 
@@ -84,6 +85,8 @@
 
 不会上传正文、标题、搜索词、阅读记录、收藏、Cookie、登录凭据或硬件标识；统计数据库不保存 IP。服务端原始事件保留 90 天后自动删除。你可以在「设置 → 隐私与统计」随时关闭统计、查看或重置匿名标识，关闭后立即停止上报。
 
+应用启动或下拉刷新时会从自有后台读取公告、首页 Banner 与开关配置；这类请求不携带设备标识、账号或阅读数据。
+
 完整说明见 [隐私与数据边界](docs/PRIVACY.md) 与 [ADR 0031](docs/adr/0031-privacy-analytics.md)。
 
 ## 常见问题
@@ -92,13 +95,13 @@
 
 **为什么只有 Android？** 项目采用 Android 优先策略，目前只在 Android 真机上开发与验收；iOS 保留工程代码但延期支持，桌面端暂未提供安装包。
 
-**怎么更新？** 下载新的 APK 覆盖安装即可，收藏、历史和设置会保留。安装包使用调试证书签名，与当前版本签名兼容。
+**怎么更新？** 下载新的 APK 覆盖安装即可，收藏、历史和设置会保留。0.1.0 正式版仍使用调试证书签名，可以直接覆盖升级旧版本。
 
 **会收费或有广告吗？** 不会。应用免费、无广告、无内购。
 
 **发现问题或有建议？** 欢迎到 [GitHub Issues](https://github.com/BillWGong/lmwiki-cn/issues) 反馈，请附应用版本、Android 版本与设备型号；不要附带账号密码、Cookie 或 API Key。安全或隐私问题请先通过 GitHub 私下联系维护者。
 
-**有没有还没做的功能？** 原生发帖 / 回复 / 编辑与标签写入、API Key 写入、正文内搜索、词条历史版本、主动离线下载、iOS / macOS 安装包、客户端读取后台远程公告 / Banner 等尚未实现；应用内不会把这些显示为已支持。
+**有没有还没做的功能？** 原生发帖 / 回复 / 编辑与标签写入、API Key 写入、正文内搜索、词条历史版本、主动离线下载、iOS / macOS 安装包等尚未实现；应用内不会把这些显示为已支持。
 
 ## 开源与授权
 

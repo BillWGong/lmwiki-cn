@@ -75,6 +75,8 @@ void main() {
     final state = container.read(officialSessionProvider);
     expect(state.status, OfficialSessionStatus.unavailable);
     expect(state.identityCached, isTrue);
+    // 让头像加载的节流定时器在测试结束前收尾。
+    await tester.pump(const Duration(milliseconds: 200));
   });
 
   testWidgets('外部浏览器模式无法验证会话，仍提供登录入口', (WidgetTester tester) async {

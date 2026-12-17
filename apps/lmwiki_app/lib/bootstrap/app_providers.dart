@@ -15,6 +15,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/analytics.dart';
 import '../core/app_settings.dart';
+import '../core/remote_config.dart';
 import '../core/device_profile_reader.dart';
 import '../core/motion_profile.dart';
 import '../core/perf_trace.dart';
@@ -69,7 +70,7 @@ final analyticsReporterProvider = Provider<AnalyticsReporter?>((Ref ref) {
       return (settings.analyticsActive, settings.analyticsDeviceId);
     }),
   );
-  final endpoint = environment.analyticsUrl;
+  final endpoint = environment.backendUrl;
   final deviceId = state.$2;
   if (endpoint == null || !state.$1 || deviceId == null) return null;
   final reporter = AnalyticsReporter(
@@ -79,6 +80,44 @@ final analyticsReporterProvider = Provider<AnalyticsReporter?>((Ref ref) {
   ref.onDispose(reporter.dispose);
   return reporter;
 }, name: 'analyticsReporter');
+
+/// 远程公告、首页 Banner 与远程配置；失败保持静默，不影响本地阅读。
+final remoteConfigProvider =
+    AsyncNotifierProvider<RemoteConfigController, RemoteConfigSnapshot?>(
+      RemoteConfigController.new,
+      name: 'remoteConfig',
+      retry: (int retryCount, Object error) => null,
+    );
+
+class RemoteConfigController extends AsyncNotifier<RemoteConfigSnapshot?> {
+  DateTime? _fetchedAt;
+
+  @override
+  Future<RemoteConfigSnapshot?> build() => _load();
+
+  /// 回到前台或下拉刷新时拉取；非强制请求 30 分钟内不重复请求。
+  Future<void> refresh({bool force = false}) async {
+    final last = _fetchedAt;
+    if (!force &&
+        last != null &&
+        DateTime.now().difference(last) < const Duration(minutes: 30)) {
+      return;
+    }
+    final next = await _load();
+    if (!ref.mounted) return;
+    if (next != null) {
+      state = AsyncData<RemoteConfigSnapshot?>(next);
+    }
+  }
+
+  Future<RemoteConfigSnapshot?> _load() async {
+    final endpoint = ref.read(appEnvironmentProvider).backendUrl;
+    if (endpoint == null) return null;
+    final snapshot = await fetchRemoteConfig(endpoint);
+    if (snapshot != null) _fetchedAt = DateTime.now();
+    return snapshot;
+  }
+}
 
 /// 设备能力读取入口；测试可覆盖为固定结果。
 final deviceProfileReaderProvider = Provider<DeviceProfileReader>(
@@ -320,6 +359,30 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> resetAnalyticsDeviceId() => _update(
     (AppSettings s) => s.copyWith(analyticsDeviceId: generateAnalyticsDeviceId()),
   );
+
+  /// 记录「仅一次」公告已展示（只保留最近 100 条）。
+  Future<void> markAnnouncementOnceSeen(int id) => _update((AppSettings s) {
+    if (s.seenAnnouncementIds.contains(id)) return s;
+    final next = <int>[...s.seenAnnouncementIds, id];
+    while (next.length > 100) {
+      next.removeAt(0);
+    }
+    return s.copyWith(seenAnnouncementIds: next);
+  });
+
+  /// 记录「每日一次」公告在 [day] 已展示（本地日期键 `YYYY-MM-DD`）。
+  Future<void> markAnnouncementDailySeen(int id, String day) =>
+      _update((AppSettings s) {
+        if (s.announcementDailySeen['$id'] == day) return s;
+        final next = <String, String>{
+          ...s.announcementDailySeen,
+          '$id': day,
+        };
+        while (next.length > 100) {
+          next.remove(next.keys.first);
+        }
+        return s.copyWith(announcementDailySeen: next);
+      });
 
   Future<void> clearRecentSearches() =>
       _update((AppSettings s) => s.copyWith(recentSearches: const <String>[]));

@@ -211,6 +211,78 @@ def test_remote_config_roundtrip(client):
     assert public["min_supported"] == "0.1.0"
 
 
+def test_banner_validation_and_active_window(client):
+    invalid_image = client.post(
+        "/api/v1/admin/banners",
+        headers=_auth(),
+        json={
+            "title": "非 https 图片",
+            "image_url": "http://example.com/a.png",
+            "target_type": "article",
+            "target": "phigros",
+        },
+    )
+    assert invalid_image.status_code == 422
+
+    invalid_external = client.post(
+        "/api/v1/admin/banners",
+        headers=_auth(),
+        json={
+            "title": "非 https 跳转",
+            "image_url": "https://example.com/a.png",
+            "target_type": "external",
+            "target": "javascript:alert(1)",
+        },
+    )
+    assert invalid_external.status_code == 422
+
+    active = client.post(
+        "/api/v1/admin/banners",
+        headers=_auth(),
+        json={
+            "title": "生效中",
+            "image_url": "https://example.com/a.png",
+            "target_type": "article",
+            "target": "/phigros",
+            "starts_at": "2026-01-01T00:00:00",
+            "ends_at": "2099-01-01T00:00:00",
+        },
+    )
+    assert active.status_code == 200
+    payload = active.json()
+    assert payload["target"] == "phigros"
+    assert payload["starts_at"] == "2026-01-01T00:00:00+00:00"
+
+    future = client.post(
+        "/api/v1/admin/banners",
+        headers=_auth(),
+        json={
+            "title": "尚未生效",
+            "image_url": "https://example.com/b.png",
+            "target_type": "external",
+            "target": "https://example.com/",
+            "starts_at": "2099-01-01T00:00:00Z",
+        },
+    )
+    assert future.status_code == 200
+    public = client.get("/api/v1/config").json()
+    assert [item["title"] for item in public["banners"]] == ["生效中"]
+
+    expired = client.post(
+        "/api/v1/admin/announcements",
+        headers=_auth(),
+        json={
+            "title": "已结束公告",
+            "body": "",
+            "kind": "notice",
+            "frequency": "always",
+            "ends_at": "2020-01-01T00:00:00+00:00",
+        },
+    )
+    assert expired.status_code == 200
+    assert client.get("/api/v1/config").json()["announcements"] == []
+
+
 def test_missing_admin_token_disables_admin(monkeypatch, tmp_path):
     monkeypatch.setenv("LMWIKI_DB_PATH", str(tmp_path / "admin.db"))
     monkeypatch.delenv("LMWIKI_ADMIN_TOKEN", raising=False)

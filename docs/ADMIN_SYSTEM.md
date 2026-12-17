@@ -142,8 +142,9 @@ CRUD /admin/api/access-rules       访问控制
 | 管理端 | `apps/lmwiki_admin`（React + TypeScript + Ant Design + Vite） |
 | 官网 | `apps/lmwiki_web`（静态单页，无外部依赖） |
 | 部署 | `deploy/baota/` 模板；生产由 systemd + Nginx + Let's Encrypt 运行 |
-| 测试 | `pytest` 8 项通过；`npm run build` 通过 |
+| 测试 | `pytest` 9 项通过；`npm run build` 通过 |
 | 公开 API | `/api/v1/health`、`/api/v1/config`、`/api/v1/events`、`/api/v1/events/batch` |
+| 客户端接入 | 公告、首页 Banner 与远程配置（`/api/v1/config`）；使用统计（`/api/v1/events/batch`） |
 | 管理 API | `/api/v1/admin/banners`、`/api/v1/admin/announcements`、`/api/v1/admin/config`、`/api/v1/admin/stats` |
 | 鉴权 | `Authorization: Bearer <LMWIKI_ADMIN_TOKEN>`；未配置令牌时管理接口返回 503 |
 

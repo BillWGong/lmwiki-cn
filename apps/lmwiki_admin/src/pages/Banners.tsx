@@ -16,6 +16,20 @@ import { api, type Banner } from '../api';
 
 type FormValues = Omit<Banner, 'id'>;
 
+const TARGET_LABELS: Record<Banner['target_type'], string> = {
+  article: 'App 内词条',
+  forum: '论坛主题',
+  notice: '通告',
+  external: '外部链接',
+};
+
+function formatTime(value?: string | null): string {
+  if (!value) return '';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return parsed.toLocaleString('zh-CN', { hour12: false });
+}
+
 export default function Banners() {
   const { message } = App.useApp();
   const [rows, setRows] = useState<Banner[]>([]);
@@ -98,12 +112,24 @@ export default function Banners() {
         pagination={false}
         columns={[
           { title: '标题', dataIndex: 'title' },
-          { title: '跳转', dataIndex: 'target_type', width: 100 },
-          { title: '排序', dataIndex: 'sort', width: 80 },
+          {
+            title: '跳转',
+            dataIndex: 'target_type',
+            width: 120,
+            render: (value: Banner['target_type']) => TARGET_LABELS[value] ?? value,
+          },
+          { title: '目标', dataIndex: 'target', ellipsis: true },
+          {
+            title: '生效期',
+            width: 220,
+            render: (_, row: Banner) =>
+              `${formatTime(row.starts_at) || '立即'} ~ ${formatTime(row.ends_at) || '长期'}`,
+          },
+          { title: '排序', dataIndex: 'sort', width: 70 },
           {
             title: '启用',
             dataIndex: 'enabled',
-            width: 80,
+            width: 70,
             render: (value: boolean) => (value ? '是' : '否'),
           },
           {
@@ -148,9 +174,13 @@ export default function Banners() {
           <Form.Item
             name="image_url"
             label="图片地址（HTTPS）"
-            rules={[{ required: true, pattern: /^https:\/\// }]}
+            extra="建议 16:9 横图（如 1200×630），App 首页以圆角卡片裁切展示。"
+            rules={[
+              { required: true, message: '请填写图片地址' },
+              { pattern: /^https:\/\/\S+$/, message: '只支持 https:// 开头的图片地址' },
+            ]}
           >
-            <Input />
+            <Input placeholder="https://lmwiki.lz-s.cn/og.png" />
           </Form.Item>
           <Form.Item name="target_type" label="跳转类型" rules={[{ required: true }]}>
             <Select
@@ -162,20 +192,29 @@ export default function Banners() {
               ]}
             />
           </Form.Item>
-          <Form.Item name="target" label="跳转目标（slug / URL）">
+          <Form.Item
+            name="target"
+            label="跳转目标"
+            extra="词条：slug（如 phigros）；论坛：主题 id（如 18542417）；通告：编号（如 56）；外部链接：https:// 网址。"
+            rules={[{ required: true, message: '请填写跳转目标' }]}
+          >
             <Input />
           </Form.Item>
-          <Form.Item name="sort" label="排序">
+          <Form.Item name="sort" label="排序（数字越小越靠前）">
             <InputNumber style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item name="enabled" label="启用" valuePropName="checked">
             <Switch />
           </Form.Item>
-          <Form.Item name="starts_at" label="开始时间（UTC ISO，可空）">
-            <Input placeholder="2026-12-13T00:00:00+00:00" />
+          <Form.Item
+            name="starts_at"
+            label="开始时间（ISO 8601，可空）"
+            extra="留空立即生效；不带时区按 UTC 处理。"
+          >
+            <Input placeholder="2026-12-17T00:00:00+08:00" />
           </Form.Item>
-          <Form.Item name="ends_at" label="结束时间（UTC ISO，可空）">
-            <Input placeholder="2026-12-20T00:00:00+00:00" />
+          <Form.Item name="ends_at" label="结束时间（ISO 8601，可空）">
+            <Input placeholder="2026-12-24T00:00:00+08:00" />
           </Form.Item>
         </Form>
       </Modal>

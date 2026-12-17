@@ -12,7 +12,7 @@ final class AppEnvironment {
   const AppEnvironment({
     required this.dataDirectory,
     this.baseUrl,
-    this.analyticsUrl,
+    this.backendUrl,
     this.dailyBudget = 120,
     this.transportFactory,
     this.enableHomeModules = true,
@@ -21,8 +21,8 @@ final class AppEnvironment {
   /// 默认上游站点根地址（Wikidot 主站）。
   static final Uri defaultBaseUrl = Uri.parse('https://lostmedia.wikidot.com');
 
-  /// 默认自有后台地址；只用于统计上报，不代理正文。
-  static final Uri defaultAnalyticsUrl = Uri.parse(
+  /// 默认自有后台地址：公告/Banner/远程配置与使用统计；不代理正文。
+  static final Uri defaultBackendUrl = Uri.parse(
     'https://lmwikiapp.lz-s.cn/',
   );
 
@@ -32,8 +32,8 @@ final class AppEnvironment {
   /// 上游站点根地址；为空时使用 [defaultBaseUrl]。
   final Uri? baseUrl;
 
-  /// 自有后台地址；为空表示不启用统计上报（测试与离线构建）。
-  final Uri? analyticsUrl;
+  /// 自有后台地址；为空表示不读取远程配置且不上报统计（测试与离线构建）。
+  final Uri? backendUrl;
 
   /// 每日请求上限（`docs/SYNC_SPEC.md` 5.1）。
   final int dailyBudget;

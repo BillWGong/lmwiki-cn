@@ -29,13 +29,13 @@ AppEnvironment createTestEnvironment({
   List<ArticleDocument> documents = const <ArticleDocument>[],
   bool offline = true,
   bool enableHomeModules = false,
-  Uri? analyticsUrl,
+  Uri? backendUrl,
   HttpTransport Function()? transportFactory,
 }) {
   final directory = Directory.systemTemp.createTempSync('lmwiki_app_test');
   final environment = AppEnvironment(
     dataDirectory: directory,
-    analyticsUrl: analyticsUrl,
+    backendUrl: backendUrl,
     enableHomeModules: enableHomeModules,
     transportFactory:
         transportFactory ?? (offline ? FailingTransport.new : null),

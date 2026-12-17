@@ -1,7 +1,7 @@
 # 项目状态
 
 > 每次会话开始、上下文压缩恢复、接收新任务、进入新阶段前必须重新读取。
-> 最后更新：2026-12-17（公开前审查、README/LICENSE 整理、仓库转为 Public）
+> 最后更新：2026-12-17（0.1.0 正式版：后台公告 / 首页 Banner / 远程配置接入客户端）
 
 ## 1. Git 基线
 
@@ -60,6 +60,9 @@
 - 使用统计（ADR 0031）：首次启动隐私同意；设置 → 隐私与统计可关闭或重置标识。
   事件覆盖启动/前台、词条打开与登录；后台可看 DAU/WAU/MAU、登录用户、
   词条打开趋势与排行；原始事件保留 90 天。
+- 远程内容（0.1.0）：客户端启动、回前台（30 分钟节流）与下拉刷新读取
+  `GET /api/v1/config`；首页 Banner 轮播（词条 / 论坛主题 / 通告 / https 外链）；
+  公告支持 `once` / `daily` / `launch` / `always` 与版本范围，已读状态保存在本机设置。
 - 署名：关于页与 README 统一 BillWGong。
 - 字体：内置拉丁/越南语子集，黑体/宋体回退链，OFL 许可。
 - APK：Universal 67.19 MB；ARM64 23.03 MB；签名与已安装版本兼容。
@@ -93,14 +96,16 @@
 ## 6. 质量快照（2026-12-16，Phase 5.5 统计上线）
 
 - `lmwiki_core`：185 通过 + 2 skipped；`dart analyze` 0 issue。
-- `lmwiki_app`：203 通过 + 32 skipped；`flutter analyze` 0 issue。
-- `lmwiki_server`：8 项 pytest 通过（批量、去重、登录用户、词条排行、非法事件）。
+- `lmwiki_app`：211 通过 + 32 skipped；`flutter analyze` 0 issue。
+- `lmwiki_server`：9 项 pytest 通过（批量、去重、登录用户、词条排行、非法事件、Banner 校验与生效时间）。
 - `lmwiki_admin`：`npm run build` 通过，已部署到 `/www/wwwroot/lmwikiapp`。
 - 线上：`https://lmwikiapp.lz-s.cn/` 返回 200；`/api/v1/config` 200；
   `/api/v1/admin/stats` 返回新增字段；非法 `article_open` 返回 422。
 - 官网：`https://lmwiki.lz-s.cn/` 200；样式与脚本 200；APK 直链返回
-  `application/vnd.android.package-archive`、23,227,748 bytes，下载后 SHA-256
-  与本地一致；源站证书为 Let's Encrypt，续期 dry-run 通过；后台域名未受影响。
+  `application/vnd.android.package-archive`，下载后 SHA-256 与本地一致；
+  源站证书为 Let's Encrypt，续期 dry-run 通过；后台域名未受影响。
+- 0.1.0 正式版 APK：`lmwiki-0.1.0-arm64.apk`，23,293,524 bytes（约 22.2 MiB），
+  versionName `0.1.0` / versionCode `2002`，SHA-256 `646eb39d…4bdce7`；官网直链已切换。
 - 公开前审查（2026-12-17）：全部分支/标签/历史未发现凭据、私钥、签名文件或服务器 IP；
   社区用户资料夹具 Real name/Website 已替换为占位值；新增 GPL-3.0 LICENSE；
   GitHub 仓库已设为 Public，并配置官网主页与 Topics。
@@ -135,7 +140,7 @@
 6. ~~Phase 5.4.4：实验性横屏与响应式~~ 侧栏与方向策略完成，逐页双栏待后续。
 7. 搜索框/标题/头像共享元素、品牌刷新动画、主动离线、正文内搜索与分享卡片待补齐。
 8. ~~全量回归、截图、APK 构建与推送~~ 已完成；等待负责人真机统一验收。
-9. 后台：生产部署完成；后续接入客户端远程配置（Banner/公告）并补安全审计。
-10. 使用统计：上报缺陷已修复，`lmwiki-5.5.1-arm64.apk` 已构建；
-    待负责人真机覆盖安装后确认同意弹层、设置开关与后台数据。
-11. 未获授权前不合并 `main`、不进入 Phase 6。
+9. 后台：生产部署完成；客户端已接入公告、首页 Banner 与远程配置（0.1.0 正式版）。
+10. 使用统计与远程内容：`lmwiki-0.1.0-arm64.apk` 已构建并上线官网；
+    待真机覆盖安装后确认公告弹层、首页 Banner、同意弹层与后台数据。
+11. 不进入 Phase 6。

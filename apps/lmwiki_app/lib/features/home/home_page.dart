@@ -4,6 +4,8 @@
 /// 词条标题完整保留，长标题自然换行。
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -25,6 +27,7 @@ import '../community/site_link.dart';
 import '../community/official_web_entry.dart';
 import '../community/widgets/user_avatar.dart';
 import 'home_controller.dart';
+import 'remote_content.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -53,6 +56,9 @@ class HomePage extends ConsumerWidget {
             data: (SyncStatus status) => RefreshIndicator(
               color: context.colors.accent,
               onRefresh: () async {
+                unawaited(
+                  ref.read(remoteConfigProvider.notifier).refresh(force: true),
+                );
                 final refreshed = await ref
                     .read(homeFeedProvider.notifier)
                     .refresh();
@@ -80,6 +86,8 @@ class HomePage extends ConsumerWidget {
                           }
                         : null,
                   ),
+                  const RemoteBannersSection(),
+                  const HomeAnnouncementsSection(),
                   _SyncHint(status: status),
                   const _HomeFeedSection(),
                 ],
