@@ -1,97 +1,123 @@
 # LMWiki CN
 
-失传媒体中文维基（Lost Media CN Wiki）的非官方 Android 客户端，使用 Flutter 与纯 Dart 数据引擎实现。
+**失传媒体中文维基的 Android 客户端。** 用手机查词条、读正文、搜内容、逛论坛，没有网络也能看已经读过的内容。
 
 > **非官方项目**：本项目由社区独立开发，未获得失传媒体中文维基站务的官方客户端身份或品牌授权，不代表站点立场。
-> 词条内容版权归原作者；正文文本采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.zh) 授权，详见 [内容策略](docs/CONTENT_POLICY.md)。
-> 开发者：BillWGong（独立社区项目维护者）。
+> 词条内容来自失传媒体中文维基，版权归原作者；正文文本采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.zh) 授权。
 
-- 官网：<https://lmwiki.lz-s.cn>
-- Android 下载：<https://lmwiki.lz-s.cn/downloads/lmwiki-5.5.1-arm64.apk>
-- 反馈：[GitHub Issues](https://github.com/BillWGong/lmwiki-cn/issues)
-- 代码许可：[GPL-3.0](LICENSE)
+<p align="center">
+  <a href="https://lmwiki.lz-s.cn/downloads/lmwiki-5.5.1-arm64.apk"><img src="https://img.shields.io/badge/下载-Android%20APK-0F766E?style=for-the-badge&logo=android&logoColor=white" alt="下载 Android APK"></a>
+  <a href="https://lmwiki.lz-s.cn"><img src="https://img.shields.io/badge/官网-lmwiki.lz--s.cn-101010?style=for-the-badge" alt="官网"></a>
+  <a href="https://github.com/BillWGong/lmwiki-cn/issues"><img src="https://img.shields.io/badge/反馈-GitHub%20Issues-101010?style=for-the-badge&logo=github&logoColor=white" alt="问题反馈"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/许可证-GPL--3.0-0F766E?style=for-the-badge" alt="GPL-3.0"></a>
+</p>
 
-## 当前状态
+<p align="center">
+  <img src="docs/readme/banner.png" alt="LMWiki CN 界面示意：首页、词条阅读与社区动态" width="100%">
+</p>
 
-| 阶段 | 内容 | 状态 |
-| --- | --- | --- |
-| Phase 0–1 | 技术调研、产品规格与技术架构 | 已完成 |
-| Phase 2 | Dart 数据引擎 `packages/lmwiki_core` | 已完成 |
-| Phase 3 | Flutter 客户端基础框架 | 已完成，Android 真机验收 |
-| Phase 4 | 核心页面与阅读增强 | 已完成 |
-| Phase 4.5 | 社区能力专项研究 | 研究完成，账号写入待站务授权 |
-| Phase 5 | 社区只读、官方网页入口与客户端完善（5.1–5.4） | 已实现，持续真机验证 |
-| Phase 5.5 | 自有后台（Banner/公告/远程配置/使用统计）与管理端 | 已部署运行 |
-| Phase 6 | 测试与发布审查 | 未开始 |
+## 界面预览
 
-当前稳定版本为 `0.1.0` 公开测试版（`main` 分支）。平台策略为 **Android First**：Android 是唯一正式开发、测试与发布目标（最低 Android 7.0，ARM64）；macOS 仅用于开发调试；iOS 保留工程代码但延期支持，暂不提供安装包。
+<p align="center">
+  <img src="docs/readme/demo-reading.gif" alt="界面动效示意：首页 → 探索 → 词条 → 目录 → 深色阅读" width="300">
+  &nbsp;&nbsp;
+  <img src="docs/readme/demo-more.gif" alt="界面动效示意：社区 → 收藏 → 设置" width="300">
+</p>
+<p align="center"><sub>界面动效示意：首页 → 探索 → 词条 → 目录 → 深色阅读；社区 → 收藏 → 设置（截图使用测试数据）</sub></p>
+
+<p align="center">
+  <img src="docs/readme/home.png" alt="首页" width="180">
+  <img src="docs/readme/explore.png" alt="探索" width="180">
+  <img src="docs/readme/article.png" alt="词条阅读" width="180">
+  <img src="docs/readme/community.png" alt="社区动态" width="180">
+</p>
+<p align="center"><sub>首页 · 探索 · 词条阅读 · 社区动态</sub></p>
+
+<p align="center">
+  <img src="docs/readme/toc.png" alt="词条目录" width="180">
+  <img src="docs/readme/article-dark.png" alt="深色阅读" width="180">
+  <img src="docs/readme/bookmarks.png" alt="收藏与历史" width="180">
+  <img src="docs/readme/settings.png" alt="设置" width="180">
+</p>
+<p align="center"><sub>词条目录 · 深色阅读 · 收藏与历史 · 设置</sub></p>
+
+## 它能做什么
+
+- **读词条**：原生排版，不是把网页套壳；目录、脚注、图库、图片查看器、视频海报与长图折叠都支持。黑体 / 宋体、字号、行距和明暗主题可按习惯调整。
+- **离线看**：读过的词条和索引留在手机里，没网也能继续看；回到网络后自动检查更新。
+- **搜内容**：标题、标签和已缓存正文都能搜，两个字的关键词也能搜到；探索页可按标签、类型、状态与年代筛选。
+- **逛社区**：论坛、讨论区、通告和用户公开主页可只读浏览；登录、发帖、回复、编辑通过官方网页完成，不接管你的账号会话。
+- **克制不打扰**：没有广告、没有推送轰炸；请求有间隔和每日上限（可在设置中关闭上限，但保留访问间隔与失败退避）。
+- **隐私可控**：不登录也能阅读、搜索、收藏；使用统计需要你首次明确同意，随时可以关闭或重置匿名标识。
 
 ## 下载与安装
 
-| 项 | 值 |
+| 项目 | 说明 |
 | --- | --- |
-| 版本 | 0.1.0（公开测试版；调试证书签名） |
+| 当前版本 | 0.1.0 公开测试版（调试证书签名） |
 | 安装包 | `lmwiki-5.5.1-arm64.apk`，约 22.2 MB |
-| 架构 | ARM64（`arm64-v8a`） |
-| 系统要求 | Android 7.0 及以上 |
+| 系统要求 | Android 7.0 及以上，ARM64 设备 |
+| 下载地址 | <https://lmwiki.lz-s.cn/downloads/lmwiki-5.5.1-arm64.apk> |
+| 官网 | <https://lmwiki.lz-s.cn> |
 | SHA-256 | `d63c8aeaedeffc045bc97e7352a0c08f3bd10f2e08ed64b8c1a0d980bbef1bcb` |
 
-官网提供直链下载：<https://lmwiki.lz-s.cn>。下载后在通知栏或文件管理器中打开；首次安装可能需要在系统设置中允许浏览器或文件管理器「安装未知应用」。
+安装步骤：
+
+1. 点击上方下载按钮，或在手机浏览器打开官网 <https://lmwiki.lz-s.cn> 下载 APK；
+2. 下载完成后在通知栏或文件管理器里打开安装包；首次安装可能需要在系统设置中允许浏览器或文件管理器「安装未知应用」；
+3. 打开应用即可使用。首次启动会询问是否参与使用统计，可按你的意愿选择。
 
 暂未上架任何应用商店；iOS 与 macOS 版本暂未提供。
 
-## 已实现功能
+## 账号与隐私
 
-### 阅读与离线
+**需要登录吗？** 不需要。阅读词条、搜索、收藏、历史记录和离线缓存都可以直接使用。
 
-- 词条原生渲染：标题、目录、脚注、图库、图片查看器、视频海报与长图折叠；
-- 明暗主题、黑体/宋体、字号与行距可调，阅读进度、返回顶部与原文链接复制；
-- 已读词条与索引保存在本机；缓存先展示、再按 TTL / sitemap 水位 / 最近编辑静默验证；
-- 断网可继续阅读已缓存词条；每日请求上限可关闭，但仍保留串行请求、请求间隔、失败退避与 429 处理。
+**想登录 Wikidot 账号？** 在「我的」点击「登录 Wikidot」，会在应用内打开 Wikidot 官方登录页。应用只依据页面可见区域判断登录状态，仅在本机记住公开的用户名、主页地址、头像地址与确认时间，用于下次启动恢复展示；**不读取或保存密码、验证码、Cookie、API Key**。发帖、回复、编辑词条仍在官方网页中完成，客户端不代为提交。
 
-### 搜索与探索
+**使用统计收集什么？** 首次启动会显示「隐私与统计」说明，你可以选择「同意并继续」或「仅阅读，不参与统计」；未同意时不会发送任何事件。同意后只上报：
 
-- 首启只同步轻量索引，不预取全站正文；正文按需获取；
-- 中文全文搜索：标题、标签与已缓存正文统一检索，两字关键词也可命中；
-- 本地探索入口：随机、最近搜索、订阅标签与类型/状态/年代筛选。
+- 启动、回到前台（每天每台设备至多一条）；
+- 打开的词条标识（slug，逐次计数）；
+- 应用内登录后的 Wikidot **公开用户名**（每天每用户至多一条）；
+- 应用版本、系统平台与随机生成的安装标识。
 
-### 社区只读与官方网页
+不会上传正文、标题、搜索词、阅读记录、收藏、Cookie、登录凭据或硬件标识；统计数据库不保存 IP。服务端原始事件保留 90 天后自动删除。你可以在「设置 → 隐私与统计」随时关闭统计、查看或重置匿名标识，关闭后立即停止上报。
 
-- 论坛、板块、主题与讨论区原生只读；词条讨论入口与全站通告原生页；
-- 用户公开资料只读展示（公开用户名、官方头像、注册/加入时间、公开简介、公开网站等），仅在内存缓存；
-- 登录、编辑、发帖、回复等操作通过官方网页完成，可选择内置浏览器、Custom Tabs 或外部浏览器；
-- B 站官方播放器在受控容器中加载，不承载正文、不注入 Bridge、不共享凭据，导航逐跳校验。
+完整说明见 [隐私与数据边界](docs/PRIVACY.md) 与 [ADR 0031](docs/adr/0031-privacy-analytics.md)。
 
-### 账号与登录机制
+## 常见问题
 
-- 本项目**不建立独立账号体系**；阅读、搜索、收藏与离线缓存无需登录；
-- 应用内登录使用 Wikidot 官方登录页；登录状态只依据页面可见的登录区域判断，无法确认时保持未确认，不伪造登录态；
-- 仅在本机设置缓存上次确认的公开身份（用户名、主页 URL、头像 URL、确认时间），用于冷启动展示后静默复验；
-- 不读取或导出浏览器 Cookie / 表单 / 密码 / 验证码，不保存 API Key，不将账号资料写入 SQLite。
+**这是官方客户端吗？** 不是。LMWiki CN 是社区志愿者开发的第三方客户端，与站点运营方没有隶属关系，也没有使用官方身份或品牌授权。
 
-### 隐私与使用统计（需用户同意）
+**为什么只有 Android？** 项目采用 Android 优先策略，目前只在 Android 真机上开发与验收；iOS 保留工程代码但延期支持，桌面端暂未提供安装包。
 
-- 首次启动展示「隐私与统计」说明，用户必须选择「同意并继续」或「仅阅读，不参与统计」；未同意时不发送任何事件；
-- 同意后只上报四类白名单事件：`app_open`、`app_foreground`（每日每安装至多一条）、`article_open`（词条 slug，逐次）、`session_signed_in`（应用内登录后的 Wikidot 公开用户名，每日每用户至多一条），以及随机安装标识、应用版本与平台；
-- **不上报**正文、标题、搜索词、阅读位置、收藏、Cookie、登录凭据或硬件标识；统计数据库不保存 IP；
-- 原始事件在服务端保留 90 天并自动删除；后台只提供设备活跃量、登录用户与词条打开排行，设备活跃量不等于真实用户人数；
-- 可在应用内「设置 → 隐私与统计」随时关闭统计、查看或重置匿名标识；关闭后立即停止上报并清空内存队列。
+**怎么更新？** 下载新的 APK 覆盖安装即可，收藏、历史和设置会保留。安装包使用调试证书签名，与当前版本签名兼容。
 
-详见 [隐私与数据边界](docs/PRIVACY.md) 与 [ADR 0031](docs/adr/0031-privacy-analytics.md)。
+**会收费或有广告吗？** 不会。应用免费、无广告、无内购。
 
-### 尚未实现 / 范围外
+**发现问题或有建议？** 欢迎到 [GitHub Issues](https://github.com/BillWGong/lmwiki-cn/issues) 反馈，请附应用版本、Android 版本与设备型号；不要附带账号密码、Cookie 或 API Key。安全或隐私问题请先通过 GitHub 私下联系维护者。
 
-- 论坛、讨论区与词条的原生发帖、回复、编辑与标签写入（目前通过官方网页入口完成，`deferred`）；
-- Wikidot API Key 的采集、保存与写入路径（待站务授权后另行评估）；
-- 正文内搜索、词条历史版本、主动离线下载、分享卡片、搜索简繁/越南语归一化；
-- iOS / macOS 安装包与桌面正式支持；
-- 后台的版本管理、反馈提交与客户端对远程 Banner / 公告配置的读取（客户端目前只接入使用统计接口）。
+**有没有还没做的功能？** 原生发帖 / 回复 / 编辑与标签写入、API Key 写入、正文内搜索、词条历史版本、主动离线下载、iOS / macOS 安装包、客户端读取后台远程公告 / Banner 等尚未实现；应用内不会把这些显示为已支持。
 
-## 从源码构建
+## 开源与授权
 
-环境：Flutter（Dart SDK `^3.13.5`，见 `apps/lmwiki_app/pubspec.yaml`）、Android SDK、JDK 17；研究脚本使用 Python 3.9+；后台使用 Python 3.9+；管理端使用 Node 20+。
+- **代码**：GNU General Public License v3.0，见 [LICENSE](LICENSE)。
+- **词条文本**：CC BY-SA 4.0；`research/fixtures/` 与 `research/reports/` 中的公开词条样本保留来源 URL、版本、抓取时间与 SHA-256，见 [manifest.json](research/fixtures/manifest.json)。
+- **媒体资源**：词条内的图片、音频与站外视频仅作外链，不随仓库分发；其授权可能不同于正文，请以原站页面为准。
+- **字体**：内置的 Noto Sans / Noto Serif 越南语子集采用 SIL Open Font License 1.1（见 `apps/lmwiki_app/assets/fonts/OFL.txt`），字体文件单独适用 OFL，不受 GPL 约束。
+- **测试夹具**：`research/fixtures/community/` 与 `research/reports/` 包含少量公开页面快照或片段（可能含公开用户名、公开资料结构与论坛帖子摘要）仅用于离线解析回归；个人字段已替换为测试占位。受限词条（成人 / 血腥）未保存正文快照，只保留结构统计。如相关权利人或当事人提出异议，我们会移除或替换为合成夹具。
+- **第三方依赖**：Flutter、Dart、Python、Node 依赖遵循各自许可证；`.trae/skills/` 下的第三方设计技能保留原始 LICENSE 与 NOTICE。
+- **品牌**：未获得原站 Logo 书面许可前不使用或打包原站 Logo；应用使用自绘占位标识 ArchiveMark，且不暗示官方身份。
 
-### Android 客户端
+## 从源码构建（开发者）
+
+<details>
+<summary>展开查看环境要求、构建命令与测试</summary>
+
+环境：Flutter（Dart SDK `^3.13.5`，见 `apps/lmwiki_app/pubspec.yaml`）、Android SDK、JDK 17；Python 3.9+；Node 20+。
+
+**Android 客户端**
 
 ```bash
 cd apps/lmwiki_app
@@ -101,10 +127,9 @@ flutter test
 flutter build apk --release --target-platform android-arm64 --split-per-abi
 ```
 
-产物位于 `apps/lmwiki_app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`。
-当前公开测试版使用调试证书签名；仓库不包含任何签名文件，正式发布请自行配置 `key.properties`（已被 `.gitignore` 忽略）。
+产物位于 `apps/lmwiki_app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`。仓库不包含任何签名文件；正式发布请自行配置 `key.properties`（已被 `.gitignore` 忽略）。
 
-### 数据引擎
+**数据引擎（纯 Dart）**
 
 ```bash
 cd packages/lmwiki_core
@@ -115,7 +140,7 @@ dart run bin/lmwiki.dart --db /tmp/lmwiki.db sync
 dart run bin/lmwiki.dart --db /tmp/lmwiki.db search KANG
 ```
 
-### 后台服务与管理端
+**后台服务与管理端**
 
 ```bash
 cd services/lmwiki_server
@@ -130,63 +155,36 @@ npm run build
 
 部署模板与说明见 [deploy/baota/README.md](deploy/baota/README.md)；`LMWIKI_ADMIN_TOKEN` 只放在部署环境变量中，不要写入仓库。官网 `apps/lmwiki_web` 为无外部依赖的静态站点。
 
-## 目录结构
+</details>
+
+## 更多文档
+
+| 文档 | 内容 |
+| --- | --- |
+| [项目状态](docs/PROJECT_STATE.md) | 当前分支、阶段、已完成能力与阻塞 |
+| [真机反馈记录](docs/USER_FEEDBACK.md) | 历次真机反馈、根因与验收状态 |
+| [产品规格](docs/PRODUCT_SPEC.md) / [设计系统](docs/DESIGN_SYSTEM.md) | 产品信息架构、设计 Token 与组件 |
+| [技术架构](docs/ARCHITECTURE.md) / [数据模型](docs/DATA_MODEL.md) | 分层、模块、并发、数据库与迁移 |
+| [同步规格](docs/SYNC_SPEC.md) / [搜索规格](docs/SEARCH_SPEC.md) / [渲染规格](docs/RENDERER_SPEC.md) | 索引同步、中文搜索与原生渲染 |
+| [内容策略](docs/CONTENT_POLICY.md) / [隐私与数据边界](docs/PRIVACY.md) | 授权边界、分级、安全与数据范围 |
+| [社区能力研究](docs/COMMUNITY_RESEARCH.md) / [论坛规格](docs/FORUM_SPEC.md) / [用户资料规格](docs/USER_PROFILE_SPEC.md) | 只读社区与官方网页入口 |
+| [后台平台](docs/ADMIN_SYSTEM.md) / [部署说明](deploy/baota/README.md) | Banner、公告、远程配置与使用统计后台 |
+| [架构决策 ADR 0001–0031](docs/adr/) | 关键设计取舍与依据 |
+
+目录结构：
 
 ```text
-apps/
-  lmwiki_app/        Flutter Android 客户端（含测试与设计系统）
-  lmwiki_admin/      React + Vite 后台管理端
-  lmwiki_web/        官网静态单页
-packages/
-  lmwiki_core/       纯 Dart 数据引擎（解析、SQLite/FTS5、同步、社区只读）
-services/
-  lmwiki_server/     FastAPI + SQLite 后台服务
-research/
-  probes/            可重复运行的研究脚本
-  fixtures/          公开页面夹具与 manifest（含来源、版本、SHA-256）
-  reports/           实验输出（JSON / Markdown）
-docs/                产品、架构、设计、数据与授权文档，ADR 0001–0031
-deploy/baota/        宝塔部署模板
-prototypes/          设计原型 HTML
-.trae/skills/        项目级设计审查技能（各自保留 LICENSE）
+apps/lmwiki_app/       Flutter Android 客户端
+apps/lmwiki_admin/     React 后台管理端
+apps/lmwiki_web/       官网静态单页
+packages/lmwiki_core/  纯 Dart 数据引擎
+services/lmwiki_server/ FastAPI + SQLite 后台服务
+research/              研究脚本、公开页面夹具与实验报告
+docs/                  产品、架构、设计、隐私与授权文档（含 ADR）
+deploy/baota/          宝塔部署模板
+docs/readme/           README 界面图片与动效示意
 ```
 
-## 文档导航
+---
 
-- 状态与反馈：[项目状态](docs/PROJECT_STATE.md)、[真机反馈记录](docs/USER_FEEDBACK.md)
-- 产品与设计：[产品规格](docs/PRODUCT_SPEC.md)、[设计系统](docs/DESIGN_SYSTEM.md)、[动效系统](docs/MOTION_SYSTEM.md)、[性能](docs/PERFORMANCE.md)
-- 架构与数据：[技术架构](docs/ARCHITECTURE.md)、[数据模型](docs/DATA_MODEL.md)、[同步规格](docs/SYNC_SPEC.md)、[搜索规格](docs/SEARCH_SPEC.md)、[渲染规格](docs/RENDERER_SPEC.md)
-- 网络与后台：[网络与端点](docs/NETWORK.md)、[后台平台](docs/ADMIN_SYSTEM.md)、[部署说明](deploy/baota/README.md)
-- 社区与隐私：[内容授权与安全策略](docs/CONTENT_POLICY.md)、[隐私与数据边界](docs/PRIVACY.md)、[认证规格](docs/AUTH_SPEC.md)、[社区能力研究](docs/COMMUNITY_RESEARCH.md)、[论坛规格](docs/FORUM_SPEC.md)、[用户资料规格](docs/USER_PROFILE_SPEC.md)、[编辑规格](docs/EDITOR_SPEC.md)
-- 过程记录：[任务拆分](docs/TASKS.md)、[检查清单](docs/CHECKLIST.md)、[架构决策 ADR 0001–0031](docs/adr/)
-
-## 研究复现
-
-环境：Python 3.9+，依赖 `beautifulsoup4`、`lxml`，可选 `jieba`。
-
-```bash
-python3 -m venv .venv
-./.venv/bin/pip install beautifulsoup4 lxml jieba
-./.venv/bin/python research/probes/01_probe_site_structure.py
-./.venv/bin/python research/probes/04_parse_poc.py
-./.venv/bin/python research/probes/09_quality_metrics.py
-```
-
-- 首次运行会真实抓取，间隔 ≥1.2s，单脚本预算 ≤40 次请求；缓存落在 `research/.cache/`（已忽略）。
-- 受限词条（含「成人内容」「血腥内容」标签）不落盘正文快照，只保留结构性统计。
-
-## 许可证与第三方资源
-
-- **项目代码**：GNU General Public License v3.0，见 [LICENSE](LICENSE)。
-- **词条文本**：CC BY-SA 4.0；`research/fixtures/` 与 `research/reports/` 中的公开词条样本保留来源 URL、版本、抓取时间与 SHA-256，见 [manifest.json](research/fixtures/manifest.json)。
-- **媒体资源**：词条内图片、音频与站外视频仅作外链，不随仓库分发；其授权可能不同于正文，以原站页面为准。
-- **字体**：随包内置的 Noto Sans / Noto Serif 越南语子集采用 SIL Open Font License 1.1（见 `apps/lmwiki_app/assets/fonts/OFL.txt`），字体文件单独适用 OFL，不受 GPL 约束。
-- **社区夹具与研究报告**：`research/fixtures/community/` 与 `research/reports/` 包含少量公开页面快照或片段（可能含公开用户名、公开用户资料结构、论坛帖子摘要）仅用于离线解析回归；个人字段已替换为测试占位。如相关权利人或当事人提出异议，我们会移除或替换为合成夹具。
-- **第三方依赖**：Flutter、Dart、Python、Node 依赖遵循各自许可证；`.trae/skills/` 下的第三方设计技能保留原始 LICENSE 与 NOTICE。
-- **品牌**：未获得原站 Logo 书面许可前不使用或打包原站 Logo；应用使用自绘占位标识 ArchiveMark，且不暗示官方身份。
-
-## 参与与反馈
-
-- Bug、兼容性与功能建议请通过 [GitHub Issues](https://github.com/BillWGong/lmwiki-cn/issues) 反馈，并附复现步骤、应用版本、Android 版本与设备型号（无需提供账号凭据或 Cookie）。
-- 安全或隐私问题请先通过 GitHub 私下联系维护者，不要公开提交漏洞细节或任何凭据。
-- 欢迎提交 Pull Request；请先阅读 [AGENTS.md](AGENTS.md) 中的工程约束，运行相关测试，并确保不与 GPL-3.0 许可冲突。
+开发者：BillWGong（独立社区项目维护者）· 非官方社区项目
