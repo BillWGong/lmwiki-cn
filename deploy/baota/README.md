@@ -91,12 +91,12 @@ curl -s -H "Authorization: Bearer <token>" https://admin.example.com/api/v1/admi
 - 不添加 Wiki 正文反向代理；不在 Nginx 中放开任意上游。
 - 若后台不可用，客户端必须继续使用本地阅读、收藏与离线能力。
 
-## 4. 客户端对接（待服务器信息）
+## 4. 客户端对接
 
-客户端尚未接入远程 Banner/公告。获得正式 HTTPS 地址后再以构建参数注入：
+客户端默认使用自有后台 `https://lmwikiapp.lz-s.cn/` 上报使用统计（需用户在首次启动时同意隐私说明，见 `docs/adr/0031-privacy-analytics.md`）。如需改为自定义后台地址，可在构建时注入 HTTPS 构建参数：
 
 ```bash
 flutter build apk --dart-define=LMWIKI_ADMIN_URL=https://admin.example.com
 ```
 
-未配置地址时后台功能保持隐藏，不发起任何请求。
+不传该参数时使用默认地址；传入非 HTTPS 或非法地址时关闭统计上报。远程 Banner / 公告配置目前尚未在客户端读取，仅提供服务端与管理端接口。

@@ -1,17 +1,17 @@
 # 项目状态
 
 > 每次会话开始、上下文压缩恢复、接收新任务、进入新阶段前必须重新读取。
-> 最后更新：2026-12-16（Phase 5.5 生产部署、隐私同意与使用统计上线）
+> 最后更新：2026-12-17（公开前审查、README/LICENSE 整理、仓库转为 Public）
 
 ## 1. Git 基线
 
 | 项 | 值 |
 | --- | --- |
-| 当前分支 | `phase5.4/client-polish` |
+| 当前分支 | `phase5.4/client-polish`（已与 `main` 同步为当前稳定版本） |
 | 分支基线 | `ab1227e`（Phase 5.3 最终交付） |
-| 稳定基线 `main` | `9893daa`（Phase 4 验收基线，未合并任何后续阶段） |
-| 远程仓库 | `https://github.com/BillWGong/lmwiki-cn`（PRIVATE） |
-| Phase 5.4 分支 | `phase5.4/client-polish`（已推送，HEAD 以 `git log` 为准） |
+| 稳定分支 `main` | 当前稳定版本（提交以 `git log` 为准） |
+| 远程仓库 | `https://github.com/BillWGong/lmwiki-cn`（Public，2026-12-17） |
+| Phase 5.4 分支 | `phase5.4/client-polish`（已推送） |
 | Phase 5.3 分支 | `phase5.3/product-quality` @ `ab1227e`（已推送） |
 
 **不得使用过时的阶段基线。开始工作前以 `git log` / `git status` 实际结果为准。**
@@ -101,6 +101,9 @@
 - 官网：`https://lmwiki.lz-s.cn/` 200；样式与脚本 200；APK 直链返回
   `application/vnd.android.package-archive`、23,227,748 bytes，下载后 SHA-256
   与本地一致；源站证书为 Let's Encrypt，续期 dry-run 通过；后台域名未受影响。
+- 公开前审查（2026-12-17）：全部分支/标签/历史未发现凭据、私钥、签名文件或服务器 IP；
+  社区用户资料夹具 Real name/Website 已替换为占位值；新增 GPL-3.0 LICENSE；
+  GitHub 仓库已设为 Public，并配置官网主页与 Topics。
 - 后台数据库已迁移：`events` 新增 `username`、`slug` 与三个去重唯一索引。
 - APK（Release，调试证书，与已安装版本签名兼容）：
   - 统计修复版 ARM64：`lmwiki-5.5.1-arm64.apk`，23,227,748 bytes（约 22.2 MiB），

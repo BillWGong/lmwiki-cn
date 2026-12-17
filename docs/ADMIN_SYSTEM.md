@@ -123,8 +123,8 @@ CRUD /admin/api/access-rules       访问控制
 - `.env.example`、数据库迁移、首次初始化、Nginx 模板、服务自启、备份/恢复、
   升级/回滚、本地开发、API 文档。
 - 不提交生产密码、私钥、数据库、IP 日志或 Token。
-- **未获得服务器地址、授权与部署方式前，不连接或修改生产服务器。**
-- 不声称已完成真实部署。
+- 生产环境变更需维护者明确授权；不得在仓库或文档中写入真实管理员令牌、服务器 IP 或私钥。
+- 公开文档使用 `admin.example.com` 等占位地址；禁止在仓库记录真实凭据。
 
 ## 7. 分阶段
 
@@ -132,17 +132,18 @@ CRUD /admin/api/access-rules       访问控制
 2. ~~配置/公告/Banner~~ 已完成本地 CRUD；客户端只读对接待服务器地址。
 3. 版本管理 + 反馈：未实现。
 4. ~~统计~~ 已完成匿名安装、DAU/WAU/MAU、版本分布与请求计数。
-5. ~~宝塔部署文档~~ 已完成 `deploy/baota/`；真实部署等待服务器信息。
+5. ~~生产部署~~ 已完成：`https://lmwikiapp.lz-s.cn`（HTTPS、systemd、certbot 自动续期）；官网为 `https://lmwiki.lz-s.cn`。
 
-## 8. 当前实现（本地，2026-12-13）
+## 8. 当前实现（生产，2026-12-17）
 
 | 项 | 位置 / 状态 |
 | --- | --- |
 | 服务端 | `services/lmwiki_server`（FastAPI + SQLite） |
 | 管理端 | `apps/lmwiki_admin`（React + TypeScript + Ant Design + Vite） |
-| 部署 | `deploy/baota/`（Nginx、systemd、步骤与备份） |
-| 测试 | `pytest` 6 项通过；`npm run build` 通过 |
-| 公开 API | `/api/v1/health`、`/api/v1/config`、`/api/v1/events` |
+| 官网 | `apps/lmwiki_web`（静态单页，无外部依赖） |
+| 部署 | `deploy/baota/` 模板；生产由 systemd + Nginx + Let's Encrypt 运行 |
+| 测试 | `pytest` 8 项通过；`npm run build` 通过 |
+| 公开 API | `/api/v1/health`、`/api/v1/config`、`/api/v1/events`、`/api/v1/events/batch` |
 | 管理 API | `/api/v1/admin/banners`、`/api/v1/admin/announcements`、`/api/v1/admin/config`、`/api/v1/admin/stats` |
 | 鉴权 | `Authorization: Bearer <LMWIKI_ADMIN_TOKEN>`；未配置令牌时管理接口返回 503 |
 

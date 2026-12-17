@@ -267,15 +267,15 @@ void main() {
       expect(profile.ref.avatarUrl, contains('avatar.php'));
       expect(profile.registeredAt, DateTime.utc(2022, 6, 28, 4, 9, 36));
       expect(profile.introduction, isNull);
-      expect(profile.websiteUrl, 'https://hw233.cn');
-      expect(profile.websiteLabel, 'hw233.cn');
+      expect(profile.websiteUrl, 'https://example.com');
+      expect(profile.websiteLabel, 'example.com');
       expect(profile.accountType, 'free');
       expect(profile.karmaLevel, 'guru');
       expect(profile.country, isNull);
 
       final json = profile.toJson().toString();
-      expect(json, isNot(contains('叫我HW')), reason: 'Real name 不进入模型');
-      expect(profile.toJson()['websiteUrl'], 'https://hw233.cn');
+      expect(json, isNot(contains('示例姓名')), reason: 'Real name 不进入模型');
+      expect(profile.toJson()['websiteUrl'], 'https://example.com');
 
       final restored = UserProfile.fromJson(profile.toJson());
       expect(restored.ref.name, 'H_W');

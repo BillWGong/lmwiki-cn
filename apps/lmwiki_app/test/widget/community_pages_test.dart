@@ -200,9 +200,9 @@ void main() {
     expect(find.textContaining('本站成员'), findsOneWidget);
     // 用户主动公开的网站与 Karma 可展示；Real name 仍不读取。
     expect(find.text('个人网站'), findsOneWidget);
-    expect(find.text('hw233.cn'), findsOneWidget);
+    expect(find.text('example.com'), findsOneWidget);
     expect(find.text('Karma 等级'), findsOneWidget);
-    expect(find.textContaining('叫我HW'), findsNothing);
+    expect(find.textContaining('示例姓名'), findsNothing);
   });
 
   testWidgets('零评论主题显示暂无讨论与发起讨论，不冒充同步失败', (WidgetTester tester) async {

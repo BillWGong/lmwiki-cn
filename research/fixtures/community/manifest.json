@@ -15,7 +15,7 @@
   },
   "notes": [
     "仅保留公开页面原始 HTML，用于解析器回归；不包含登录态或私有数据。",
-    "用户主页夹具包含 Real name / Website 字段，解析器必须忽略。",
+    "用户主页夹具保留 Real name / Website 结构；字段值已替换为测试占位，解析器必须忽略 Real name。",
     "主题页所有帖子都在静态 HTML 中，无分页控件；帖子为平铺，无父级元数据。",
     "forum_thread_long.html 为 21 帖的长主题，用于确认主题页无分页且全部帖子在静态 HTML 中。",
     "forum_thread_empty.html 为零评论词条的真实主题页：存在 forum-thread-box 与 thread-container-posts，但没有 post-container。"

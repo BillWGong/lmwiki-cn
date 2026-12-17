@@ -27,6 +27,8 @@
   监听上报器可用后再发送）；重新构建 `lmwiki-5.5.1-arm64.apk`。
 - 官网上线 `https://lmwiki.lz-s.cn`：纸白画布与手机界面示意、特性/原则/下载/
   隐私/FAQ 单页，直链 APK 下载与 SHA-256 复制；源站 Let's Encrypt，Cloudflare 代理。
+- 开源公开：新增 GPL-3.0 LICENSE，重写 README（官网/下载/构建/隐私/授权），
+  清理用户资料夹具中的真实姓名与个人网站占位并修正 `main` 指向当前稳定版本。
 - APK：ARM64 23,448,553 bytes；Universal 67,747,792 bytes；调试证书，兼容 5.3 安装。
 - 署名：关于页与 README 统一 BillWGong。
 -（后续条目随 Phase 5.4 提交补充）
