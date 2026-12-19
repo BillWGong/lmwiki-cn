@@ -396,7 +396,7 @@ P5-06 → P6-07；P5-10 → P6-07
 | --- | --- | --- | --- | --- |
 | P5.4-14 | READER-01/02 标题字重、工具栏、进度、返回顶部、正文搜索、修订信息 | P1 | 阅读截图与交互 | 部分完成（字重/顶栏/进度/返回顶部；正文搜索与版本历史待后续） |
 | P5.4-15 | MEDIA-01 图库原文比例、共享元素、视频状态 | P0 | 证据不裁剪 | done（图库原比例；真机待验） |
-| P5.4-16 | SEARCH-01 建议、高亮、简繁/越南语归一化 | P1 | 搜索测试 | 部分完成（命中高亮；建议与跨文字归一化待后续） |
+| P5.4-16 | SEARCH-02（原 SEARCH-01 重编号）建议、高亮、简繁/越南语归一化 | P1 | 搜索测试 | 部分完成（命中高亮与越南语去变音符已由 P0 SEARCH-01 补齐；建议与简繁归一化待后续） |
 | P5.4-17 | SHARE-01 分享卡片、接收 Wikidot URL | P2 | Deep Link 校验 | 部分完成（分享/复制链接、深链接回流；分享卡片待后续） |
 | P5.4-18 | OFFLINE-01 主动离线与分类管理 | P1 | 不被普通清理删除 | — |
 | P5.4-19 | APK-01/STORAGE-01 体积与 100MB 数据排查 | P0 | 分类占用、可回收空间 | 部分完成（存储分类与临时清理；体积分析待做） |
@@ -436,3 +436,21 @@ P5-06 → P6-07；P5-10 → P6-07
 `time_labels_test`、`karma_badge_test`、`community_parser_test`（含真实零评论夹具）、
 `community_pages_test`；`flutter analyze` 与 `dart analyze` 均为 0 issue。
 真机验收仍由负责人完成，上述状态不等同于验收通过。
+
+### 14.8 SEARCH-01 P0 搜索缺陷专项（2026-12-19）
+
+> 关联：`docs/USER_FEEDBACK.md` 第 5 节、`docs/adr/0032-search-unicode-policy-and-freshness.md`、
+> `research/reports/11_search_audit.json`。提交 `b45c586`（修复实现与测试）。
+
+| ID | 任务 | 优先级 | 验收 | 状态 |
+| --- | --- | --- | --- | --- |
+| P5.4-28 | SEARCH-01 根因排查：上游 `/all:all`、本地 DB、FTS5 候选、内容分级与归档命名空间取证 | P0 | `11_search_audit.json`；真实 1315 条语料复现 | done |
+| P5.4-29 | 受限词条按 `CONTENT_POLICY` 3.2 对齐搜索边界（标题/标签命中、受限标记、无摘要/正文命中，正文 FTS 强制 normal） | P0 | `search_test.dart`、`search_reading_test.dart`（受限搜索展示与拦截页） | done |
+| P5.4-30 | 标题 LIKE 子串回退（转义 + 参数绑定）、去符号压紧、slug 匹配、空格分段 AND；标题层优先于正文 | P0 | `search_search01_test.dart`（6 条回归 + 抽样 + 注入/通配符） | done |
+| P5.4-31 | Unicode 分词与 `unicode61 remove_diacritics 2`（越南语）；schema v4 自动重建搜索索引并保留用户数据 | P0 | `search_migration_test.dart`（v1/v3→v4）、`database_test.dart` | done |
+| P5.4-32 | 索引过期（>24h）后台全量刷新、搜索零结果自动重搜与「更新词条目录」主动刷新；零结果文案限定本地索引 | P1 | `search_reading_test.dart`（主动更新目录并重搜）、`search_search01_test.dart` | done |
+| P5.4-33 | 真实语料性能与回归报告、ARM64 Release APK、文档更新 | P0 | 性能中位 1.3ms；`research/reports/11_search_audit.json`；`lmwiki-0.1.0-search01-arm64.apk`（versionCode 2003） | done（真机待验收） |
+| P5.4-34 | SEARCH-01 真机人工验收（搜索「鲤鱼」、受限提示、拦截页、索引更新入口） | P0 | 负责人 Android 真机验收；`adb install -r` 保留用户数据 | pending |
+
+归档记录展示策略本轮只做研究：`deleted:` / `deleted-info:` 不进入索引与搜索，
+站内链接交官方网页；归档独立索引/展示列表需另立任务与 ADR，未实现。

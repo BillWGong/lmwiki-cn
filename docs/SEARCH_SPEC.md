@@ -1,7 +1,8 @@
 # 搜索规格
 
-> 依据：`research/reports/05_search_bench.json`、`05b_search_scale.json`
+> 依据：`research/reports/05_search_bench.json`、`05b_search_scale.json`、`11_search_audit.json`
 > 关联：`docs/DATA_MODEL.md`、`docs/SYNC_SPEC.md`、`docs/ARCHITECTURE.md` 第 3.5 节
+> 2026-12-19（SEARCH-01）：对齐受限词条搜索边界、Unicode 分词、slug/子串回退与索引过期刷新，见 ADR 0032。
 
 ## 1. 范围声明（必须先读）
 
@@ -34,34 +35,42 @@ CREATE TABLE search_body_source(
   body TEXT NOT NULL
 );
 
--- 1) 标题 + 标签 + 别名：全站，单字切分
+-- 1) 标题 + 标签 + 别名：全站，CJK 单字切分 + Unicode 字母整词
 CREATE VIRTUAL TABLE search_title USING fts5(
   title, tags, aliases,
-  content='search_title_source', content_rowid='rowid',
-  tokenize='unicode61'
+  content='search_title_source', content_rowid='id',
+  tokenize='unicode61 remove_diacritics 2'
 );
 
--- 2) 标题 trigram：解决英文中缀与任意子串
+-- 2) 标题 trigram：解决英文中缀与任意子串（拉丁辅助层）
 CREATE VIRTUAL TABLE search_title_trigram USING fts5(
   title,
-  content='search_title_source', content_rowid='rowid',
+  content='search_title_source', content_rowid='id',
   tokenize='trigram'
 );
 
--- 3) 正文：仅已缓存词条，单字切分
+-- 3) 正文：仅已缓存且 tier=normal 的词条，CJK 单字切分
 CREATE VIRTUAL TABLE search_body USING fts5(
   body,
   content='search_body_source', content_rowid='id',
-  tokenize='unicode61'
+  tokenize='unicode61 remove_diacritics 2'
 );
 ```
 
-写入前对中文做**单字切分**（汉字之间插空格），英文保持原样：
+写入前对中文做**单字切分**（汉字之间插空格），其余 Unicode 字母/数字/组合变音符号
+保持整词并小写（越南语等带变音符字母不得被当作分隔符）：
 
 ```
 输入：KANG虚拟机（发现的中国安卓端PC模拟器应用）
-写入：KANG 虚 拟 机 （ 发 现 的 中 国 安 卓 端 PC 模 拟 器 应 用 ）
+写入：kang 虚 拟 机 发 现 的 中 国 安 卓 端 pc 模 拟 器 应 用
+
+输入：Bẽ bàng（部分发现的越南剧情片；1961年）
+写入：bẽ bàng 部 分 发 现 的 越 南 剧 情 片 1961 年
 ```
+
+`remove_diacritics 2` 折叠二次变音符（如 `chuyện` → `chuyen`、`trắng` → `trang`），
+使带/不带变音符的查询互相命中。trigram 索引的是切分后标题，主要用于拉丁中缀；
+中文与中英混排子串由 §4 的 L3 标题子串回退保证，不单独依赖 trigram。
 
 内容表主键统一为 `id`，与 `article_index.id` 一致（`content_rowid='id'`）。
 
@@ -83,6 +92,8 @@ CREATE VIRTUAL TABLE search_body USING fts5(
 | 空白 | 连续空白折叠为一个分隔符 |
 | 首尾标点 | 去除，但保留查询内部的 `·` `-` `.` |
 | 中文标点 | `，。！？；：` 视为分隔符 |
+| 变音符 | FTS 层由 `remove_diacritics 2` 折叠（越南语等）；标题子串 SQL 层保留字面 |
+| `_` | 视为字面字符，不作通配符、不随意拆词 |
 
 ### 3.2 查询构造
 
@@ -93,7 +104,9 @@ CREATE VIRTUAL TABLE search_body USING fts5(
 | 拉丁（≥3 字符） | `term*` 前缀 + trigram 子串 |
 | 拉丁（1–2 字符） | 仅前缀，不查正文 |
 | 中英混合 | 分段：中文段用短语，拉丁段用前缀，段间 AND |
-| 含 `·` `-` `.` | 保留原字符做一次精确尝试，失败再去符号重试 |
+| 空格分段（任意语言） | 按空白拆段，段内保持连续短语，段间 AND（如 `爱眼 配乐`） |
+| 含 `·` `-` `.` | 保留原字符做一次精确尝试，失败再去符号重试；L3b 同时压紧空格与 `·-.\/` |
+| slug 路径词（≥4 字符，如 `liyuace`） | 当前 slug 把 `-` 归一化为空格后按 token 边界匹配，归入别名层 |
 
 ### 3.3 单字查询
 
@@ -112,11 +125,17 @@ CREATE VIRTUAL TABLE search_body USING fts5(
 | 层 | 条件 | 分值 |
 | --- | --- | --- |
 | L1 | 标题完全等于查询（归一化后） | 1000 |
-| L2 | 标题以查询开头 | 800 |
-| L3 | 标题包含连续查询串 | 600 |
-| L4 | 别名完全/连续匹配 | 500 |
-| L5 | 正文包含连续查询串（仅已缓存） | 300 |
-| L6 | 正文 FTS 相关性（bm25） | 100–299 |
+| L2 | 标题以查询开头（LIKE 转义 + 参数绑定） | 800 |
+| L3 | 标题包含连续查询串（LIKE 子串回退，覆盖单/双字与中文子串） | 600 |
+| L3b | 去符号/空格压紧后标题包含连续查询串（`911`↔`9·11`） | 590 |
+| L4 | slug 别名完全匹配 | 500 |
+| L4b | 当前 slug 路径 token 边界匹配（如 `liyuace`） | 520 |
+| L5 | 标题/标签/别名 FTS 命中 | 400 |
+| L5b | 标题 trigram 中缀（含拉丁字母、≥3 字符，辅助层） | 550 |
+| L6 | 正文 FTS（仅已缓存且 `tier=normal`；bm25） | 100–299 |
+
+**标题层永远优先于正文层**：L1–L4b、L5/L5b 均高于 L6 上限 299；受限词条只可能出现在
+标题/标签/slug 相关层（无正文索引，且不生成摘要）。
 
 同层内排序：
 
@@ -124,7 +143,22 @@ CREATE VIRTUAL TABLE search_body USING fts5(
 2. `lastEditedAt` 倒序
 3. 标题长度升序（短标题更可能是目标）
 
-### 4.2 连续 vs 离散
+### 4.2 受限词条边界（CONTENT_POLICY 3.2）
+
+- `restricted`（含 `成人内容`/`血腥内容`/未知警告/缺失标签）词条仍保留在标题/标签索引，
+  搜索可返回标题与标签，但 `SearchHit.restricted=true`、`snippet=null`，不进入正文层。
+- `search_body` 不写入受限词条，正文 FTS 查询显式 `JOIN article_index ... tier='normal'`。
+- UI 显示「受限内容」徽标并说明仅展示标题与标签；点开仍进入拦截页，不请求正文。
+- 这属于按既有内容政策实现数据层边界，不是放宽受限内容访问范围。
+
+### 4.3 索引新鲜度与零结果
+
+- `SearchResults` 携带 `indexIndexedAt` 与 `indexStale`（本地索引超过 24 小时为过期）。
+- 过期时支持后台全量刷新（`/all:all` + sitemap）与用户主动刷新（「更新词条目录」/「更新」）；
+  搜索零结果且索引过期时后台刷新一次，完成后自动重跑当前查询。
+- 零结果文案为「本地索引中没有匹配的词条」，不得表述为全站不存在。
+
+### 4.4 连续 vs 离散
 
 **必须区分**：
 
@@ -159,7 +193,10 @@ V1.0 的标题与正文主排序只接受连续匹配。离散匹配仅用于：
 | 查询为空 | 不查询，展示最近浏览与热门标签 |
 | 仅标点 | 不查询，提示输入关键词 |
 | 超长查询（>64 字） | 截断到 64 字并提示 |
-| 特殊字符 `% _ " *` | 转义，不直接拼入 FTS 表达式 |
+| 特殊字符 `% _ " *` | 转义，不直接拼入 FTS 表达式；LIKE 层 `%` `_` `\` 全部转义并参数绑定，`%`/`_` 只按字面匹配 |
+| 短关键词（单字 / 双字） | L3 标题 LIKE 子串回退，不依赖 FTS/trigram |
+| 多词含空格 | 按空白分段 AND；`9 11` 同时可由 L3b 压紧命中 `9·11`/`911` |
+| 归档命名空间 `deleted:` / `deleted-info:` | 不作为普通词条；不进入索引/搜索，站内链接交官方网页 |
 | 引号 | 视为普通字符，不作为短语语法 |
 | 数字（如 `9·11`、`64`） | 先精确、再去符号；数字不切分 |
 | 英文驼峰 `TheCreepyEye` | 保留原样；trigram 可命中 `CreepyEye` |
@@ -191,6 +228,9 @@ V1.0 的标题与正文主排序只接受连续匹配。离散匹配仅用于：
 | 正文落库 | 写入 `search_body` |
 | 正文被清理 | 删除 `search_body` 对应行 |
 | 词条转为受限 | 删除 `search_body` 行，标题索引保留（标题本身不含受限正文） |
+| 词条 slug 变化 | 标题索引无需改；slug 匹配直接读取 `article_index.slug` |
+| 索引超过 24 小时 | 后台全量刷新；用户可在搜索结果/零结果页主动更新目录 |
+| schema v3 → v4 | 清空并重建派生搜索表（`unicode61 remove_diacritics 2` + Unicode 分词），保留用户数据 |
 | parserVersion 升级 | 不需要重建搜索索引 |
 
 ## 9. 性能目标
@@ -216,3 +256,9 @@ V1.0 的标题与正文主排序只接受连续匹配。离散匹配仅用于：
 | SE-8 | 标签组合（`丢失` + `音频`）结果与站内标签筛选一致 |
 | SE-9 | 未缓存词条的正文关键词不产生「全站」结果，UI 有范围提示 |
 | SE-10 | 单字共现不产生 L1–L5 层结果 |
+| SE-11 | 真实 1315 条索引下「鲤」「鲤鱼」「鲤鱼Ace」「Ace」「鲤鱼Ace早期视频」「liyuace」均命中 `/liyuace-zao-qi-shi-pin`；受限词条带受限标记、无摘要/正文命中 |
+| SE-12 | 抽样真实词条：短中文、中英文混排、大小写、全角、标点与空格查询均达到预期召回；标题精确/前缀/子串优先于正文 |
+| SE-13 | 越南语带变音符与不带变音符查询均可召回（`Bẽ bàng`/`be bang`、`Món ngon ngày xuân`/`mon ngon ngay xuan`、`Trò chuyện…` 去变音符） |
+| SE-14 | `%`、`_`、`\` 仅按字面处理，不被 LIKE 当通配符；参数绑定，注入式输入不报错不返回全量 |
+| SE-15 | 索引 >24h 标记 `indexStale=true`；支持后台与主动刷新目录；零结果文案明确限定本地索引 |
+| SE-16 | 旧库 v1/v2/v3 → v4 升级自动重建搜索索引，收藏/历史/正文缓存/设置保持不变 |

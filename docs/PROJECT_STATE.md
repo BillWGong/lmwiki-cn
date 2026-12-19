@@ -1,7 +1,7 @@
 # 项目状态
 
 > 每次会话开始、上下文压缩恢复、接收新任务、进入新阶段前必须重新读取。
-> 最后更新：2026-12-17（0.1.0 正式版：后台公告 / 首页 Banner / 远程配置接入客户端）
+> 最后更新：2026-12-19（SEARCH-01 P0 搜索缺陷修复、schema v4、ARM64 修复包待真机验收）
 
 ## 1. Git 基线
 
@@ -28,6 +28,7 @@
 | Phase 5.2 | 完成开发 | Skills 驱动精修，真机待验项转入 5.3 |
 | Phase 5.3 | 完成开发 | 会话状态、缓存验证、预算开关、通告路由、嵌套回复、字体、APK；真机验收待负责人 |
 | **Phase 5.4** | **热修复完成，待真机复验** | 上下文、身份、主页、网络诊断、动效性能、设置分级、阅读/图库、存储、横屏；2026-12-13 真机热修复 AUTH-07/FORUM-02/FORUM-03/PROFILE-06，BRAND-03 待授权 |
+| **Phase 5.4 SEARCH-01 热修复** | **开发完成，待真机验收** | P0 搜索缺陷：受限词条按内容政策仅标题/标签可命中、标题 LIKE 回退/slug、Unicode 分词与 `remove_diacritics 2`、schema v4 重建、索引过期后台/主动刷新；提交 `b45c586`，见 `docs/USER_FEEDBACK.md` 第 5 节与 ADR 0032 |
 | Phase 5.5 | 生产部署完成 | 后台 `https://lmwikiapp.lz-s.cn`（HTTPS、systemd、certbot）；官网 `https://lmwiki.lz-s.cn` 与 APK 直链下载；隐私同意与使用统计 |
 | Phase 6 | 未开始 | 测试与发布审查；不合并 main |
 
@@ -40,6 +41,11 @@
 - 会话恢复：持久化上次确认的公开身份（用户名/主页/头像/确认时间，不含 Cookie），
   冷启动先展示再静默复验；根级隐藏 WebView 复验，12 秒超时；网络失败保留身份并标记「暂时无法确认」。
 - 缓存：先读后验、TTL / sitemap 水位 / 首页最近编辑、单飞合并、404/受限失效。
+- 搜索（SEARCH-01 修复）：真实 1315 条索引支持标题/标签/slug 连续子串与空格分段 AND；
+  标题精确/前缀/子串优先于别名/slug/标题 FTS/正文；受限词条按 `CONTENT_POLICY` 3.2
+  仅返回标题与标签（受限标记，无摘要、无正文命中），正文 FTS 仍强制 `tier='normal'`；
+  索引超过 24 小时标记过期并支持后台全量刷新与用户主动「更新词条目录」；
+  越南语等 Unicode 字母整词分词 + `unicode61 remove_diacritics 2`；schema v4 自动重建派生索引。
 - 网络：统一调度器、串行 + 间隔、重试退避、429、每日预算可关闭、端点诊断页。
 - 账号：官方会话五态与多证据身份识别；诊断页展示证据来源；无法确认时不伪造用户名。
 - 动态：社区四类动态图标语义化；论坛 RSS 按帖子去重、按主题聚合。
@@ -55,8 +61,8 @@
   `https://lmwikiapp.lz-s.cn`，HTTPS 证书自动续期。
 - 官网（生产）：`https://lmwiki.lz-s.cn` 单页静态站（`apps/lmwiki_web`，无外部依赖），
   含特性、设计原则、下载、隐私与常见问题；APK 直链
-  `/downloads/lmwiki-5.5.1-arm64.apk`；Cloudflare 代理 + 源站 Let's Encrypt
-  （证书续期 dry-run 通过）。
+  `/downloads/lmwiki-0.1.0-arm64.apk`（线上为 0.1.0 正式版；SEARCH-01 修复包尚未替换线上）；
+  Cloudflare 代理 + 源站 Let's Encrypt（证书续期 dry-run 通过）。
 - 使用统计（ADR 0031）：首次启动隐私同意；设置 → 隐私与统计可关闭或重置标识。
   事件覆盖启动/前台、词条打开与登录；后台可看 DAU/WAU/MAU、登录用户、
   词条打开趋势与排行；原始事件保留 90 天。
@@ -75,12 +81,13 @@
   当前使用中性图标 + 官方等级中文名，未伪造分格或百分比。
 - 搜索框、词条标题与头像的共享元素尚未实现；品牌刷新指示器仍为 Material 默认形态。
 - 主动离线下载、正文内搜索、版本历史与分享卡片尚未实现。
-- 搜索建议与简繁/越南语归一化尚未实现；当前只做本地即时搜索与标题高亮。
+- 搜索建议与简繁归一化尚未实现；越南语去变音符与 Unicode 分词已随 SEARCH-01 修复
+  （见 `docs/USER_FEEDBACK.md` 第 5 节、ADR 0032）；标题高亮已实现。
 - 真机帧耗时、温控降档与高刷新率切换未验证（PERF-01）。
 - 100+ MB 用户数据需负责人按存储页分类在真机确认来源（STORAGE-01）。
 - 原站 Logo 未获书面许可，未替换（BRAND-03）：Launcher 仍为 Flutter 模板图标，
   App 内仍为 `ArchiveMark`；原站 SVG 资源已定位但不得打包。
-- 后台生产部署与客户端统计上报已完成；客户端尚未读取远程 Banner/公告配置（ADMIN-01）。
+- 后台生产部署、客户端统计上报与远程 Banner/公告配置读取已完成（0.1.0）。
 
 ## 5. 阻塞与待授权
 
@@ -89,7 +96,7 @@
 | 原站 Logo 使用 | `/system:cc` 未覆盖图像/品牌，未找到书面许可；原站 SVG `local--files/start/cn-logo-2.svg` 已定位但无授权元数据 | 站务书面授权后再替换 Launcher/Adaptive/Round/启动画面/顶栏/关于页 |
 | 真实账号身份验收 | 需要真实 Wikidot 登录 | 负责人在真机完成登录并查看「我的」 |
 | 真实图片/视频验收 | 需要负责人网络环境 | 真机人工验收 |
-| 客户端远程配置 | 后台已上线，客户端尚未读取 Banner/公告 | 后续接入 `GET /api/v1/config` |
+| 客户端远程配置 | 0.1.0 已接入 `GET /api/v1/config`（Banner/公告） | 已完成；真机可复验 |
 | 正式发布签名 | 当前为 Debug 证书验收版 | 发布准备阶段处理 |
 | Phase 6 | 未获授权 | 不进入 |
 
@@ -127,6 +134,26 @@
   导致 `app_open` 从未发出。已改为在 `build` 中 watch 上报器，拿到非空实例后
   于帧后上报一次；新增「已同意状态冷启动」widget 测试复现并覆盖。
 
+### 2026-12-19：SEARCH-01 搜索缺陷修复
+
+- 真实语料：`research/reports/01_index_entries.json` 1315 条（normal 1195 / restricted 120）；
+  正式词条 `/liyuace-zao-qi-shi-pin` 标签含 `血腥内容` → restricted（上游 2026-12-19 实测确认）。
+- 修复提交：`b45c586`（`fix(search): SEARCH-01 ...`）。
+- 测试：`lmwiki_core` 207 通过 + 2 skipped（live），`dart analyze` 0 issue；
+  `lmwiki_app` 213 通过 + 32 skipped，`flutter analyze` 0 issue。
+- 性能（真实 1315 条）：快照构建 155 ms；28 个查询中位 1.305 ms、最大 2.564 ms
+  （标题搜索目标 <20 ms）；明细见 `packages/lmwiki_core/build/reports/search01_real_metrics.json`。
+- 迁移：schema v3 → v4（无 DDL；重建派生搜索表），v1/v3→v4 回归通过；
+  收藏、历史、正文缓存与设置保留。证据：`research/reports/11_search_audit.json`、
+  `docs/USER_FEEDBACK.md` 第 5 节、`docs/adr/0032-search-unicode-policy-and-freshness.md`。
+- ARM64 修复包：`apps/lmwiki_app/build/releases/lmwiki-0.1.0-search01-arm64.apk`，
+  23,293,524 bytes，versionName `0.1.0` / versionCode `2003`（pubspec `0.1.0+3`），
+  SHA-256 `d7792921fa54800f6a15c0cf678293ddcee7ac86ccc68fec8fc8dce9edbef4e1`。
+  上一版 `lmwiki-0.1.0-arm64.apk`（`646eb39d…4bdce7`）未覆盖；线上官网暂未替换。
+- 真机：构建与检查时 `adb devices` 为空，未执行安装；待负责人用
+  `adb install -r` 覆盖安装（保留用户数据，versionCode 2002 → 2003）并人工验收。
+- 未进入 Phase 6。
+
 ## 7. 下一步（Phase 5.4 真机复验 → Phase 5.5）
 
 0. 本轮热修复（AUTH-07 / FORUM-02 / FORUM-03 / PROFILE-06）已提交，
@@ -143,4 +170,7 @@
 9. 后台：生产部署完成；客户端已接入公告、首页 Banner 与远程配置（0.1.0 正式版）。
 10. 使用统计与远程内容：`lmwiki-0.1.0-arm64.apk` 已构建并上线官网；
     待真机覆盖安装后确认公告弹层、首页 Banner、同意弹层与后台数据。
-11. 不进入 Phase 6。
+11. SEARCH-01 已实现（提交 `b45c586`），修复包
+    `lmwiki-0.1.0-search01-arm64.apk` 已产出；待负责人真机验收（搜索「鲤鱼」、
+    「鲤鱼Ace早期视频」、受限提示与拦截页、索引更新入口、旧库升级保留数据）。
+12. 不进入 Phase 6。

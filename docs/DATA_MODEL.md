@@ -672,3 +672,21 @@ CREATE TABLE tag_mutation(
 - `saveDocument` 成功写入后把标记清零；`markDocumentNeedsRevalidate(slug)`
   只作用于已有正文。
 - 首页最近编辑/发现/创建保存快照时标记对应缓存，下次打开先验证。
+
+## 9. Phase 5.5 / SEARCH-01：schema v4
+
+- `schemaVersion` 3 → 4；**无新增或修改表字段**。
+- `search_title` / `search_body` 的 FTS5 tokenizer 改为
+  `unicode61 remove_diacritics 2`，`search_title_trigram` 保持 `trigram`。
+  背景：v3 默认 `remove_diacritics 1` 无法折叠越南语等二次变音符，且应用层旧分词
+  只识别 `[A-Za-z0-9_]`，会把带变音符字母当分隔符（SEARCH-01，ADR 0032）。
+- 迁移：
+  - v1/v2/v3 旧库打开：`migrate()` 只推进 `user_version`；`LmWikiDatabase.open`
+    检测 `previousVersion > 0 && needsSearchRebuild(previousVersion)`（`< 4`）后调用
+    `rebuildSearchIndex()`：在事务内 `recreateSearchTables` 清空旧搜索表，再从
+    `article_index` / `article_document` 重建 `search_title`、`search_title_trigram`、`search_body`。
+  - 收藏、历史、正文缓存、标签、slug 别名、同步状态与请求预算均不删除、不改写。
+  - 迁移回归：`packages/lmwiki_core/test/unit/search_migration_test.dart`
+    （v1→v4 与模拟旧分词的 v3→v4，逐项断言用户数据保留、越南语与受限正式词条可召回）。
+- 搜索层行为变化不属于 schema：受限词条按 `CONTENT_POLICY` 3.2 可返回标题与标签
+  （无摘要、无正文命中），正文 FTS 仍强制 `tier='normal'`。

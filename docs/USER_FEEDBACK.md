@@ -5,6 +5,9 @@
 > `验收失败` / `受外部条件阻塞`。
 >
 > **代码提交或自动化测试通过，不得把状态改为「验收通过」；只有负责人真机确认才能通过。**
+>
+> 编号说明（2026-12-19）：新增 **P0 缺陷 SEARCH-01**；原 Phase 5.4 的 P1
+> 「搜索建议、高亮、简繁/越南语归一化」重编号为 **SEARCH-02**，避免冲突。
 
 ## 1. Phase 5.2 反馈（2026-12-13）
 
@@ -39,7 +42,7 @@
 | READER-02 | 阅读进度、返回顶部、正文内搜索、修订信息 | P1 | 未实现 | 新增阅读进度与返回顶部；正文内搜索与版本历史待后续 | `fe9e7a5` | 阅读测试 | 未验 | 已实现待验收（部分） |
 | MEDIA-01 | 图库正方形裁剪、图片/视频体验 | P0 | 装饰性裁剪损失证据 | 图库改单列原比例并补说明；共享元素保留 | `fe9e7a5` | `article_media_test` | 未验 | 已实现待验收 |
 | FONT-01 | 越南文字方块、全球文字覆盖 | P0 | 系统字体缺扩展拉丁 | Noto 拉丁/越南语子集 | `2968f33` | 字体测试 | 未验 | 已实现待验收 |
-| SEARCH-01 | 搜索建议、高亮、简繁/越南语归一化 | P1 | 仅基础搜索 | 标题命中高亮；建议与跨文字归一化待后续 | `fe9e7a5` | `article_row_highlight_test` | 未验 | 已实现待验收（部分） |
+| SEARCH-02（原 SEARCH-01，P1 重编号） | 搜索建议、高亮、简繁/越南语归一化 | P1 | 仅基础搜索 | 标题命中高亮；建议与简繁归一化待后续；越南语去变音符已由 P0 SEARCH-01 补齐（ADR 0032） | `fe9e7a5` | `article_row_highlight_test`、`search_search01_test` | 未验 | 已实现待验收（部分） |
 | SHARE-01 | 分享卡片、接收外部 Wikidot URL | P2 | 仅文本分享 | 分享/复制原文链接；`lmwiki://` 与原站 https 深链接回流；分享卡片待后续 | `fe9e7a5` | `deep_link_test` | 未验 | 已实现待验收（部分） |
 | OFFLINE-01 | 收藏/自动缓存/主动离线/历史未区分 | P1 | 仅缓存回收 | 主动离线与分类管理待开发 | 待开发 | 待补 | 未验 | 待开发 |
 | APK-01 | APK 体积 | P1 | Universal 含三 ABI | ARM64 独立包 23.03 MB | `ab1227e` | 构建 | 已安装 | 部分通过 |
@@ -66,3 +69,113 @@
 - 验收失败必须保留原反馈、补充新证据并重新打开，不得删除历史。
 - 受外部条件阻塞（Logo 授权、服务器信息、正式签名）必须写明所需动作。
 - 每项修复至少关联一个自动化测试；没有测试的 UI 调整需附截图。
+
+## 5. SEARCH-01 P0 搜索缺陷专项（2026-12-19）
+
+| ID | 原始反馈摘要 | 优先级 | 根因/证据 | 修复 | 提交 | 自动化 | 真机 | 状态 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SEARCH-01 | 社区反馈搜不到「鲤鱼Ace早期视频」，负责人在 Android 真机搜索「鲤鱼」复现零结果；QQ 群机器人可返回正式词条与 `deleted-info:` 归档记录 | P0 | 正式词条存在且标签含「血腥内容」→ 按内容政策为 restricted；旧搜索所有层强制 `tier='normal'` 过度拦截；slug 未参与匹配；越南语分词与 `remove_diacritics` 缺陷；索引过期无刷新入口；归档路径含冒号被索引排除 | 按 CONTENT_POLICY 3.2 允许受限词条仅以标题/标签命中（受限标记、无摘要、无正文层）；标题 LIKE 子串回退（转义+绑定）、去符号压紧、slug 匹配、多词分段 AND；Unicode 分词 + `unicode61 remove_diacritics 2`；schema v4 重建搜索索引；索引过期后台/主动刷新与零结果文案；归档走官方网页 | `b45c586` | 见下方验证 | 未验（`adb devices` 无设备） | 已实现待验收 |
+
+### 5.1 排查证据（上游 / 本地 DB / FTS）
+
+- **最新上游索引（2026-12-19 实测）**：`/all:all` HTTP 200（530,143 bytes）包含
+  `/liyuace-zao-qi-shi-pin`，标题 `鲤鱼Ace早期视频（部分发现的游戏和生活系列视频；2015-2017年）`，
+  style 标签 `cn 我的世界 血腥内容 视频 部分发现`；词条页 HTTP 200，`.page-tags`
+  同样确认包含 `血腥内容`。按 `ContentPolicy.evaluate` → `restricted`（原因 `gore`）。
+- **本地 1315 条真实索引复现**：用 `research/reports/01_index_entries.json` 建库后，
+  目标行 `id=596`、`tier=restricted`、`state=active`；`search_title_source.title` 为
+  `鲤 鱼 ace 早 期 视 频 部 分 发 现 的 游 戏 和 生 活 系 列 视 频 2015 2017 年`，
+  `search_title MATCH '"鲤"'` 与 `'"鲤 鱼"'` 均返回 `rowid=596`。
+  **词条已在 FTS 与候选集中，零结果是因为最终过滤强制 `tier='normal'` 被丢弃。**
+- **Q 群机器人对照**：正式词条 `/liyuace-zao-qi-shi-pin`；归档记录
+  `/deleted-info:liyuace-zao-qi-shi-pin` HTTP 200，页面标题以「【归档记录】」开头。
+  `/all:all` 中 `deleted-info` 出现 0 次；sitemap 夹具中同时存在
+  `/deleted-info:liyuace-zao-qi-shi-pin` 与 `/deleted:liyuace-zao-qi-shi-pin`，但两者均不在索引。
+- **归档策略**：`ArticleIndexAdapter.isArticleSlug` 拒绝含冒号路径与 `deleted` 前缀；
+  `SiteLink` 新增 `/deleted:`、`/deleted-info:` 特殊路径，交官方网页打开；不进入搜索、
+  不缓存正文、不与正式词条合并。本轮不新增归档索引/归档列表（见 §5.6）。
+
+### 5.2 根因与修复
+
+| 编号 | 根因 | 修复 | 关键文件 |
+| --- | --- | --- | --- |
+| RC-1 | 目标标签含 `血腥内容` → restricted；`SearchService` 标题层与最终 hydration 全部强制 `tier='normal'`，比 `CONTENT_POLICY` 3.2 更严 | 标题/标签/slug 层允许受限命中；`SearchHit.restricted=true`、`snippet=null`；正文 FTS `JOIN article_index ... a.tier='normal'`；UI 显示「受限内容」徽标与「仅展示标题与标签」说明；点开仍为拦截页 | `packages/lmwiki_core/lib/src/search/search_service.dart`、`apps/lmwiki_app/lib/features/explore/explore_page.dart` |
+| RC-2 | `liyuace` 只存在于 slug，旧搜索只查标题/标签/别名/正文 | 新增 L4b 当前 slug token 边界匹配（`-`→空格，`_` 字面保留），归入别名层（520） | `search_service.dart` |
+| RC-3 | `segmentForFts` 只识别 `[A-Za-z0-9_]`，`Bẽ bàng` 被拆成 `b b ng`；`unicode61` 默认 `remove_diacritics 1` 无法折叠越南语二次变音符 | 分词支持全部 Unicode 字母/数字/组合变音符；`search_title`/`search_body` 改用 `unicode61 remove_diacritics 2`；schema v3→v4 自动重建搜索索引 | `search_index.dart`、`schema.dart`、`lmwiki_database.dart` |
+| RC-4 | 索引超过 24 小时无后台全量刷新；搜索页无过期状态与主动刷新；零结果未区分「本地索引」与「全站不存在」 | `SearchResults` 增加 `indexIndexedAt`/`indexStale`；启动/回前台过期走全量 bootstrap；过期零结果后台刷新一次并自动重搜；零结果提供「更新词条目录」、过期结果提供「更新」；文案改为「本地索引中没有匹配的词条」 | `search_service.dart`、`core/sync_status.dart`、`app.dart`、`explore_page.dart` |
+| RC-5 | 空格多词被拼成单一短语；`9 11` 无法命中 `9·11`/`911` | 空格分段按段 AND；L3b 压紧 `· - . 空格` 后子串匹配；L3 使用 `LIKE ? ESCAPE '\'` 并转义 `% _ \`、全部参数绑定 | `search_service.dart` |
+
+排序保持：L1 精确 1000 > L2 前缀 800 > L3 子串 600 > L3b 590 > L5b trigram 550 >
+L4b slug 520 > L4 别名 500 > L5 标题/标签 FTS 400 > L6 正文 100–299。
+
+### 5.3 修复前后实际搜索结果对照（真实 1315 条索引）
+
+| 查询 | 修复前 | 修复后 | 说明 |
+| --- | --- | --- | --- |
+| 鲤 | 0 条 | 1 条：`/liyuace-zao-qi-shi-pin`（titlePrefix） | broadQuery=true；restricted=true；snippet=null |
+| 鲤鱼 | 0 条 | 1 条：`/liyuace-zao-qi-shi-pin`（titlePrefix） | 同上 |
+| 鲤鱼Ace | 0 条 | 1 条：`/liyuace-zao-qi-shi-pin`（titlePrefix） | 同上 |
+| Ace | 8 条（无目标） | 9 条：含 `/ace-lightning`（首位）与 `/liyuace-zao-qi-shi-pin`（titleSubstring） | 目标受限标记、无摘要 |
+| 鲤鱼Ace早期视频 | 0 条 | 1 条：`/liyuace-zao-qi-shi-pin`（titlePrefix） | 首位即目标 |
+| liyuace | 0 条 | 1 条：`/liyuace-zao-qi-shi-pin`（alias/slug） | slug 路径命中 |
+| 多维爱眼体操 / 爱眼 / 配乐 / 眼 | 1 / 1 / 3 / 5 | 不变 | 短中文与单字召回保持 |
+| KANG / kang / KAN / KANG虚拟机 | 1 / 1 / 2 / 1 | 不变 | 大小写、混排保持；KAN 首位 `/kang-xu-ni-ji` |
+| phigros / GIF / CreepyEye | 1 / 2 / 1 | 不变 | 拉丁与 trigram 保持 |
+| 9·11 / 911 / 9 11 | 4 / 4 / 4（漏 `/jiangguozhang911`、`/lol-superman`） | 6 / 6 / 6（均包含上述两条） | 去符号与压紧修复 |
+| Bẽ bàng / be bang | 1 / 0 | 1 / 1 | 越南语去变音符修复 |
+| Món ngon ngày xuân / mon ngon ngay xuan | 1 / 0 | 1 / 1 | 越南语二次变音符折叠 |
+| Trò chuyện với chú chó trắng / 去变音符 | 1 / 0 | 1 / 1 | 越南语 FTS 与分词修复 |
+| Amairo*Clock / amairo clock / AMAIRO | 1 / 1 / 1 | 不变 | 标点、空格、大小写保持 |
+| 爱眼 配乐 | 0 条 | 1 条：`/duo-wei-ai-yan-ti-cao`（titleFts） | 多词分段 AND |
+| Ａｃｅ（全角） | 8 条（无目标） | 9 条（含目标） | 全角归一不回归 |
+| % / _ | 按字面 1 条（`/koushaoqu` / `/av24289253`） | 同左 | LIKE 转义；`l_yuace`、`liy%ace`、`liyuac_` 均 0 条 |
+
+完整逐查询结果、FTS probe 与前后 JSON 对照见 `research/reports/11_search_audit.json`。
+
+### 5.4 unicode61 / trigram 行为结论
+
+- **unicode61**：应用层已做 CJK 单字切分（`鲤 鱼 ace …`），因此 CJK 单字、双字、中文连续串
+  在 FTS 中可命中；但旧 `remove_diacritics 1` 对越南语二次变音符无效（`chuyện`/`trắng`/`với`
+  不折叠），已改用 `remove_diacritics 2`。
+- **trigram**：索引的是切分后标题，对中文原始串（如 `鲤鱼`）不匹配；对拉丁/全角大小写不敏感
+  （`CreepyEye`、`Amairo*Clock` 可命中）。中文/混排子串由 L3 LIKE 回退保证，不单依赖 trigram。
+- **短关键词**：L3 标题 LIKE 子串回退对所有长度生效，单字（`鲤`/`眼`）、双字（`鲤鱼`/`爱眼`/`配乐`）
+  与中英混排（`KANG虚拟机`）均不依赖 trigram。
+
+### 5.5 性能与旧库迁移验证
+
+- **性能（真实 1315 条）**：快照构建 155 ms；28 个查询各 25 次，中位 1.305 ms、
+  最大 2.564 ms，低于 `SEARCH_SPEC` 标题搜索 < 20 ms 目标；报告写入
+  `packages/lmwiki_core/build/reports/search01_real_metrics.json`（本地生成，不入 Git）。
+- **旧库迁移（schema v3 → v4）**：
+  - 无表结构 DDL 变更；`migrate` 推进 `user_version`；`LmWikiDatabase.open` 对 `<4` 旧库
+    在事务内清空并重建派生搜索表（`search_title`/`search_title_trigram`/`search_body`）。
+  - `search_migration_test.dart` 覆盖：v1→v4 自动重建；模拟旧分词/旧 tokenizer 的 v3→v4
+    升级后 `version=4`、收藏 2 条（含备注）、历史 1 条、正文缓存与原文完整保留，
+    越南语 `tro chuyen voi chu cho trang` 与受限正式词条 `鲤鱼` 均可召回。
+- **自动化**：`lmwiki_core` 207 通过 + 2 skipped（live），`dart analyze` 0 issue；
+  `lmwiki_app` 213 通过 + 32 skipped，`flutter analyze` 0 issue。
+  新增/更新测试：`search_search01_test.dart`（真实语料 1315 条 + 回归 + 抽样 + 性能）、
+  `search_test.dart`（受限边界改为政策语义）、`search_migration_test.dart`、
+  `database_test.dart`、`search_reading_test.dart`（受限搜索展示/拦截页、主动更新目录并重搜）、
+  `site_link_test.dart`（归档路径）。
+
+### 5.6 归档记录展示策略（研究结论）
+
+- `/deleted-info:` 与 `/deleted:` 不在 `/all:all`，只在 sitemap 中存在；索引适配器拒绝
+  含冒号路径与 `deleted` 前缀；因此不会进入本地 SQLite 搜索索引、候选集、正文缓存或收藏合并。
+- 站内链接（含深链）点击 `/deleted:`、`/deleted-info:` 归为官方网页（`SiteLinkKind.official`），
+  不按正式词条打开；这与 `CONTENT_POLICY`「归档页不作为正常词条」一致。
+- 若未来需要「归档检索」：应独立命名空间/独立分区并明确标注「归档记录」，与正式词条
+  分开排序、分开索引、不做正文缓存；需另立 ADR 与任务授权，本轮不实现。
+
+### 5.7 构建与真机
+
+- ARM64 Release APK：`apps/lmwiki_app/build/releases/lmwiki-0.1.0-search01-arm64.apk`，
+  23,293,524 bytes，versionName `0.1.0` / versionCode `2003`（pubspec `0.1.0+3`），
+  SHA-256 `d7792921fa54800f6a15c0cf678293ddcee7ac86ccc68fec8fc8dce9edbef4e1`；
+  上一版 `lmwiki-0.1.0-arm64.apk`（`646eb39d…4bdce7`）保留未覆盖，线上官网暂未替换。
+- 保留用户数据：同包名 `community.lmwiki.lmwiki_app`、同签名；`adb install -r` 覆盖安装，
+  versionCode 2002 → 2003；首次启动数据库 v3 → v4 自动迁移并重建派生搜索索引，
+  收藏、历史、正文、设置保留。
+- `adb devices` 当前无设备，未执行安装；真机人工验收由负责人完成。未进入 Phase 6。
