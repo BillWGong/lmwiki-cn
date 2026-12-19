@@ -157,6 +157,8 @@ final class SiteLink {
       '/statistics:',
       '/forum:',
       '/guide:',
+      '/deleted:',
+      '/deleted-info:',
       '/local--files',
       '/local--code',
       '/local--theme',

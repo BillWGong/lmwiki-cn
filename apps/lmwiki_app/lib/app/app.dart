@@ -265,8 +265,9 @@ class _LifecycleSyncState extends ConsumerState<LifecycleSync>
     final status = ref.read(syncStatusProvider).value;
     if (status == null || !status.hasIndex || status.busy) return;
     _lastAttempt = now;
-    // 后台增量：不阻塞界面，失败只体现在同步状态里。
-    ref.read(syncStatusProvider.notifier).syncNow(incremental: true);
+    // 索引过期（>24h）时做全量目录刷新，否则走 sitemap 增量；均不阻塞界面。
+    final stale = status.indexStale;
+    ref.read(syncStatusProvider.notifier).syncNow(incremental: !stale);
   }
 
   @override

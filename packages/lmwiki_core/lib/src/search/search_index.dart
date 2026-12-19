@@ -18,9 +18,10 @@ bool isCjk(int rune) =>
     (rune >= 0xF900 && rune <= 0xFAFF) ||
     (rune >= 0x3040 && rune <= 0x30FF);
 
-/// 单字切分：CJK 每个字之间插入空格，拉丁数字保持整词。
+/// 单字切分：CJK 每个字之间插入空格，其余 Unicode 字母/数字保持整词。
 ///
-/// `虚拟机的故事` → `虚 拟 机 的 故 事`；`CreepyEye GIF` → `creepyeye gif`。
+/// `虚拟机的故事` → `虚 拟 机 的 故 事`；`CreepyEye GIF` → `creepyeye gif`；
+/// `Bẽ bàng` → `bẽ bàng`（越南语等带变音符字母不得被当作分隔符）。
 String segmentForFts(String text) {
   final buffer = StringBuffer();
   final token = StringBuffer();
@@ -47,10 +48,19 @@ String segmentForFts(String text) {
   return buffer.toString().trim();
 }
 
-bool _isWordRune(int rune) {
-  final char = String.fromCharCode(rune);
-  return RegExp(r'[A-Za-z0-9_]').hasMatch(char);
-}
+/// Unicode 字母、组合变音符号、数字与下划线。
+///
+/// 旧实现只识别 `[A-Za-z0-9_]`，会把越南语 `bẽ bàng` 拆成 `b b ng`，
+/// 导致带/不带变音符的查询无法互相命中（SEARCH-01）。
+final RegExp _wordRunePattern = RegExp(r'[\p{L}\p{N}\p{M}_]', unicode: true);
+
+bool _isWordRune(int rune) =>
+    rune >= 0x80
+        ? _wordRunePattern.hasMatch(String.fromCharCode(rune))
+        : (rune >= 0x30 && rune <= 0x39) ||
+            (rune >= 0x41 && rune <= 0x5A) ||
+            (rune >= 0x61 && rune <= 0x7A) ||
+            rune == 0x5F;
 
 /// 把用户输入转为安全的 FTS5 短语查询。
 ///

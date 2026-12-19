@@ -196,7 +196,8 @@ INSERT INTO article_index(
   /// 索引条目同时写入标签关系与标题索引。
   ///
   /// 全站标题搜索不得依赖正文下载（`docs/SEARCH_SPEC.md`），因此仅凭索引
-  /// 就要能命中标题与标签；受限条目由查询层按 `tier` 过滤。
+  /// 就要能命中标题与标签。受限条目保留在标题/标签索引中，但查询层只允许
+  /// 返回标题与标签，不含摘要或正文命中（`docs/CONTENT_POLICY.md` 3.2）。
   void _indexIndexRow(int articleId, ArticleIndexEntry entry) {
     _saveTags(articleId, entry.tags);
     final aliases = _db
@@ -1190,8 +1191,10 @@ ON CONFLICT(article_id) DO UPDATE SET
   /// 重建全部搜索索引（schema 迁移或索引损坏时调用）。
   ///
   /// 索引是派生数据，重建不会影响收藏、历史与正文缓存。
+  /// 先清空并重建搜索表，避免旧分词残留或孤儿行。
   void rebuildSearchIndex() {
     _transaction(() {
+      recreateSearchTables(_db);
       for (final row
           in _db.select('SELECT id, slug, title FROM article_index')) {
         _rebuildSearchForRow(row);

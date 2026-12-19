@@ -670,7 +670,7 @@ void main() {
       final repository = await repoFor(upstream());
       final stats = repository.stats();
       expect(stats['articles'], 2);
-      expect(stats['schemaVersion'], 3);
+      expect(stats['schemaVersion'], 4);
       expect(stats['budgetLimit'], 120);
     });
 

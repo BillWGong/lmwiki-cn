@@ -1,6 +1,7 @@
 /// 搜索、阅读、收藏与离线的真实链路（使用真实数据库，不联网）。
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -41,6 +42,56 @@ AppEnvironment _seededEnvironment({bool withDocument = true}) {
         ? <ArticleDocument>[sampleDocument(slug: '/duowei', title: '多维爱眼体操')]
         : const <ArticleDocument>[],
   );
+}
+
+/// 索引刷新用的模拟上游：返回带「鲤鱼Ace」的 /all:all 与 sitemap。
+class _RefreshingIndexTransport implements HttpTransport {
+  final List<Uri> requests = <Uri>[];
+
+  static const String _indexHtml = '''
+<html><body><div id="page-content"><table class="wiki-content-table">
+<tr><td><a href="/kang">KANG虚拟机</a></td><td><span class="article-link" style="/* 原创 应用 丢失 */"></span></td></tr>
+<tr><td><a href="/liyuace-zao-qi-shi-pin">鲤鱼Ace早期视频（部分发现的游戏和生活系列视频；2015-2017年）</a></td><td><span class="article-link" style="/* cn 我的世界 血腥内容 视频 部分发现 */"></span></td></tr>
+</table></div></body></html>
+''';
+
+  static const String _sitemapXml = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://lostmedia.wikidot.com/kang</loc><lastmod>2026-12-19T00:00:00Z</lastmod></url>
+<url><loc>https://lostmedia.wikidot.com/liyuace-zao-qi-shi-pin</loc><lastmod>2026-12-19T00:00:00Z</lastmod></url>
+</urlset>
+''';
+
+  @override
+  Future<HttpResponseData> send(
+    HttpRequestSpec spec, {
+    CancelToken? cancelToken,
+  }) async {
+    requests.add(spec.url);
+    final body = switch (spec.url.path) {
+      '/all:all' => _indexHtml,
+      '/sitemap.xml' => _sitemapXml,
+      _ => null,
+    };
+    if (body == null) {
+      return HttpResponseData(
+        statusCode: 404,
+        headers: const <String, String>{},
+        bodyBytes: const <int>[],
+        finalUrl: spec.url,
+      );
+    }
+    return HttpResponseData(
+      statusCode: 200,
+      headers: const <String, String>{'content-type': 'text/html; charset=utf-8'},
+      bodyBytes: utf8.encode(body),
+      finalUrl: spec.url,
+    );
+  }
+
+  @override
+  void close() {}
 }
 
 Future<void> _pumpApp(
@@ -241,7 +292,60 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump();
-    expect(find.text('没有匹配的词条'), findsOneWidget);
+    expect(find.text('本地索引中没有匹配的词条'), findsOneWidget);
+    expect(find.text('更新词条目录'), findsOneWidget);
+  });
+
+  testWidgets('搜索可命中的受限词条只显示标题与受限标记，点开为拦截页', (
+    WidgetTester tester,
+  ) async {
+    final environment = _seededEnvironment();
+    await _pumpApp(tester, environment);
+
+    await tapNav(tester, '探索');
+    await tester.enterText(find.byType(TextField), '受限');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+
+    expect(find.text('受限词条'), findsOneWidget);
+    expect(find.text('受限内容'), findsOneWidget);
+    expect(find.textContaining('1 条为受限内容'), findsOneWidget);
+
+    await tester.tap(find.text('受限词条'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('本词条含内容警告，应用内不提供正文。'), findsOneWidget);
+    expect(find.textContaining('这是一段真实的正文'), findsNothing);
+  });
+
+  testWidgets('零结果可主动更新词条目录并自动重搜当前关键词', (
+    WidgetTester tester,
+  ) async {
+    final transport = _RefreshingIndexTransport();
+    final environment = createTestEnvironment(
+      index: <ArticleIndexEntry>[sampleEntry(slug: '/kang', title: 'KANG虚拟机')],
+      transportFactory: () => transport,
+    );
+    await _pumpApp(tester, environment);
+
+    await tapNav(tester, '探索');
+    await tester.enterText(find.byType(TextField), '鲤鱼');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(find.text('本地索引中没有匹配的词条'), findsOneWidget);
+    expect(find.text('更新词条目录'), findsOneWidget);
+
+    await tester.tap(find.text('更新词条目录'));
+    // 调度器请求间隔 1.2s：推进时钟让 /all:all 与 sitemap 两次请求完成。
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pump();
+    }
+    expect(transport.requests.any((Uri uri) => uri.path == '/all:all'), isTrue);
+    expect(find.textContaining('鲤鱼Ace早期视频'), findsOneWidget);
+    expect(find.text('受限内容'), findsOneWidget);
   });
 
   testWidgets('收藏后可跨重启保留，受限词条只显示标题与受限标记', (WidgetTester tester) async {

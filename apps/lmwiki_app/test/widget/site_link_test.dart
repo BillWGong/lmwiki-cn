@@ -97,6 +97,15 @@ void main() {
       expect(SiteLink.parse('javascript:alert(1)').kind,
           SiteLinkKind.unsupported);
       expect(SiteLink.parse('/phigros').kind, SiteLinkKind.article);
+      // 归档记录不是正常词条：不进入文章路由，交给官方网页查看。
+      expect(
+        SiteLink.parse('/deleted-info:liyuace-zao-qi-shi-pin').kind,
+        SiteLinkKind.official,
+      );
+      expect(
+        SiteLink.parse('/deleted:liyuace-zao-qi-shi-pin').kind,
+        SiteLinkKind.official,
+      );
     });
   });
 }

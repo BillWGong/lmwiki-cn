@@ -1,6 +1,8 @@
 /// 探索：真实词条搜索（标题、标签、已缓存正文）。
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -41,6 +43,9 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
   final FocusNode _focusNode = FocusNode();
   BrowseRequest? _browse;
 
+  /// 已经为哪个查询做过一次后台索引刷新，避免失败后无限重试。
+  String? _autoRefreshKey;
+
   @override
   void initState() {
     super.initState();
@@ -67,11 +72,39 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     ref.read(searchProvider.notifier).submit(trimmed);
   }
 
+  /// 更新词条目录后自动重跑当前查询，避免用户停留在旧索引的零结果上。
+  Future<void> _refreshIndexAndSearch() async {
+    await ref.read(syncStatusProvider.notifier).syncNow(incremental: false);
+    if (!mounted) return;
+    final state = ref.read(searchProvider).value;
+    if (state == null) return;
+    if (state.query.trim().isEmpty && state.tags.isEmpty) return;
+    ref.read(searchProvider.notifier).submit(state.query);
+  }
+
+  /// 索引过期且当前查询零结果：后台刷新一次目录，完成后自动重搜。
+  void _maybeAutoRefresh(SearchState state, SyncStatus? status) {
+    final results = state.results;
+    if (results == null || results.hits.isNotEmpty || !results.indexStale) {
+      return;
+    }
+    if (status == null || status.busy) return;
+    final key = '${state.query}\u0000${state.tags.join('\u0000')}';
+    if (_autoRefreshKey == key) return;
+    _autoRefreshKey = key;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_refreshIndexAndSearch());
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final search = ref.watch(searchProvider);
     final status = ref.watch(syncStatusProvider).value;
     final hasIndex = status?.hasIndex ?? false;
+    final searchValue = search.value;
+    if (searchValue != null) _maybeAutoRefresh(searchValue, status);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -125,6 +158,9 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                             )
                           : _Results(
                               state: state,
+                              refreshing: status?.busy ?? false,
+                              onRefreshIndex: () =>
+                                  unawaited(_refreshIndexAndSearch()),
                               onRetry: () => ref
                                   .read(searchProvider.notifier)
                                   .submit(state.query),
@@ -878,11 +914,15 @@ class _Results extends StatelessWidget {
     required this.state,
     required this.onOpen,
     required this.onRetry,
+    required this.onRefreshIndex,
+    required this.refreshing,
   });
 
   final SearchState state;
   final ValueChanged<SearchHit> onOpen;
   final VoidCallback onRetry;
+  final VoidCallback onRefreshIndex;
+  final bool refreshing;
 
   @override
   Widget build(BuildContext context) {
@@ -902,12 +942,29 @@ class _Results extends StatelessWidget {
     final results = state.results;
     if (results == null) return const SizedBox.shrink();
     if (results.hits.isEmpty) {
+      final filtered = state.tags.isNotEmpty;
+      final String hint;
+      if (refreshing) {
+        hint = '正在更新本地词条目录，稍后会自动重新搜索。';
+      } else if (filtered) {
+        hint = results.indexStale
+            ? '当前筛选下没有结果；本地词条目录已超过一天未更新，可以更新后再试。'
+            : '当前筛选下没有结果，可以取消标签再试。';
+      } else if (results.indexStale) {
+        hint = '本地词条目录已超过一天未更新，可能还没收录新词条。更新后再搜一次。';
+      } else {
+        hint = '这里只检索本机已同步的词条目录；可以试试更短的标题词，或更新词条目录。';
+      }
       return EmptyState(
         icon: Icons.search_off,
-        title: '没有匹配的词条',
-        hint: state.tags.isEmpty ? '试试更短的标题词，或换一个标签。' : '当前筛选下没有结果，可以取消标签再试。',
+        title: '本地索引中没有匹配的词条',
+        hint: hint,
+        actionLabel: refreshing ? null : '更新词条目录',
+        onAction: refreshing ? null : onRefreshIndex,
       );
     }
+    final restrictedCount =
+        results.hits.where((SearchHit hit) => hit.restricted).length;
     return ListView.builder(
       itemCount: results.hits.length + 1,
       itemBuilder: (BuildContext context, int index) {
@@ -928,6 +985,15 @@ class _Results extends StatelessWidget {
                     color: context.colors.inkTertiary,
                   ),
                 ),
+                if (restrictedCount > 0) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    '其中 $restrictedCount 条为受限内容，仅展示标题与标签，不含正文。',
+                    style: context.text.micro.copyWith(
+                      color: context.colors.inkTertiary,
+                    ),
+                  ),
+                ],
                 if (results.truncated) ...<Widget>[
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
@@ -955,19 +1021,52 @@ class _Results extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (results.indexStale) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          '本地词条目录已超过一天未更新。',
+                          style: context.text.micro.copyWith(
+                            color: context.colors.inkTertiary,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: refreshing ? null : onRefreshIndex,
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 32),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: Text(refreshing ? '正在更新…' : '更新'),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           );
         }
         final hit = results.hits[index - 1];
         final mapping = const TagMapper().map(hit.tags);
-        final snippet = hit.snippet?.trim();
+        final snippet = hit.restricted ? null : hit.snippet?.trim();
         return ArticleRow(
           title: hit.title,
           highlight: state.query,
           status: mapping.primaryStatus,
           mediaType: mapping.mediaType,
           tags: hit.tags,
+          extraBadges: hit.restricted
+              ? <StatusVisual>[
+                  StatusVisual(
+                    label: '受限内容',
+                    icon: Icons.shield_outlined,
+                    color: context.colors.danger,
+                  ),
+                ]
+              : const <StatusVisual>[],
           // 正文开头往往复述标题，重复的摘要不展示。
           snippet:
               snippet == null ||

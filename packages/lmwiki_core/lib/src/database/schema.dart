@@ -10,7 +10,9 @@ import 'package:sqlite3/sqlite3.dart';
 /// v2：搜索内容表改名，避开 FTS5 影子表命名（`*_content`），
 /// 否则在系统 SQLite 上写入会被拒绝。
 /// v3：正文缓存增加「需要重新验证」标记，用于首页最近编辑等已知变更提醒。
-const int schemaVersion = 3;
+/// v4：搜索分词改为完整 Unicode 字母（修复越南语等带变音符标题被拆碎），
+/// 无表结构变更；升级后重建派生搜索索引，不影响收藏、历史与正文缓存。
+const int schemaVersion = 4;
 
 /// 建立全部表与索引。
 void createSchema(Database db) {
@@ -194,10 +196,13 @@ CREATE TABLE IF NOT EXISTS search_title_source (
   aliases TEXT NOT NULL
 )
 ''');
+  // `remove_diacritics 2` 折叠越南语等二次变音符（如 `chuyện` → `chuyen`），
+  // 带/不带变音符的查询可以互相命中（SEARCH-01）。
   db.execute('''
 CREATE VIRTUAL TABLE IF NOT EXISTS search_title USING fts5(
   title, tags, aliases,
-  content='search_title_source', content_rowid='id', tokenize='unicode61'
+  content='search_title_source', content_rowid='id',
+  tokenize='unicode61 remove_diacritics 2'
 )
 ''');
   db.execute('''
@@ -215,7 +220,8 @@ CREATE TABLE IF NOT EXISTS search_body_source (
   db.execute('''
 CREATE VIRTUAL TABLE IF NOT EXISTS search_body USING fts5(
   body,
-  content='search_body_source', content_rowid='id', tokenize='unicode61'
+  content='search_body_source', content_rowid='id',
+  tokenize='unicode61 remove_diacritics 2'
 )
 ''');
 }
@@ -282,6 +288,18 @@ void migrate(Database db) {
     }
     return;
   }
+  if (current == 3) {
+    // v4 无表结构变更；分词变化后的搜索索引重建由 open() 统一执行。
+    db.execute('BEGIN IMMEDIATE');
+    try {
+      db.userVersion = schemaVersion;
+      db.execute('COMMIT');
+    } catch (_) {
+      db.execute('ROLLBACK');
+      rethrow;
+    }
+    return;
+  }
   // 未来版本在此按 current 逐级迁移。
 }
 
@@ -297,4 +315,7 @@ void _addDocumentRevalidateColumn(Database db) {
 }
 
 /// 该版本升级后需要重建搜索索引（调用方负责随后执行重建）。
-bool needsSearchRebuild(int fromVersion) => fromVersion < 2;
+///
+/// v4 修改了 `segmentForFts` 的 Unicode 分词规则，旧 FTS 内容表与新查询
+/// 不再一致，因此所有 v1–v3 旧库升级后都必须从原表重建派生索引。
+bool needsSearchRebuild(int fromVersion) => fromVersion < 4;

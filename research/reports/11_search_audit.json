@@ -1,0 +1,1597 @@
+{
+  "id": "SEARCH-01",
+  "date": "2026-12-19",
+  "corpus": {
+    "source": "research/reports/01_index_entries.json",
+    "entries": 1315,
+    "byTier": {
+      "normal": 1195,
+      "restricted": 120
+    }
+  },
+  "upstreamEvidence": {
+    "checkedAt": "2026-12-19 (Asia/Shanghai)",
+    "allAll": {
+      "url": "https://lostmedia.wikidot.com/all:all",
+      "httpStatus": 200,
+      "targetSlug": "/liyuace-zao-qi-shi-pin",
+      "targetTitle": "鲤鱼Ace早期视频（部分发现的游戏和生活系列视频；2015-2017年）",
+      "targetTags": [
+        "cn",
+        "我的世界",
+        "血腥内容",
+        "视频",
+        "部分发现"
+      ],
+      "deletedNamespaceOccurrences": 0
+    },
+    "articlePage": {
+      "url": "https://lostmedia.wikidot.com/liyuace-zao-qi-shi-pin",
+      "httpStatus": 200,
+      "pageTags": [
+        "cn",
+        "我的世界",
+        "血腥内容",
+        "视频",
+        "部分发现"
+      ],
+      "contentTier": "restricted",
+      "policyReasons": [
+        "gore"
+      ]
+    },
+    "archivePage": {
+      "url": "https://lostmedia.wikidot.com/deleted-info:liyuace-zao-qi-shi-pin",
+      "httpStatus": 200,
+      "pageTitle": "【归档记录】鲤鱼Ace早期视频（部分发现的游戏和生活系列视频；2015-2017年）",
+      "inAllAllIndex": false,
+      "inSitemap": true,
+      "inLocalSearchIndex": false,
+      "strategy": "deleted:/deleted-info: 不作为正常词条；索引适配器拒绝含冒号路径与 deleted 前缀，站内链接分类为官方网页入口，不进入搜索、收藏合并或正文缓存。"
+    }
+  },
+  "rootCauses": [
+    {
+      "id": "RC-1",
+      "summary": "目标正式词条标签含“血腥内容”，ContentPolicy 判为 restricted；SearchService 所有标题层与最终过滤强制 tier=normal，导致词条被完全排除，搜索“鲤鱼”零结果。",
+      "evidence": "CONTENT_POLICY 3.2 规定搜索对受限词条“只返回标题与标签，无摘要、无正文命中”；旧实现比政策更严，把受限词条整体过滤。"
+    },
+    {
+      "id": "RC-2",
+      "summary": "query“liyuace”只存在于 slug，旧搜索从未匹配 slug 路径。",
+      "evidence": "全部 L1-L6 仅查 title_norm / tags / aliases / body；slug_alias 只匹配已观测旧 slug。"
+    },
+    {
+      "id": "RC-3",
+      "summary": "segmentForFts 的 _isWordRune 只识别 ASCII [A-Za-z0-9_]，越南语等带变音符字母被当作分隔符；同时 unicode61 默认 remove_diacritics=1 无法折叠越南语二次变音符。",
+      "evidence": "旧分词把 Bẽ bàng 拆成 b b ng；旧库 unicode61 查询 mon/trang/chuyen 等去变音符查询零结果。"
+    },
+    {
+      "id": "RC-4",
+      "summary": "索引超过 24 小时时无后台全量刷新触发；搜索页无索引过期状态、无主动刷新入口，零结果文案未区分“本地索引没有”与“全站不存在”。",
+      "evidence": "bootstrap 仅在 TTL 跳过；incremental 仅遍历已存在索引；ExplorePage 无更新目录操作。"
+    },
+    {
+      "id": "RC-5",
+      "summary": "多词/空格查询被拼成单一短语，爱眼 配乐 这类两段都出现但不连续的标题零结果；9 11 因含空格无法命中 911 类标题。",
+      "evidence": "旧 buildFtsPhrase 直接对整串生成一个短语；去符号回退仅替换整串，未压紧空格。"
+    }
+  ],
+  "beforeAfter": {
+    "鲤": {
+      "before": {
+        "count": 0,
+        "truncated": false,
+        "broadQuery": true,
+        "hits": []
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": true,
+        "hits": [
+          {
+            "slug": "/liyuace-zao-qi-shi-pin",
+            "title": "鲤鱼Ace早期视频（部分发现的游戏和生活系列视频；2015-2017年）",
+            "layer": "titlePrefix",
+            "score": 764.0
+          }
+        ]
+      }
+    },
+    "鲤鱼": {
+      "before": {
+        "count": 0,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": []
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/liyuace-zao-qi-shi-pin",
+            "title": "鲤鱼Ace早期视频（部分发现的游戏和生活系列视频；2015-2017年）",
+            "layer": "titlePrefix",
+            "score": 764.0
+          }
+        ]
+      }
+    },
+    "鲤鱼Ace": {
+      "before": {
+        "count": 0,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": []
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/liyuace-zao-qi-shi-pin",
+            "title": "鲤鱼Ace早期视频（部分发现的游戏和生活系列视频；2015-2017年）",
+            "layer": "titlePrefix",
+            "score": 764.0
+          }
+        ]
+      }
+    },
+    "Ace": {
+      "before": {
+        "count": 8,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/ace-lightning",
+            "title": "Ace Lightning（头号闪电）（存在性待定的英国儿童电视节目未发行的第三季；2002年）",
+            "layer": "titlePrefix",
+            "score": 752.0
+          },
+          {
+            "slug": "/god-s-face",
+            "title": "God's Face（丢失的来自4chan ARG的未编辑图像；2014年）",
+            "layer": "titleSubstring",
+            "score": 562.0
+          },
+          {
+            "slug": "/mario-s-face",
+            "title": "Mario's Face（马里奥的脸）（丢失的任天堂DS技术演示游戏；2004年）",
+            "layer": "titleSubstring",
+            "score": 559.0
+          },
+          {
+            "slug": "/youri-the-spaceman",
+            "title": "Youri, the Spaceman（太空人尤里）（发现的法国卡通CGI动画短片系列；2002年）",
+            "layer": "titleSubstring",
+            "score": 550.0
+          },
+          {
+            "slug": "/face-of-the-liar",
+            "title": "Face of the Liar（撒谎者的面孔）（出现在游戏视频中的未知金属摇滚歌曲；2007年之前）",
+            "layer": "titleSubstring",
+            "score": 550.0
+          }
+        ]
+      },
+      "after": {
+        "count": 9,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/ace-lightning",
+            "title": "Ace Lightning（头号闪电）（存在性待定的英国儿童电视节目未发行的第三季；2002年）",
+            "layer": "titlePrefix",
+            "score": 752.0
+          },
+          {
+            "slug": "/liyuace-zao-qi-shi-pin",
+            "title": "鲤鱼Ace早期视频（部分发现的游戏和生活系列视频；2015-2017年）",
+            "layer": "titleSubstring",
+            "score": 564.0
+          },
+          {
+            "slug": "/god-s-face",
+            "title": "God's Face（丢失的来自4chan ARG的未编辑图像；2014年）",
+            "layer": "titleSubstring",
+            "score": 562.0
+          },
+          {
+            "slug": "/mario-s-face",
+            "title": "Mario's Face（马里奥的脸）（丢失的任天堂DS技术演示游戏；2004年）",
+            "layer": "titleSubstring",
+            "score": 559.0
+          },
+          {
+            "slug": "/youri-the-spaceman",
+            "title": "Youri, the Spaceman（太空人尤里）（发现的法国卡通CGI动画短片系列；2002年）",
+            "layer": "titleSubstring",
+            "score": 550.0
+          }
+        ]
+      }
+    },
+    "鲤鱼Ace早期视频": {
+      "before": {
+        "count": 0,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": []
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/liyuace-zao-qi-shi-pin",
+            "title": "鲤鱼Ace早期视频（部分发现的游戏和生活系列视频；2015-2017年）",
+            "layer": "titlePrefix",
+            "score": 764.0
+          }
+        ]
+      }
+    },
+    "liyuace": {
+      "before": {
+        "count": 0,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": []
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/liyuace-zao-qi-shi-pin",
+            "title": "鲤鱼Ace早期视频（部分发现的游戏和生活系列视频；2015-2017年）",
+            "layer": "alias",
+            "score": 520.0
+          }
+        ]
+      }
+    },
+    "多维爱眼体操": {
+      "before": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/duo-wei-ai-yan-ti-cao",
+            "title": "多维爱眼体操配乐（来源不明的中国校园广播音乐；约2017年或之前）",
+            "layer": "titlePrefix",
+            "score": 767.0
+          }
+        ]
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/duo-wei-ai-yan-ti-cao",
+            "title": "多维爱眼体操配乐（来源不明的中国校园广播音乐；约2017年或之前）",
+            "layer": "titlePrefix",
+            "score": 767.0
+          }
+        ]
+      }
+    },
+    "爱眼": {
+      "before": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/duo-wei-ai-yan-ti-cao",
+            "title": "多维爱眼体操配乐（来源不明的中国校园广播音乐；约2017年或之前）",
+            "layer": "titleSubstring",
+            "score": 567.0
+          }
+        ]
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/duo-wei-ai-yan-ti-cao",
+            "title": "多维爱眼体操配乐（来源不明的中国校园广播音乐；约2017年或之前）",
+            "layer": "titleSubstring",
+            "score": 567.0
+          }
+        ]
+      }
+    },
+    "配乐": {
+      "before": {
+        "count": 3,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/duo-wei-ai-yan-ti-cao",
+            "title": "多维爱眼体操配乐（来源不明的中国校园广播音乐；约2017年或之前）",
+            "layer": "titleSubstring",
+            "score": 567.0
+          },
+          {
+            "slug": "/xinhuaduoduo",
+            "title": "心花朵朵（部分发现被更改配乐和二次剪辑的电影原版；1975年左右）",
+            "layer": "titleSubstring",
+            "score": 567.0
+          },
+          {
+            "slug": "/spam-video-soundtrack",
+            "title": "Spam Video Soundtrack（垃圾视频配乐）（部分确定来源的未知音乐系列；2013年之前）",
+            "layer": "titleSubstring",
+            "score": 548.0
+          }
+        ]
+      },
+      "after": {
+        "count": 3,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/duo-wei-ai-yan-ti-cao",
+            "title": "多维爱眼体操配乐（来源不明的中国校园广播音乐；约2017年或之前）",
+            "layer": "titleSubstring",
+            "score": 567.0
+          },
+          {
+            "slug": "/xinhuaduoduo",
+            "title": "心花朵朵（部分发现被更改配乐和二次剪辑的电影原版；1975年左右）",
+            "layer": "titleSubstring",
+            "score": 567.0
+          },
+          {
+            "slug": "/spam-video-soundtrack",
+            "title": "Spam Video Soundtrack（垃圾视频配乐）（部分确定来源的未知音乐系列；2013年之前）",
+            "layer": "titleSubstring",
+            "score": 548.0
+          }
+        ]
+      }
+    },
+    "音游": {
+      "before": {
+        "count": 0,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": []
+      },
+      "after": {
+        "count": 0,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": []
+      }
+    },
+    "眼": {
+      "before": {
+        "count": 5,
+        "truncated": false,
+        "broadQuery": true,
+        "hits": [
+          {
+            "slug": "/duo-wei-ai-yan-ti-cao",
+            "title": "多维爱眼体操配乐（来源不明的中国校园广播音乐；约2017年或之前）",
+            "layer": "titleSubstring",
+            "score": 567.0
+          },
+          {
+            "slug": "/your-eyes",
+            "title": "Your Eyes（你的眼睛）（创作者未知的意大利舞曲；2003年之后）",
+            "layer": "titleSubstring",
+            "score": 564.0
+          },
+          {
+            "slug": "/miui-nishiwodeyan",
+            "title": "MIUI，你是我的眼（部分发现的B站UP主AndyTalk/小米情报官发布的视频；2020年）",
+            "layer": "titleSubstring",
+            "score": 553.0
+          },
+          {
+            "slug": "/minions-paradise",
+            "title": "Minions Paradise（小黄人大眼萌乐园）（部分发现的手机游戏；2015-2017年）",
+            "layer": "titleSubstring",
+            "score": 552.0
+          },
+          {
+            "slug": "/thecreepyeye-gif",
+            "title": "TheCreepyEye.gif（恐怖之眼.gif）（来源不明的恐怖GIF动图；2008年之前）",
+            "layer": "titleSubstring",
+            "score": 552.0
+          }
+        ]
+      },
+      "after": {
+        "count": 5,
+        "truncated": false,
+        "broadQuery": true,
+        "hits": [
+          {
+            "slug": "/duo-wei-ai-yan-ti-cao",
+            "title": "多维爱眼体操配乐（来源不明的中国校园广播音乐；约2017年或之前）",
+            "layer": "titleSubstring",
+            "score": 567.0
+          },
+          {
+            "slug": "/your-eyes",
+            "title": "Your Eyes（你的眼睛）（创作者未知的意大利舞曲；2003年之后）",
+            "layer": "titleSubstring",
+            "score": 564.0
+          },
+          {
+            "slug": "/miui-nishiwodeyan",
+            "title": "MIUI，你是我的眼（部分发现的B站UP主AndyTalk/小米情报官发布的视频；2020年）",
+            "layer": "titleSubstring",
+            "score": 553.0
+          },
+          {
+            "slug": "/minions-paradise",
+            "title": "Minions Paradise（小黄人大眼萌乐园）（部分发现的手机游戏；2015-2017年）",
+            "layer": "titleSubstring",
+            "score": 552.0
+          },
+          {
+            "slug": "/thecreepyeye-gif",
+            "title": "TheCreepyEye.gif（恐怖之眼.gif）（来源不明的恐怖GIF动图；2008年之前）",
+            "layer": "titleSubstring",
+            "score": 552.0
+          }
+        ]
+      }
+    },
+    "KANG": {
+      "before": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/kang-xu-ni-ji",
+            "title": "KANG虚拟机（发现的中国安卓端PC模拟器应用；2017-2021年）",
+            "layer": "titlePrefix",
+            "score": 765.0
+          }
+        ]
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/kang-xu-ni-ji",
+            "title": "KANG虚拟机（发现的中国安卓端PC模拟器应用；2017-2021年）",
+            "layer": "titlePrefix",
+            "score": 765.0
+          }
+        ]
+      }
+    },
+    "kang": {
+      "before": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/kang-xu-ni-ji",
+            "title": "KANG虚拟机（发现的中国安卓端PC模拟器应用；2017-2021年）",
+            "layer": "titlePrefix",
+            "score": 765.0
+          }
+        ]
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/kang-xu-ni-ji",
+            "title": "KANG虚拟机（发现的中国安卓端PC模拟器应用；2017-2021年）",
+            "layer": "titlePrefix",
+            "score": 765.0
+          }
+        ]
+      }
+    },
+    "KAN": {
+      "before": {
+        "count": 2,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/kang-xu-ni-ji",
+            "title": "KANG虚拟机（发现的中国安卓端PC模拟器应用；2017-2021年）",
+            "layer": "titlePrefix",
+            "score": 765.0
+          },
+          {
+            "slug": "/kandila",
+            "title": "Kandila at Panalangin Para kay Flor Contemplacion（为弗洛尔·孔滕普拉西翁献上烛光与祈祷）（部分发现的失传菲律宾插页广告；1995年）",
+            "layer": "titlePrefix",
+            "score": 709.0
+          }
+        ]
+      },
+      "after": {
+        "count": 2,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/kang-xu-ni-ji",
+            "title": "KANG虚拟机（发现的中国安卓端PC模拟器应用；2017-2021年）",
+            "layer": "titlePrefix",
+            "score": 765.0
+          },
+          {
+            "slug": "/kandila",
+            "title": "Kandila at Panalangin Para kay Flor Contemplacion（为弗洛尔·孔滕普拉西翁献上烛光与祈祷）（部分发现的失传菲律宾插页广告；1995年）",
+            "layer": "titlePrefix",
+            "score": 709.0
+          }
+        ]
+      }
+    },
+    "phigros": {
+      "before": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/phigros",
+            "title": "Phigros（部分发现的下落式音乐游戏的多个版本；2020年-2019年）",
+            "layer": "titlePrefix",
+            "score": 762.0
+          }
+        ]
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/phigros",
+            "title": "Phigros（部分发现的下落式音乐游戏的多个版本；2020年-2019年）",
+            "layer": "titlePrefix",
+            "score": 762.0
+          }
+        ]
+      }
+    },
+    "GIF": {
+      "before": {
+        "count": 2,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/misidiya-gif",
+            "title": "ミスティア GIF（米斯蒂娅GIF）（存在性待定的恐怖GIF图；2006年之前）",
+            "layer": "titleSubstring",
+            "score": 560.0
+          },
+          {
+            "slug": "/thecreepyeye-gif",
+            "title": "TheCreepyEye.gif（恐怖之眼.gif）（来源不明的恐怖GIF动图；2008年之前）",
+            "layer": "titleSubstring",
+            "score": 552.0
+          }
+        ]
+      },
+      "after": {
+        "count": 2,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/misidiya-gif",
+            "title": "ミスティア GIF（米斯蒂娅GIF）（存在性待定的恐怖GIF图；2006年之前）",
+            "layer": "titleSubstring",
+            "score": 560.0
+          },
+          {
+            "slug": "/thecreepyeye-gif",
+            "title": "TheCreepyEye.gif（恐怖之眼.gif）（来源不明的恐怖GIF动图；2008年之前）",
+            "layer": "titleSubstring",
+            "score": 552.0
+          }
+        ]
+      }
+    },
+    "CreepyEye": {
+      "before": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/thecreepyeye-gif",
+            "title": "TheCreepyEye.gif（恐怖之眼.gif）（来源不明的恐怖GIF动图；2008年之前）",
+            "layer": "titleSubstring",
+            "score": 552.0
+          }
+        ]
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/thecreepyeye-gif",
+            "title": "TheCreepyEye.gif（恐怖之眼.gif）（来源不明的恐怖GIF动图；2008年之前）",
+            "layer": "titleSubstring",
+            "score": 552.0
+          }
+        ]
+      }
+    },
+    "KANG虚拟机": {
+      "before": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/kang-xu-ni-ji",
+            "title": "KANG虚拟机（发现的中国安卓端PC模拟器应用；2017-2021年）",
+            "layer": "titlePrefix",
+            "score": 765.0
+          }
+        ]
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/kang-xu-ni-ji",
+            "title": "KANG虚拟机（发现的中国安卓端PC模拟器应用；2017-2021年）",
+            "layer": "titlePrefix",
+            "score": 765.0
+          }
+        ]
+      }
+    },
+    "Phigros音游": {
+      "before": {
+        "count": 0,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": []
+      },
+      "after": {
+        "count": 0,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": []
+      }
+    },
+    "9·11": {
+      "before": {
+        "count": 4,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/wuhanzhanzheng",
+            "title": "武汉战争（丢失的辛亥革命纪实电影；1911年）",
+            "layer": "titleSubstring",
+            "score": 577.0
+          },
+          {
+            "slug": "/xiaomeiyan-jiu911",
+            "title": "晓美焰救911（部分确定来源的一组网络迷因漫画；2013年之前）",
+            "layer": "titleSubstring",
+            "score": 568.0
+          },
+          {
+            "slug": "/jingbao-911",
+            "title": "惊爆911（已发现的未授权任天堂GameBoy Color平台游戏；2000年代早期）",
+            "layer": "titleSubstring",
+            "score": 557.0
+          },
+          {
+            "slug": "/heianshuiyuduobaoji",
+            "title": "ダーク・ウォーター（黑暗水域夺宝记）（部分发现的美国动画日语配音版；1991-1992年）",
+            "layer": "titleSubstring",
+            "score": 545.0
+          }
+        ]
+      },
+      "after": {
+        "count": 6,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/jiangguozhang911",
+            "title": "姜国樟9·11纪实录像（丢失的9·11现场录像；2001年）",
+            "layer": "titleSubstring",
+            "score": 570.0
+          },
+          {
+            "slug": "/wuhanzhanzheng",
+            "title": "武汉战争（丢失的辛亥革命纪实电影；1911年）",
+            "layer": "titleSubstring",
+            "score": 567.0
+          },
+          {
+            "slug": "/lol-superman",
+            "title": "LOL SUPERMAN（存在性待定的“9·11”事件中遗失录像；2001年）",
+            "layer": "titleSubstring",
+            "score": 561.0
+          },
+          {
+            "slug": "/xiaomeiyan-jiu911",
+            "title": "晓美焰救911（部分确定来源的一组网络迷因漫画；2013年之前）",
+            "layer": "titleSubstring",
+            "score": 558.0
+          },
+          {
+            "slug": "/jingbao-911",
+            "title": "惊爆911（已发现的未授权任天堂GameBoy Color平台游戏；2000年代早期）",
+            "layer": "titleSubstring",
+            "score": 547.0
+          }
+        ]
+      }
+    },
+    "911": {
+      "before": {
+        "count": 4,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/wuhanzhanzheng",
+            "title": "武汉战争（丢失的辛亥革命纪实电影；1911年）",
+            "layer": "titleSubstring",
+            "score": 577.0
+          },
+          {
+            "slug": "/xiaomeiyan-jiu911",
+            "title": "晓美焰救911（部分确定来源的一组网络迷因漫画；2013年之前）",
+            "layer": "titleSubstring",
+            "score": 568.0
+          },
+          {
+            "slug": "/jingbao-911",
+            "title": "惊爆911（已发现的未授权任天堂GameBoy Color平台游戏；2000年代早期）",
+            "layer": "titleSubstring",
+            "score": 557.0
+          },
+          {
+            "slug": "/heianshuiyuduobaoji",
+            "title": "ダーク・ウォーター（黑暗水域夺宝记）（部分发现的美国动画日语配音版；1991-1992年）",
+            "layer": "titleSubstring",
+            "score": 545.0
+          }
+        ]
+      },
+      "after": {
+        "count": 6,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/wuhanzhanzheng",
+            "title": "武汉战争（丢失的辛亥革命纪实电影；1911年）",
+            "layer": "titleSubstring",
+            "score": 577.0
+          },
+          {
+            "slug": "/xiaomeiyan-jiu911",
+            "title": "晓美焰救911（部分确定来源的一组网络迷因漫画；2013年之前）",
+            "layer": "titleSubstring",
+            "score": 568.0
+          },
+          {
+            "slug": "/jiangguozhang911",
+            "title": "姜国樟9·11纪实录像（丢失的9·11现场录像；2001年）",
+            "layer": "titleSubstring",
+            "score": 560.0
+          },
+          {
+            "slug": "/jingbao-911",
+            "title": "惊爆911（已发现的未授权任天堂GameBoy Color平台游戏；2000年代早期）",
+            "layer": "titleSubstring",
+            "score": 557.0
+          },
+          {
+            "slug": "/lol-superman",
+            "title": "LOL SUPERMAN（存在性待定的“9·11”事件中遗失录像；2001年）",
+            "layer": "titleSubstring",
+            "score": 551.0
+          }
+        ]
+      }
+    },
+    "9 11": {
+      "before": {
+        "count": 4,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/wuhanzhanzheng",
+            "title": "武汉战争（丢失的辛亥革命纪实电影；1911年）",
+            "layer": "titleSubstring",
+            "score": 577.0
+          },
+          {
+            "slug": "/xiaomeiyan-jiu911",
+            "title": "晓美焰救911（部分确定来源的一组网络迷因漫画；2013年之前）",
+            "layer": "titleSubstring",
+            "score": 568.0
+          },
+          {
+            "slug": "/jingbao-911",
+            "title": "惊爆911（已发现的未授权任天堂GameBoy Color平台游戏；2000年代早期）",
+            "layer": "titleSubstring",
+            "score": 557.0
+          },
+          {
+            "slug": "/heianshuiyuduobaoji",
+            "title": "ダーク・ウォーター（黑暗水域夺宝记）（部分发现的美国动画日语配音版；1991-1992年）",
+            "layer": "titleSubstring",
+            "score": 545.0
+          }
+        ]
+      },
+      "after": {
+        "count": 6,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/wuhanzhanzheng",
+            "title": "武汉战争（丢失的辛亥革命纪实电影；1911年）",
+            "layer": "titleSubstring",
+            "score": 567.0
+          },
+          {
+            "slug": "/jiangguozhang911",
+            "title": "姜国樟9·11纪实录像（丢失的9·11现场录像；2001年）",
+            "layer": "titleSubstring",
+            "score": 560.0
+          },
+          {
+            "slug": "/xiaomeiyan-jiu911",
+            "title": "晓美焰救911（部分确定来源的一组网络迷因漫画；2013年之前）",
+            "layer": "titleSubstring",
+            "score": 558.0
+          },
+          {
+            "slug": "/lol-superman",
+            "title": "LOL SUPERMAN（存在性待定的“9·11”事件中遗失录像；2001年）",
+            "layer": "titleSubstring",
+            "score": 551.0
+          },
+          {
+            "slug": "/jingbao-911",
+            "title": "惊爆911（已发现的未授权任天堂GameBoy Color平台游戏；2000年代早期）",
+            "layer": "titleSubstring",
+            "score": 547.0
+          }
+        ]
+      }
+    },
+    "部分发现": {
+      "before": {
+        "count": 50,
+        "truncated": true,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/asura",
+            "title": "阿修罗（部分发现的中国电影；2018年）",
+            "layer": "titleSubstring",
+            "score": 580.0
+          },
+          {
+            "slug": "/bing-ju-wu-yu",
+            "title": "冰菊物语（部分发现的中国漫画；2006年）",
+            "layer": "titleSubstring",
+            "score": 579.0
+          },
+          {
+            "slug": "/chui-min-za-zu",
+            "title": "垂民杂俎（部分发现的网络短剧；2014年）",
+            "layer": "titleSubstring",
+            "score": 579.0
+          },
+          {
+            "slug": "/ben-xiong-ben-shi",
+            "title": "笨熊笨事（部分发现的中国动画；2011年）",
+            "layer": "titleSubstring",
+            "score": 579.0
+          },
+          {
+            "slug": "/ali",
+            "title": "阿狸（部分发现的中国动画电影；2024年）",
+            "layer": "titleSubstring",
+            "score": 579.0
+          }
+        ]
+      },
+      "after": {
+        "count": 50,
+        "truncated": true,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/jianzhu",
+            "title": "僭主（部分发现的科幻小说；2016年）",
+            "layer": "titleSubstring",
+            "score": 581.0
+          },
+          {
+            "slug": "/fenghuotangtian",
+            "title": "烽火塘田（部分发现的电影；2023年）",
+            "layer": "titleSubstring",
+            "score": 581.0
+          },
+          {
+            "slug": "/weihedou",
+            "title": "为何逗（部分发现的综艺节目；2006年）",
+            "layer": "titleSubstring",
+            "score": 580.0
+          },
+          {
+            "slug": "/pinganjing",
+            "title": "平安经（部分发现的贺电著作；2019年）",
+            "layer": "titleSubstring",
+            "score": 580.0
+          },
+          {
+            "slug": "/niu-rou-mian",
+            "title": "牛肉面（部分发现的说唱歌曲；2006年）",
+            "layer": "titleSubstring",
+            "score": 580.0
+          }
+        ]
+      }
+    },
+    "爱眼 配乐": {
+      "before": {
+        "count": 0,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": []
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/duo-wei-ai-yan-ti-cao",
+            "title": "多维爱眼体操配乐（来源不明的中国校园广播音乐；约2017年或之前）",
+            "layer": "titleFts",
+            "score": 400.0
+          }
+        ]
+      }
+    },
+    "Bẽ bàng": {
+      "before": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/be-bang",
+            "title": "Bẽ bàng（部分发现的越南剧情片；1961年）",
+            "layer": "titlePrefix",
+            "score": 775.0
+          }
+        ]
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/be-bang",
+            "title": "Bẽ bàng（部分发现的越南剧情片；1961年）",
+            "layer": "titlePrefix",
+            "score": 775.0
+          }
+        ]
+      }
+    },
+    "be bang": {
+      "before": {
+        "count": 0,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": []
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/be-bang",
+            "title": "Bẽ bàng（部分发现的越南剧情片；1961年）",
+            "layer": "alias",
+            "score": 520.0
+          }
+        ]
+      }
+    },
+    "Món ngon ngày xuân": {
+      "before": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/chunjimeiweijiayao",
+            "title": "Món ngon ngày xuân（春季美味佳肴）（部分发现的越南美食制作教学影片；2007年之前）",
+            "layer": "titlePrefix",
+            "score": 749.0
+          }
+        ]
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/chunjimeiweijiayao",
+            "title": "Món ngon ngày xuân（春季美味佳肴）（部分发现的越南美食制作教学影片；2007年之前）",
+            "layer": "titlePrefix",
+            "score": 749.0
+          }
+        ]
+      }
+    },
+    "mon ngon ngay xuan": {
+      "before": {
+        "count": 0,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": []
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/chunjimeiweijiayao",
+            "title": "Món ngon ngày xuân（春季美味佳肴）（部分发现的越南美食制作教学影片；2007年之前）",
+            "layer": "titleFts",
+            "score": 400.0
+          }
+        ]
+      }
+    },
+    "Amairo*Clock": {
+      "before": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/amairo-clock",
+            "title": "Amairo*Clock（天色＊时钟）（发现的iOS应用；2013年）",
+            "layer": "titlePrefix",
+            "score": 765.0
+          }
+        ]
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/amairo-clock",
+            "title": "Amairo*Clock（天色＊时钟）（发现的iOS应用；2013年）",
+            "layer": "titlePrefix",
+            "score": 765.0
+          }
+        ]
+      }
+    },
+    "amairo clock": {
+      "before": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/amairo-clock",
+            "title": "Amairo*Clock（天色＊时钟）（发现的iOS应用；2013年）",
+            "layer": "titleSubstring",
+            "score": 550.0
+          }
+        ]
+      },
+      "after": {
+        "count": 1,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/amairo-clock",
+            "title": "Amairo*Clock（天色＊时钟）（发现的iOS应用；2013年）",
+            "layer": "titleSubstring",
+            "score": 550.0
+          }
+        ]
+      }
+    },
+    "Ａｃｅ": {
+      "before": {
+        "count": 8,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/ace-lightning",
+            "title": "Ace Lightning（头号闪电）（存在性待定的英国儿童电视节目未发行的第三季；2002年）",
+            "layer": "titlePrefix",
+            "score": 752.0
+          },
+          {
+            "slug": "/god-s-face",
+            "title": "God's Face（丢失的来自4chan ARG的未编辑图像；2014年）",
+            "layer": "titleSubstring",
+            "score": 562.0
+          },
+          {
+            "slug": "/mario-s-face",
+            "title": "Mario's Face（马里奥的脸）（丢失的任天堂DS技术演示游戏；2004年）",
+            "layer": "titleSubstring",
+            "score": 559.0
+          },
+          {
+            "slug": "/youri-the-spaceman",
+            "title": "Youri, the Spaceman（太空人尤里）（发现的法国卡通CGI动画短片系列；2002年）",
+            "layer": "titleSubstring",
+            "score": 550.0
+          },
+          {
+            "slug": "/face-of-the-liar",
+            "title": "Face of the Liar（撒谎者的面孔）（出现在游戏视频中的未知金属摇滚歌曲；2007年之前）",
+            "layer": "titleSubstring",
+            "score": 549.0
+          }
+        ]
+      },
+      "after": {
+        "count": 9,
+        "truncated": false,
+        "broadQuery": false,
+        "hits": [
+          {
+            "slug": "/ace-lightning",
+            "title": "Ace Lightning（头号闪电）（存在性待定的英国儿童电视节目未发行的第三季；2002年）",
+            "layer": "titlePrefix",
+            "score": 752.0
+          },
+          {
+            "slug": "/liyuace-zao-qi-shi-pin",
+            "title": "鲤鱼Ace早期视频（部分发现的游戏和生活系列视频；2015-2017年）",
+            "layer": "titleSubstring",
+            "score": 564.0
+          },
+          {
+            "slug": "/god-s-face",
+            "title": "God's Face（丢失的来自4chan ARG的未编辑图像；2014年）",
+            "layer": "titleSubstring",
+            "score": 562.0
+          },
+          {
+            "slug": "/mario-s-face",
+            "title": "Mario's Face（马里奥的脸）（丢失的任天堂DS技术演示游戏；2004年）",
+            "layer": "titleSubstring",
+            "score": 559.0
+          },
+          {
+            "slug": "/youri-the-spaceman",
+            "title": "Youri, the Spaceman（太空人尤里）（发现的法国卡通CGI动画短片系列；2002年）",
+            "layer": "titleSubstring",
+            "score": 550.0
+          }
+        ]
+      }
+    }
+  },
+  "ftsProbeAfter": {
+    "鲤": {
+      "phrase": "\"鲤\"",
+      "unicode61": [
+        596
+      ],
+      "trigram": []
+    },
+    "鲤鱼": {
+      "phrase": "\"鲤 鱼\"",
+      "unicode61": [
+        596
+      ],
+      "trigram": []
+    },
+    "鲤 鱼": {
+      "phrase": "\"鲤 鱼\"",
+      "unicode61": [
+        596
+      ],
+      "trigram": [
+        596
+      ]
+    },
+    "鲤鱼Ace": {
+      "phrase": "\"鲤 鱼 ace\"",
+      "unicode61": [
+        596
+      ],
+      "trigram": []
+    },
+    "Ace": {
+      "phrase": "\"ace\"",
+      "unicode61": [
+        16,
+        596
+      ],
+      "trigram": [
+        16,
+        151,
+        179,
+        334,
+        388
+      ]
+    },
+    "ace": {
+      "phrase": "\"ace\"",
+      "unicode61": [
+        16,
+        596
+      ],
+      "trigram": [
+        16,
+        151,
+        179,
+        334,
+        388
+      ]
+    },
+    "liyuace": {
+      "phrase": "\"liyuace\"",
+      "unicode61": [],
+      "trigram": []
+    },
+    "Bẽ bàng": {
+      "phrase": "\"bẽ bàng\"",
+      "unicode61": [
+        88
+      ],
+      "trigram": [
+        88
+      ]
+    },
+    "be bang": {
+      "phrase": "\"be bang\"",
+      "unicode61": [
+        88
+      ],
+      "trigram": []
+    },
+    "Món ngon ngày xuân": {
+      "phrase": "\"món ngon ngày xuân\"",
+      "unicode61": [
+        134
+      ],
+      "trigram": [
+        134
+      ]
+    },
+    "mon ngon ngay xuan": {
+      "phrase": "\"mon ngon ngay xuan\"",
+      "unicode61": [
+        134
+      ],
+      "trigram": []
+    },
+    "Amairo*Clock": {
+      "phrase": "\"amairo clock\"",
+      "unicode61": [
+        6
+      ],
+      "trigram": []
+    },
+    "amairo clock": {
+      "phrase": "\"amairo clock\"",
+      "unicode61": [
+        6
+      ],
+      "trigram": [
+        6
+      ]
+    }
+  },
+  "performance": {
+    "source": "packages/lmwiki_core/build/reports/search01_real_metrics.json",
+    "entries": 1315,
+    "buildMs": 143,
+    "dbBytes": 1748992,
+    "medianQueryUs": 1314,
+    "maxQueryUs": 48077,
+    "targets": {
+      "titleSearchTargetMs": 20,
+      "measuredMedianMs": 1.314
+    },
+    "queries": {
+      "鲤": {
+        "medianUs": 1214,
+        "maxUs": 1622,
+        "hits": 1,
+        "firstSlug": "/liyuace-zao-qi-shi-pin",
+        "targetHit": true
+      },
+      "鲤鱼": {
+        "medianUs": 1232,
+        "maxUs": 1754,
+        "hits": 1,
+        "firstSlug": "/liyuace-zao-qi-shi-pin",
+        "targetHit": true
+      },
+      "鲤鱼Ace": {
+        "medianUs": 1256,
+        "maxUs": 1661,
+        "hits": 1,
+        "firstSlug": "/liyuace-zao-qi-shi-pin",
+        "targetHit": true
+      },
+      "Ace": {
+        "medianUs": 1275,
+        "maxUs": 1842,
+        "hits": 9,
+        "firstSlug": "/ace-lightning",
+        "targetHit": true
+      },
+      "鲤鱼Ace早期视频": {
+        "medianUs": 1264,
+        "maxUs": 1563,
+        "hits": 1,
+        "firstSlug": "/liyuace-zao-qi-shi-pin",
+        "targetHit": true
+      },
+      "liyuace": {
+        "medianUs": 1712,
+        "maxUs": 2288,
+        "hits": 1,
+        "firstSlug": "/liyuace-zao-qi-shi-pin",
+        "targetHit": true
+      },
+      "多维爱眼体操": {
+        "medianUs": 1238,
+        "maxUs": 1519,
+        "hits": 1,
+        "firstSlug": "/duo-wei-ai-yan-ti-cao",
+        "targetHit": false
+      },
+      "爱眼": {
+        "medianUs": 1236,
+        "maxUs": 1957,
+        "hits": 1,
+        "firstSlug": "/duo-wei-ai-yan-ti-cao",
+        "targetHit": false
+      },
+      "配乐": {
+        "medianUs": 1271,
+        "maxUs": 1537,
+        "hits": 3,
+        "firstSlug": "/duo-wei-ai-yan-ti-cao",
+        "targetHit": false
+      },
+      "眼": {
+        "medianUs": 1250,
+        "maxUs": 1630,
+        "hits": 5,
+        "firstSlug": "/duo-wei-ai-yan-ti-cao",
+        "targetHit": false
+      },
+      "KANG": {
+        "medianUs": 1810,
+        "maxUs": 3484,
+        "hits": 1,
+        "firstSlug": "/kang-xu-ni-ji",
+        "targetHit": false
+      },
+      "KAN": {
+        "medianUs": 1220,
+        "maxUs": 1586,
+        "hits": 2,
+        "firstSlug": "/kang-xu-ni-ji",
+        "targetHit": false
+      },
+      "phigros": {
+        "medianUs": 1790,
+        "maxUs": 2152,
+        "hits": 1,
+        "firstSlug": "/phigros",
+        "targetHit": false
+      },
+      "GIF": {
+        "medianUs": 1139,
+        "maxUs": 1763,
+        "hits": 2,
+        "firstSlug": "/misidiya-gif",
+        "targetHit": false
+      },
+      "CreepyEye": {
+        "medianUs": 1785,
+        "maxUs": 4785,
+        "hits": 1,
+        "firstSlug": "/thecreepyeye-gif",
+        "targetHit": false
+      },
+      "KANG虚拟机": {
+        "medianUs": 1440,
+        "maxUs": 48077,
+        "hits": 1,
+        "firstSlug": "/kang-xu-ni-ji",
+        "targetHit": false
+      },
+      "9·11": {
+        "medianUs": 2281,
+        "maxUs": 16065,
+        "hits": 6,
+        "firstSlug": "/jiangguozhang911",
+        "targetHit": false
+      },
+      "911": {
+        "medianUs": 1424,
+        "maxUs": 5617,
+        "hits": 6,
+        "firstSlug": "/wuhanzhanzheng",
+        "targetHit": false
+      },
+      "9 11": {
+        "medianUs": 1789,
+        "maxUs": 2205,
+        "hits": 6,
+        "firstSlug": "/wuhanzhanzheng",
+        "targetHit": false
+      },
+      "Bẽ bàng": {
+        "medianUs": 1186,
+        "maxUs": 3096,
+        "hits": 1,
+        "firstSlug": "/be-bang",
+        "targetHit": false
+      },
+      "be bang": {
+        "medianUs": 1725,
+        "maxUs": 2331,
+        "hits": 1,
+        "firstSlug": "/be-bang",
+        "targetHit": false
+      },
+      "Món ngon ngày xuân": {
+        "medianUs": 1299,
+        "maxUs": 1802,
+        "hits": 1,
+        "firstSlug": "/chunjimeiweijiayao",
+        "targetHit": false
+      },
+      "mon ngon ngay xuan": {
+        "medianUs": 1794,
+        "maxUs": 2610,
+        "hits": 1,
+        "firstSlug": "/chunjimeiweijiayao",
+        "targetHit": false
+      },
+      "Amairo*Clock": {
+        "medianUs": 1250,
+        "maxUs": 1900,
+        "hits": 1,
+        "firstSlug": "/amairo-clock",
+        "targetHit": false
+      },
+      "amairo clock": {
+        "medianUs": 1892,
+        "maxUs": 4301,
+        "hits": 1,
+        "firstSlug": "/amairo-clock",
+        "targetHit": false
+      },
+      "鲤鱼 Ace": {
+        "medianUs": 1250,
+        "maxUs": 1926,
+        "hits": 1,
+        "firstSlug": "/liyuace-zao-qi-shi-pin",
+        "targetHit": true
+      },
+      "爱眼 配乐": {
+        "medianUs": 1227,
+        "maxUs": 1827,
+        "hits": 1,
+        "firstSlug": "/duo-wei-ai-yan-ti-cao",
+        "targetHit": false
+      },
+      "Ａｃｅ": {
+        "medianUs": 1273,
+        "maxUs": 1836,
+        "hits": 9,
+        "firstSlug": "/ace-lightning",
+        "targetHit": true
+      }
+    }
+  },
+  "migration": {
+    "fromSchema": 3,
+    "toSchema": 4,
+    "ddlChanges": "无表结构变更；search_title/search_body 改用 unicode61 remove_diacritics 2，open() 在旧库版本<4时重建派生搜索索引。",
+    "preserved": [
+      "article_index",
+      "article_document",
+      "article_metadata",
+      "bookmark",
+      "reading_history",
+      "article_tag",
+      "slug_alias",
+      "sync_state",
+      "request_budget"
+    ],
+    "tests": [
+      "test/unit/search_migration_test.dart: v1→v4 重建搜索索引",
+      "test/unit/search_migration_test.dart: v3→v4 模拟旧分词重建，校验收藏/历史/正文保留与越南语/受限词条召回",
+      "test/unit/database_test.dart: 重开 schema 版本 4"
+    ]
+  },
+  "contentPolicy": {
+    "unchanged": true,
+    "rule": "受限词条仍不抓取/不保存正文，search_body 不收录；搜索只返回标题与标签并标记 restricted=true，无摘要；正文 FTS 强制 a.tier=normal；打开受限词条仍进入拦截页。",
+    "tests": [
+      "test/unit/search_test.dart 受限词条可按标题与标签命中，但不提供摘要与正文命中",
+      "test/unit/search_test.dart 受限词条不参与正文命中，tier 变更后正文索引同步删除",
+      "apps/lmwiki_app/test/widget/search_reading_test.dart 搜索可命中的受限词条只显示标题与受限标记，点开为拦截页"
+    ]
+  },
+  "refreshUx": {
+    "core": "SearchResults 增加 indexIndexedAt / indexStale（24h TTL）。",
+    "background": "SyncStatusController 已知过期时后台全量 bootstrap；LifecycleSync 过期走全量、否则增量；搜索零结果且过期时后台刷新一次并自动重搜。",
+    "manual": "搜索零结果提供“更新词条目录”；过期结果头部提供“更新”入口。",
+    "wording": "零结果标题为“本地索引中没有匹配的词条”，不宣称全站不存在。"
+  },
+  "verificationCommands": [
+    "dart analyze lib",
+    "dart test --concurrency=1",
+    "flutter analyze lib test",
+    "flutter test --concurrency=1"
+  ]
+}

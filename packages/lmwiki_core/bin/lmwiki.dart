@@ -146,6 +146,8 @@ Future<void> _search(LmWikiRepository repository, ArgResults results) async {
       'tags': tags,
       'bodyScopeOnly': search.bodyScopeOnly,
       'truncated': search.truncated,
+      'indexStale': search.indexStale,
+      'indexIndexedAt': search.indexIndexedAt?.toUtc().toIso8601String(),
       'hits': search.hits
           .map((SearchHit hit) => <String, Object?>{
                 'slug': hit.slug,
@@ -153,6 +155,7 @@ Future<void> _search(LmWikiRepository repository, ArgResults results) async {
                 'tags': hit.tags,
                 'score': hit.score,
                 'layer': hit.layer.name,
+                'restricted': hit.restricted,
                 if (hit.snippet != null) 'snippet': hit.snippet,
               })
           .toList(growable: false),
@@ -333,7 +336,7 @@ int _doctor(
   };
   final healthy = stats['integrity'] == 'ok' &&
       fts.values.every((Object? value) => value == true) &&
-      (stats['schemaVersion'] as int? ?? 0) == 1;
+      (stats['schemaVersion'] as int? ?? 0) == schemaVersion;
   checks['healthy'] = healthy;
   if (results['json'] as bool) {
     stdout.writeln(jsonEncode(checks));

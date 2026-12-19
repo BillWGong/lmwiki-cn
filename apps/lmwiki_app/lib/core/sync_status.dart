@@ -46,6 +46,16 @@ final class SyncStatus {
   /// 索引是否可用（空库或首次同步前为 false）。
   bool get hasIndex => articles > 0;
 
+  /// 与核心层一致的索引新鲜期：超过 24 小时视为过期。
+  static const Duration indexTtl = Duration(hours: 24);
+
+  /// true 表示有已知的索引快照时间且已超过 24 小时。
+  bool get indexStale {
+    final at = lastSyncedAt;
+    if (at == null) return false;
+    return DateTime.now().toUtc().difference(at.toUtc()) > indexTtl;
+  }
+
   SyncStatus copyWith({
     bool? busy,
     int? articles,
@@ -83,6 +93,9 @@ class SyncStatusController extends AsyncNotifier<SyncStatus> {
     final status = readStatus(repository);
     if (status.articles == 0) {
       // 首次启动：等首帧结束再拉轻量索引，界面先可用（Phase 3 第 6 节）。
+      unawaited(Future<void>(() => _run(repository, incremental: false)));
+    } else if (status.indexStale) {
+      // 索引过期：后台全量刷新目录，不阻塞界面，也不把本地零结果当全站不存在。
       unawaited(Future<void>(() => _run(repository, incremental: false)));
     }
     return status;

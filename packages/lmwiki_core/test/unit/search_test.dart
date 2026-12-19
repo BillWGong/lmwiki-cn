@@ -291,11 +291,49 @@ void main() {
       expect(none.hits, isEmpty);
     });
 
-    test('受限词条不出现在结果中', () {
-      db.upsertIndexEntry(_entry('/secret', '受限测试词条',
-          tier: ContentTier.restricted, tags: const <String>['成人']));
+    test('受限词条可按标题与标签命中，但不提供摘要与正文命中', () {
+      final id = db.upsertIndexEntry(_entry('/secret', '受限测试词条',
+          tier: ContentTier.restricted, tags: const <String>['成人内容']));
       final results = search.search(const SearchQuery(text: '受限测试词条'));
-      expect(results.hits, isEmpty);
+      expect(results.hits, hasLength(1));
+      final hit = results.hits.single;
+      expect(hit.slug, '/secret');
+      expect(hit.restricted, isTrue);
+      expect(hit.snippet, isNull);
+      expect(hit.layer, isNot(SearchLayer.bodyFts));
+      expect(hit.tags, contains('成人内容'));
+      // 标题/标签索引保留，正文索引不得包含受限词条。
+      expect(
+        db.raw.select('SELECT 1 FROM search_body WHERE rowid = ?', <Object?>[id]),
+        isEmpty,
+      );
+    });
+
+    test('受限词条不参与正文命中，tier 变更后正文索引同步删除', () {
+      final id = db.upsertIndexEntry(_entry('/secret-body', '普通标题'));
+      db.saveDocument(
+        _document('/secret-body',
+            title: '普通标题', plainText: '独特正文词只存在于缓存正文里。'),
+        tier: ContentTier.normal,
+      );
+      // 标题命中层本身不含该词，正文层可以搜到。
+      expect(search.search(const SearchQuery(text: '独特正文词')).hits,
+          hasLength(1));
+
+      db.applyRestriction(
+        id,
+        const TierDecision(
+          tier: ContentTier.restricted,
+          reasons: <String>['gore'],
+        ),
+      );
+      // 变为受限后正文被删、正文索引被删：正文词不再命中。
+      expect(search.search(const SearchQuery(text: '独特正文词')).hits, isEmpty);
+      // 但标题仍可搜索，且只返回标题与标签、无摘要。
+      final titleHit = search.search(const SearchQuery(text: '普通标题')).hits;
+      expect(titleHit, hasLength(1));
+      expect(titleHit.single.restricted, isTrue);
+      expect(titleHit.single.snippet, isNull);
     });
 
     test('stale 条目仍可搜索，missing 条目被排除', () {
