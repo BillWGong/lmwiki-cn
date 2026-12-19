@@ -30,6 +30,9 @@ build/
 key.properties
 .env
 .env.*
+# 发布清单签名私钥（只存服务器，绝不入库）
+release-signing*
+*.release-key
 
 # 构建产物
 *.apk

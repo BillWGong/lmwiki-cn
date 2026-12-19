@@ -18,6 +18,7 @@ import '../features/explore/explore_page.dart';
 import '../features/home/home_page.dart';
 import '../features/me/me_page.dart';
 import '../features/settings/about_page.dart';
+import '../features/update/update_page.dart';
 import '../features/settings/diagnostics_page.dart';
 import '../features/settings/network_diagnostics_page.dart';
 import '../features/settings/performance_page.dart';
@@ -134,6 +135,14 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
                 AppTransitions.article(
                   key: state.pageKey,
                   child: const AboutPage(),
+                ),
+          ),
+          GoRoute(
+            path: 'update',
+            pageBuilder: (BuildContext context, GoRouterState state) =>
+                AppTransitions.article(
+                  key: state.pageKey,
+                  child: const UpdatePage(),
                 ),
           ),
           GoRoute(

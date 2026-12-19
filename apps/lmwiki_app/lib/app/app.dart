@@ -19,8 +19,12 @@ import '../design_system/app_spacing.dart';
 import '../design_system/app_theme.dart';
 import '../design_system/app_typography.dart';
 import '../features/community/official_session_coordinator.dart';
+import '../features/update/update_ui.dart';
 import '../navigation/app_router.dart';
 import 'app_info.dart';
+
+/// 根导航 Key：供启动更新弹窗在全局导航器上展示。
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 class LmWikiApp extends ConsumerWidget {
   const LmWikiApp({super.key});
@@ -34,6 +38,7 @@ class LmWikiApp extends ConsumerWidget {
     return MaterialApp.router(
       title: AppInfo.name,
       debugShowCheckedModeBanner: false,
+      navigatorKey: appNavigatorKey,
       routerConfig: router,
       theme: AppTheme.light(serifBody: serif),
       darkTheme: AppTheme.dark(serifBody: serif),
@@ -56,7 +61,10 @@ class LmWikiApp extends ConsumerWidget {
             child: OfficialSessionCoordinator(
               child: LifecycleSync(
                 child: FrameHealthMonitor(
-                  child: child ?? const SizedBox.shrink(),
+                  child: UpdatePromptHost(
+                    navigatorKey: appNavigatorKey,
+                    child: child ?? const SizedBox.shrink(),
+                  ),
                 ),
               ),
             ),

@@ -9,14 +9,23 @@ from __future__ import annotations
 
 import hmac
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, field_validator, model_validator
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
-from .db import connect, init_db, prune_events
+from .apk_inspect import ApkInspectionError, inspect_apk_bytes
+from .db import connect, init_db, prune_events, releases_dir
+from .releases import (
+    InvalidSigningKey,
+    SigningNotConfigured,
+    public_key_info,
+    sign_manifest,
+)
 
 app = FastAPI(title="LMWiki CN Admin API", version="0.1.0")
 
@@ -686,3 +695,484 @@ def stats(days: int = 30) -> Dict[str, Any]:
             "logins": totals["logins"] or 0,
         },
     }
+
+
+# ---------------------------------------------------------------------------
+# 应用内更新：版本发布管理（ADR 0033）
+# ---------------------------------------------------------------------------
+
+_VERSION_NAME_PATTERN = r"^[0-9A-Za-z][0-9A-Za-z._+-]{0,39}$"
+_ABI_PATTERN = r"^[a-z0-9][a-z0-9_-]{1,31}$"
+_SHA256_PATTERN = r"^[0-9a-f]{64}$"
+_STORAGE_PATTERN = r"^[0-9a-f]{64}\.apk$"
+_CHANNEL_PATTERN = r"^(stable|beta)$"
+_MAX_APK_BYTES = 250 * 1024 * 1024
+
+
+def _public_base_url() -> str:
+    configured = os.environ.get("LMWIKI_PUBLIC_BASE_URL", "").strip()
+    if configured:
+        return configured.rstrip("/")
+    return "https://lmwikiapp.lz-s.cn"
+
+
+class ReleaseBody(BaseModel):
+    version_name: str = Field(pattern=_VERSION_NAME_PATTERN)
+    version_code: int = Field(gt=0, le=2_100_000_000)
+    channel: str = Field(default="stable", pattern=_CHANNEL_PATTERN)
+    changelog: str = Field(default="", max_length=8000)
+    apk_url: Optional[str] = Field(default=None, max_length=500)
+    apk_size: Optional[int] = Field(default=None, gt=0, le=_MAX_APK_BYTES)
+    sha256: Optional[str] = Field(default=None, pattern=_SHA256_PATTERN)
+    abi: str = Field(pattern=_ABI_PATTERN)
+    min_version_code: int = Field(default=0, ge=0, le=2_100_000_000)
+    package_name: Optional[str] = Field(
+        default=None,
+        max_length=200,
+        pattern=r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$",
+    )
+    min_sdk: Optional[int] = Field(default=None, ge=1, le=100)
+    storage_name: Optional[str] = Field(default=None, pattern=_STORAGE_PATTERN)
+
+    @model_validator(mode="after")
+    def _check_url_or_storage(self) -> "ReleaseBody":
+        if self.storage_name:
+            # 上传文件的 apk_url 一律由服务端派生，忽略客户端传入值。
+            return self
+        if not self.apk_url:
+            raise ValueError("apk_url is required")
+        if not _is_https_url(self.apk_url):
+            raise ValueError("apk_url must be an https url")
+        if self.apk_size is None or not self.sha256:
+            raise ValueError("apk_size and sha256 are required")
+        return self
+
+
+class ReleasePatchBody(BaseModel):
+    version_name: Optional[str] = Field(default=None, pattern=_VERSION_NAME_PATTERN)
+    version_code: Optional[int] = Field(default=None, gt=0, le=2_100_000_000)
+    channel: Optional[str] = Field(default=None, pattern=_CHANNEL_PATTERN)
+    changelog: Optional[str] = Field(default=None, max_length=8000)
+    apk_url: Optional[str] = Field(default=None, max_length=500)
+    apk_size: Optional[int] = Field(default=None, gt=0, le=_MAX_APK_BYTES)
+    sha256: Optional[str] = Field(default=None, pattern=_SHA256_PATTERN)
+    abi: Optional[str] = Field(default=None, pattern=_ABI_PATTERN)
+    min_version_code: Optional[int] = Field(default=None, ge=0, le=2_100_000_000)
+    package_name: Optional[str] = Field(
+        default=None,
+        max_length=200,
+        pattern=r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$",
+    )
+    min_sdk: Optional[int] = Field(default=None, ge=1, le=100)
+    storage_name: Optional[str] = Field(default=None, pattern=_STORAGE_PATTERN)
+
+
+class ReleaseUploadForm(BaseModel):
+    channel: str = Field(default="stable", pattern=_CHANNEL_PATTERN)
+    changelog: str = Field(default="", max_length=8000)
+    min_version_code: int = Field(default=0, ge=0, le=2_100_000_000)
+
+
+def _resolve_release_fields(body: ReleaseBody) -> Dict[str, Any]:
+    """校验 APK 来源；上传文件以服务端解析结果为准，禁止手填不一致。"""
+    fields: Dict[str, Any] = body.model_dump()
+    storage_name = fields.get("storage_name")
+    if storage_name:
+        path = os.path.join(releases_dir(), storage_name)
+        if not os.path.isfile(path):
+            raise HTTPException(status_code=422, detail="uploaded apk not found")
+        try:
+            with open(path, "rb") as handle:
+                metadata = inspect_apk_bytes(handle.read())
+        except ApkInspectionError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        expected = {
+            "version_name": metadata["version_name"],
+            "version_code": metadata["version_code"],
+            "abi": metadata["abi"],
+            "apk_size": metadata["apk_size"],
+            "sha256": metadata["sha256"],
+            "package_name": metadata["package_name"],
+            "min_sdk": metadata["min_sdk"],
+        }
+        for key, value in expected.items():
+            supplied = fields.get(key)
+            if key == "package_name" and supplied is None:
+                continue
+            if key == "min_sdk" and supplied is None:
+                continue
+            if supplied != value:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"{key} does not match uploaded apk",
+                )
+        fields["apk_url"] = (
+            f"{_public_base_url()}/api/v1/releases/files/{storage_name}"
+        )
+        fields["package_name"] = metadata["package_name"]
+        fields["min_sdk"] = metadata["min_sdk"]
+    else:
+        if not fields.get("apk_url") or not _is_https_url(fields["apk_url"]):
+            raise HTTPException(
+                status_code=422, detail="apk_url must be an https url"
+            )
+    return fields
+
+
+def _release_row(row) -> Dict[str, Any]:
+    return {
+        "id": row["id"],
+        "version_name": row["version_name"],
+        "version_code": row["version_code"],
+        "channel": row["channel"],
+        "status": row["status"],
+        "changelog": row["changelog"],
+        "apk_url": row["apk_url"],
+        "apk_size": row["apk_size"],
+        "sha256": row["sha256"],
+        "abi": row["abi"],
+        "min_version_code": row["min_version_code"],
+        "package_name": row["package_name"],
+        "min_sdk": row["min_sdk"],
+        "storage_name": row["storage_name"],
+        "signature": row["manifest_signature"],
+        "signature_algorithm": "ed25519",
+        "signing_key_id": row["signing_key_id"],
+        "published_at": row["published_at"],
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+    }
+
+
+def _public_release(row) -> Dict[str, Any]:
+    data = _release_row(row)
+    data.pop("storage_name", None)
+    data.pop("id", None)
+    data.pop("created_at", None)
+    data.pop("updated_at", None)
+    return data
+
+
+def _insert_release(fields: Dict[str, Any]) -> Dict[str, Any]:
+    now = _now()
+    with connect() as connection:
+        cursor = connection.execute(
+            """
+            INSERT INTO releases(
+                version_name, version_code, channel, status, changelog,
+                apk_url, apk_size, sha256, abi, min_version_code,
+                package_name, min_sdk, storage_name, created_at, updated_at
+            ) VALUES(?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                fields["version_name"],
+                fields["version_code"],
+                fields["channel"],
+                fields["changelog"],
+                fields["apk_url"],
+                fields["apk_size"],
+                fields["sha256"],
+                fields["abi"],
+                fields["min_version_code"],
+                fields.get("package_name"),
+                fields.get("min_sdk"),
+                fields.get("storage_name"),
+                now,
+                now,
+            ),
+        )
+        row = connection.execute(
+            "SELECT * FROM releases WHERE id = ?", (cursor.lastrowid,)
+        ).fetchone()
+    return _release_row(row)
+
+
+@app.get("/api/v1/releases/public-key")
+def release_public_key() -> Dict[str, str]:
+    info = public_key_info()
+    if info is None:
+        raise HTTPException(
+            status_code=503, detail="release signing key is not configured"
+        )
+    return info
+
+
+@app.get("/api/v1/releases/latest")
+def latest_release(
+    channel: str = "stable",
+    abi: str = "arm64-v8a",
+    version_code: Optional[int] = None,
+) -> Dict[str, Any]:
+    """公开版本检查：无需登录、不接收安装标识或任何用户数据。"""
+    if not re.fullmatch(_CHANNEL_PATTERN, channel):
+        raise HTTPException(status_code=422, detail="invalid channel")
+    if not re.fullmatch(_ABI_PATTERN, abi):
+        raise HTTPException(status_code=422, detail="invalid abi")
+    if version_code is not None and (version_code < 0 or version_code > 2_100_000_000):
+        raise HTTPException(status_code=422, detail="invalid version_code")
+    with connect() as connection:
+        row = connection.execute(
+            """
+            SELECT * FROM releases
+            WHERE status = 'published' AND channel = ? AND abi = ?
+            ORDER BY version_code DESC, id DESC
+            LIMIT 1
+            """,
+            (channel, abi),
+        ).fetchone()
+    if row is None:
+        return {"release": None, "update_available": False, "reason": "no_release"}
+    release = _public_release(row)
+    if version_code is not None and release["version_code"] <= version_code:
+        return {
+            "release": release,
+            "update_available": False,
+            "reason": "up_to_date",
+        }
+    return {"release": release, "update_available": True, "reason": "update"}
+
+
+@app.get("/api/v1/releases/files/{storage_name}")
+def download_release_file(storage_name: str) -> FileResponse:
+    if not re.fullmatch(_STORAGE_PATTERN, storage_name):
+        raise HTTPException(status_code=404, detail="release file not found")
+    path = os.path.join(releases_dir(), storage_name)
+    if not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="release file not found")
+    return FileResponse(
+        path,
+        media_type="application/vnd.android.package-archive",
+        filename=storage_name,
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@app.get("/api/v1/admin/releases", dependencies=[Depends(require_admin)])
+def list_releases() -> List[Dict[str, Any]]:
+    with connect() as connection:
+        rows = connection.execute(
+            "SELECT * FROM releases ORDER BY version_code DESC, id DESC"
+        ).fetchall()
+    return [_release_row(row) for row in rows]
+
+
+@app.post("/api/v1/admin/releases", dependencies=[Depends(require_admin)])
+def create_release(body: ReleaseBody) -> Dict[str, Any]:
+    fields = _resolve_release_fields(body)
+    return _insert_release(fields)
+
+
+@app.post("/api/v1/admin/releases/upload", dependencies=[Depends(require_admin)])
+async def upload_release(
+    file: UploadFile = File(...),
+    channel: str = Form(default="stable"),
+    changelog: str = Form(default=""),
+    min_version_code: int = Form(default=0),
+) -> Dict[str, Any]:
+    try:
+        form = ReleaseUploadForm(
+            channel=channel,
+            changelog=changelog,
+            min_version_code=min_version_code,
+        )
+    except ValidationError as error:
+        raise HTTPException(status_code=422, detail=error.errors()) from error
+    chunks: List[bytes] = []
+    total = 0
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > _MAX_APK_BYTES:
+            raise HTTPException(status_code=413, detail="apk is too large")
+        chunks.append(chunk)
+    data = b"".join(chunks)
+    try:
+        metadata = inspect_apk_bytes(data)
+    except ApkInspectionError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if not metadata.get("abi"):
+        raise HTTPException(status_code=422, detail="apk has no native library abi")
+    directory = releases_dir()
+    os.makedirs(directory, exist_ok=True)
+    storage_name = f"{metadata['sha256']}.apk"
+    target = os.path.join(directory, storage_name)
+    if not os.path.isfile(target):
+        temporary = f"{target}.tmp"
+        with open(temporary, "wb") as handle:
+            handle.write(data)
+        os.replace(temporary, target)
+    fields = {
+        "version_name": metadata["version_name"],
+        "version_code": metadata["version_code"],
+        "channel": form.channel,
+        "changelog": form.changelog,
+        "apk_url": f"{_public_base_url()}/api/v1/releases/files/{storage_name}",
+        "apk_size": metadata["apk_size"],
+        "sha256": metadata["sha256"],
+        "abi": metadata["abi"],
+        "min_version_code": form.min_version_code,
+        "package_name": metadata["package_name"],
+        "min_sdk": metadata["min_sdk"],
+        "storage_name": storage_name,
+    }
+    return _insert_release(fields)
+
+
+@app.patch(
+    "/api/v1/admin/releases/{release_id}",
+    dependencies=[Depends(require_admin)],
+)
+def update_release(release_id: int, body: ReleasePatchBody) -> Dict[str, Any]:
+    with connect() as connection:
+        row = connection.execute(
+            "SELECT * FROM releases WHERE id = ?", (release_id,)
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="release not found")
+    if row["status"] != "draft":
+        raise HTTPException(
+            status_code=409, detail="only draft releases can be edited"
+        )
+    merged = _release_row(row)
+    updates = body.model_dump(exclude_unset=True)
+    merged.update(updates)
+    try:
+        validated = ReleaseBody(**merged)
+    except ValidationError as error:
+        raise HTTPException(status_code=422, detail=error.errors()) from error
+    fields = _resolve_release_fields(validated)
+    with connect() as connection:
+        connection.execute(
+            """
+            UPDATE releases SET version_name = ?, version_code = ?, channel = ?,
+                changelog = ?, apk_url = ?, apk_size = ?, sha256 = ?, abi = ?,
+                min_version_code = ?, package_name = ?, min_sdk = ?,
+                storage_name = ?, updated_at = ?
+            WHERE id = ? AND status = 'draft'
+            """,
+            (
+                fields["version_name"],
+                fields["version_code"],
+                fields["channel"],
+                fields["changelog"],
+                fields["apk_url"],
+                fields["apk_size"],
+                fields["sha256"],
+                fields["abi"],
+                fields["min_version_code"],
+                fields.get("package_name"),
+                fields.get("min_sdk"),
+                fields.get("storage_name"),
+                _now(),
+                release_id,
+            ),
+        )
+        row = connection.execute(
+            "SELECT * FROM releases WHERE id = ?", (release_id,)
+        ).fetchone()
+    return _release_row(row)
+
+
+@app.delete(
+    "/api/v1/admin/releases/{release_id}",
+    dependencies=[Depends(require_admin)],
+)
+def delete_release(release_id: int) -> Dict[str, str]:
+    with connect() as connection:
+        row = connection.execute(
+            "SELECT status FROM releases WHERE id = ?", (release_id,)
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="release not found")
+        if row["status"] != "draft":
+            raise HTTPException(
+                status_code=409, detail="only draft releases can be deleted"
+            )
+        connection.execute("DELETE FROM releases WHERE id = ?", (release_id,))
+    return {"status": "deleted"}
+
+
+@app.post(
+    "/api/v1/admin/releases/{release_id}/publish",
+    dependencies=[Depends(require_admin)],
+)
+def publish_release(release_id: int) -> Dict[str, Any]:
+    with connect() as connection:
+        row = connection.execute(
+            "SELECT * FROM releases WHERE id = ?", (release_id,)
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="release not found")
+    if row["status"] == "published":
+        raise HTTPException(status_code=409, detail="release is already published")
+    if row["status"] == "withdrawn":
+        raise HTTPException(
+            status_code=409, detail="withdrawn release cannot be republished"
+        )
+    if row["storage_name"]:
+        path = os.path.join(releases_dir(), row["storage_name"])
+        if not os.path.isfile(path):
+            raise HTTPException(status_code=422, detail="uploaded apk not found")
+    if not _is_https_url(row["apk_url"]):
+        raise HTTPException(status_code=422, detail="apk_url must be an https url")
+    with connect() as connection:
+        newer = connection.execute(
+            """
+            SELECT version_code FROM releases
+            WHERE status = 'published' AND channel = ? AND abi = ? AND id != ?
+            ORDER BY version_code DESC LIMIT 1
+            """,
+            (row["channel"], row["abi"], release_id),
+        ).fetchone()
+    if newer is not None and newer["version_code"] >= row["version_code"]:
+        raise HTTPException(
+            status_code=409,
+            detail="a release with the same or newer version_code is already published",
+        )
+    now = _now()
+    signed_fields = dict(row)
+    signed_fields["published_at"] = now
+    try:
+        signature, key_id = sign_manifest(signed_fields)
+    except SigningNotConfigured as error:
+        raise HTTPException(
+            status_code=503, detail="release signing key is not configured"
+        ) from error
+    except InvalidSigningKey as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    with connect() as connection:
+        connection.execute(
+            """
+            UPDATE releases SET status = 'published', published_at = ?,
+                manifest_signature = ?, signing_key_id = ?, updated_at = ?
+            WHERE id = ? AND status = 'draft'
+            """,
+            (now, signature, key_id, now, release_id),
+        )
+        row = connection.execute(
+            "SELECT * FROM releases WHERE id = ?", (release_id,)
+        ).fetchone()
+    return _release_row(row)
+
+
+@app.post(
+    "/api/v1/admin/releases/{release_id}/withdraw",
+    dependencies=[Depends(require_admin)],
+)
+def withdraw_release(release_id: int) -> Dict[str, Any]:
+    with connect() as connection:
+        row = connection.execute(
+            "SELECT status FROM releases WHERE id = ?", (release_id,)
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="release not found")
+        connection.execute(
+            "UPDATE releases SET status = 'withdrawn', updated_at = ? WHERE id = ?",
+            (_now(), release_id),
+        )
+        row = connection.execute(
+            "SELECT * FROM releases WHERE id = ?", (release_id,)
+        ).fetchone()
+    return _release_row(row)

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { App as AntApp, Button, Card, ConfigProvider, Form, Input, Layout, Menu, Space, Typography } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import {
+  CloudUploadOutlined,
   DashboardOutlined,
   NotificationOutlined,
   PictureOutlined,
@@ -11,6 +12,7 @@ import { clearToken, getToken, setToken } from './api';
 import Dashboard from './pages/Dashboard';
 import Banners from './pages/Banners';
 import Announcements from './pages/Announcements';
+import Releases from './pages/Releases';
 import RemoteConfig from './pages/RemoteConfig';
 
 const { Header, Sider, Content } = Layout;
@@ -19,6 +21,7 @@ const items = [
   { key: 'dashboard', icon: <DashboardOutlined />, label: '仪表盘' },
   { key: 'banners', icon: <PictureOutlined />, label: '首页 Banner' },
   { key: 'announcements', icon: <NotificationOutlined />, label: '公告' },
+  { key: 'releases', icon: <CloudUploadOutlined />, label: '版本发布' },
   { key: 'config', icon: <SettingOutlined />, label: '远程配置' },
 ];
 
@@ -116,6 +119,7 @@ export default function App() {
               {page === 'dashboard' && <Dashboard />}
               {page === 'banners' && <Banners />}
               {page === 'announcements' && <Announcements />}
+              {page === 'releases' && <Releases />}
               {page === 'config' && <RemoteConfig />}
             </Content>
           </Layout>

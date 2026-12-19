@@ -14,8 +14,20 @@ abstract final class AppInfo {
   /// 与 pubspec 的 `version` 保持一致。
   static const String version = '0.1.0';
 
+  /// 与 Android 安装包 versionCode 保持一致（ARM64 分包在 pubspec 构建号上加 2000）。
+  /// 运行时优先从系统读取；此常量用于非 Android 调试与测试兜底。
+  static const int versionCode = 2003;
+
   /// 构建标识（用户可见，不使用内部阶段编号）。
   static const String buildLabel = '正式版';
+
+  /// 更新清单验签公钥（Ed25519 raw 公钥 base64，ADR 0033）。
+  /// 私钥只保存在服务器受保护路径，不进入 Git。
+  static const String releasePublicKey =
+      'gVrpBerxmTuKD9nW9dy15Pdq5N0fQrmagb83mlpfyqU=';
+
+  /// 与服务器发布签名公钥对应的短标识。
+  static const String releaseKeyId = '09857836c76bb7d9';
 
   /// 开发者署名（永久产品原则 15）。
   static const String developer = 'BillWGong';

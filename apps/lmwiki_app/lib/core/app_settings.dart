@@ -177,6 +177,8 @@ final class AppSettings {
     this.analyticsDeviceId,
     this.seenAnnouncementIds = const <int>[],
     this.announcementDailySeen = const <String, String>{},
+    this.lastUpdateCheckAt,
+    this.skippedUpdateVersionCode,
   });
 
   static const AppSettings defaults = AppSettings();
@@ -234,6 +236,12 @@ final class AppSettings {
   /// 「每日一次」公告上次展示的本地日期：`公告 id -> YYYY-MM-DD`。
   final Map<String, String> announcementDailySeen;
 
+  /// 上次检查应用更新的时间（UTC）；用于 24 小时自动检查节流。
+  final DateTime? lastUpdateCheckAt;
+
+  /// 用户选择「跳过当前版本」的 versionCode；只影响自动提示。
+  final int? skippedUpdateVersionCode;
+
   bool get hasAnalyticsConsent =>
       analyticsConsentVersion >= AppSettings.privacyVersion;
 
@@ -261,6 +269,9 @@ final class AppSettings {
     String? analyticsDeviceId,
     List<int>? seenAnnouncementIds,
     Map<String, String>? announcementDailySeen,
+    DateTime? lastUpdateCheckAt,
+    int? skippedUpdateVersionCode,
+    bool clearSkippedUpdateVersionCode = false,
   }) {
     return AppSettings(
       theme: theme ?? this.theme,
@@ -288,6 +299,10 @@ final class AppSettings {
       seenAnnouncementIds: seenAnnouncementIds ?? this.seenAnnouncementIds,
       announcementDailySeen:
           announcementDailySeen ?? this.announcementDailySeen,
+      lastUpdateCheckAt: lastUpdateCheckAt ?? this.lastUpdateCheckAt,
+      skippedUpdateVersionCode: clearSkippedUpdateVersionCode
+          ? null
+          : (skippedUpdateVersionCode ?? this.skippedUpdateVersionCode),
     );
   }
 
@@ -323,6 +338,8 @@ final class AppSettings {
     'analyticsDeviceId': analyticsDeviceId,
     'seenAnnouncementIds': seenAnnouncementIds,
     'announcementDailySeen': announcementDailySeen,
+    'lastUpdateCheckAt': lastUpdateCheckAt?.toUtc().toIso8601String(),
+    'skippedUpdateVersionCode': skippedUpdateVersionCode,
   };
 
   /// 容错解析：字段缺失或越界时退回默认值，不因一个坏字段丢弃全部设置。
@@ -389,6 +406,12 @@ final class AppSettings {
         }
       }
     }
+    final rawLastCheck = json['lastUpdateCheckAt'];
+    final lastCheck = rawLastCheck is String
+        ? DateTime.tryParse(rawLastCheck)?.toUtc()
+        : null;
+    final rawSkipped = json['skippedUpdateVersionCode'];
+    final skipped = rawSkipped is int && rawSkipped > 0 ? rawSkipped : null;
     return AppSettings(
       theme: ThemePreference.fromWire(json['theme'] as String?),
       readingFont: ReadingFont.fromWire(json['readingFont'] as String?),
@@ -419,6 +442,8 @@ final class AppSettings {
       analyticsDeviceId: deviceId,
       seenAnnouncementIds: seenIds,
       announcementDailySeen: Map<String, String>.unmodifiable(daily),
+      lastUpdateCheckAt: lastCheck,
+      skippedUpdateVersionCode: skipped,
     );
   }
 }

@@ -13,6 +13,7 @@ abstract final class AppRoutes {
   static const String me = '/me';
   static const String settings = '/settings';
   static const String settingsAbout = '/settings/about';
+  static const String settingsUpdate = '/settings/update';
   static const String settingsStorage = '/settings/storage';
   static const String settingsDiagnostics = '/settings/diagnostics';
   static const String settingsNetworkDiagnostics =
@@ -197,6 +198,7 @@ const Set<String> _knownPaths = <String>{'/', '/search', '/tag', '/dynamics'};
 
 const Set<String> _settingsSubPaths = <String>{
   AppRoutes.settingsAbout,
+  AppRoutes.settingsUpdate,
   AppRoutes.settingsStorage,
   AppRoutes.settingsDiagnostics,
   AppRoutes.settingsNetworkDiagnostics,

@@ -387,6 +387,21 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> clearRecentSearches() =>
       _update((AppSettings s) => s.copyWith(recentSearches: const <String>[]));
 
+  /// 记录一次更新检查时间（用于 24 小时自动检查节流）。
+  Future<void> recordUpdateCheck(DateTime at) => _update(
+    (AppSettings s) => s.copyWith(lastUpdateCheckAt: at.toUtc()),
+  );
+
+  /// 跳过指定 versionCode 的自动更新提示。
+  Future<void> skipUpdateVersion(int versionCode) => _update(
+    (AppSettings s) => s.copyWith(skippedUpdateVersionCode: versionCode),
+  );
+
+  /// 恢复被跳过的版本提示。
+  Future<void> clearSkippedUpdateVersion() => _update(
+    (AppSettings s) => s.copyWith(clearSkippedUpdateVersionCode: true),
+  );
+
   Future<void> _applyBudget(AppSettings settings) async {
     try {
       final services = await ref.read(bootstrapProvider.future);

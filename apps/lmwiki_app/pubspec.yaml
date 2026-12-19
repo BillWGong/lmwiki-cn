@@ -28,6 +28,10 @@ dependencies:
   webview_flutter_android: ^4.14.1
   path: ^1.9.1
   share_plus: ^13.3.1
+  # 应用内更新：哈希、更新清单 Ed25519 验签与 APK ABI 检查（ADR 0033）。
+  crypto: ^3.0.8
+  cryptography: ^2.9.0
+  archive: ^4.0.0
 
   # SQLite 原生库不再通过 sqlite3_flutter_libs 提供：
   # package:sqlite3 3.x 使用 build hooks（native assets）把带 FTS5 的 libsqlite3

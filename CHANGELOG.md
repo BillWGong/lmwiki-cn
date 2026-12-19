@@ -1,28 +1,38 @@
 # 变更记录
 
-## 0.1.0 — SEARCH-01 搜索修复（2026-12-19）
+## 0.1.0 — 5.5.1 Hotfix（2026-12-19，正式发布）
 
-- 修复真机搜索「鲤鱼」零结果：正式词条 `/liyuace-zao-qi-shi-pin` 标签含「血腥内容」，
+> 发布说明边界：本热修复包包含 5.5.1 冷启动统计上报修复与 SEARCH-01 搜索修复。
+> 真机统计上报端到端尚未完成最终验证，本说明不声称统计上报已通过真机验收；
+> 各项真机体验仍以负责人人工验收结果为准。
+
+- 统计（5.5.1）：修复冷启动同意隐私后 `app_open` 未上报——`AnalyticsGate`
+  改为监听上报器就绪后于帧后上报一次；仅自动化覆盖，真机端到端待验证。
+- 搜索（SEARCH-01）：
+
+  - 修复真机搜索「鲤鱼」零结果：正式词条 `/liyuace-zao-qi-shi-pin` 标签含「血腥内容」，
   按 `CONTENT_POLICY` 3.2 为受限词条；旧搜索强制 `tier='normal'` 将其整体过滤。
   现允许受限词条仅按标题/标签命中，返回受限标记、无摘要、不进入正文层并仍走拦截页；
   正文 FTS 继续只覆盖 `tier='normal'` 且不写入受限正文。
-- 标题召回：L3 使用 `LIKE ? ESCAPE '\'` 连续子串回退（转义 `% _ \`、全部参数绑定），
-  覆盖单字/双字/中文子串；L3b 去符号与空格压紧（`911`/`9 11` ↔ `9·11`）；
-  新增当前 slug 路径匹配（`liyuace`）；空格分段按段 AND（`爱眼 配乐`）；
-  标题精确/前缀/子串始终优先于别名/slug/标题 FTS/正文。
-- 越南语与 Unicode：`segmentForFts` 保留全部 Unicode 字母/数字/组合变音符；
-  `search_title`/`search_body` 改用 `unicode61 remove_diacritics 2`；
-  schema v4 升级自动重建派生搜索索引，保留收藏、历史、正文缓存与设置。
-- 索引新鲜度：`SearchResults` 增加 `indexIndexedAt`/`indexStale`（24h）；
-  启动/回前台过期后台全量刷新；搜索零结果且过期时后台刷新一次并自动重搜；
-  零结果提供「更新词条目录」、过期结果提供「更新」；文案改为「本地索引中没有匹配的词条」。
-- 归档隔离：`/deleted:`、`/deleted-info:` 明确为特殊官方页面，不进入索引、搜索、正文缓存
-  或与正式词条合并；归档独立索引/展示策略仅完成研究，未实现。
-- 新增真实 1315 条语料回归/抽样/性能/旧库迁移测试与 `research/reports/11_search_audit.json`、
-  ADR 0032；核心 207 通过 + 2 skipped，App 213 通过 + 32 skipped，analyze 均 0 issue。
-- ARM64 Release 修复包 `lmwiki-0.1.0-search01-arm64.apk`（versionName `0.1.0` /
-  versionCode `2003`，23,293,524 bytes，SHA-256 `d7792921…edbef4e1`）；
-  线上官网暂未替换，待负责人真机验收；未进入 Phase 6。
+  - 标题召回：L3 使用 `LIKE ? ESCAPE '\'` 连续子串回退（转义 `% _ \`、全部参数绑定），
+    覆盖单字/双字/中文子串；L3b 去符号与空格压紧（`911`/`9 11` ↔ `9·11`）；
+    新增当前 slug 路径匹配（`liyuace`）；空格分段按段 AND（`爱眼 配乐`）；
+    标题精确/前缀/子串始终优先于别名/slug/标题 FTS/正文。
+  - 越南语与 Unicode：`segmentForFts` 保留全部 Unicode 字母/数字/组合变音符；
+    `search_title`/`search_body` 改用 `unicode61 remove_diacritics 2`；
+    schema v4 升级自动重建派生搜索索引，保留收藏、历史、正文缓存与设置。
+  - 索引新鲜度：`SearchResults` 增加 `indexIndexedAt`/`indexStale`（24h）；
+    启动/回前台过期后台全量刷新；搜索零结果且过期时后台刷新一次并自动重搜；
+    零结果提供「更新词条目录」、过期结果提供「更新」；文案改为「本地索引中没有匹配的词条」。
+  - 归档隔离：`/deleted:`、`/deleted-info:` 明确为特殊官方页面，不进入索引、搜索、正文缓存
+    或与正式词条合并；归档独立索引/展示策略仅完成研究，未实现。
+  - 新增真实 1315 条语料回归/抽样/性能/旧库迁移测试与 `research/reports/11_search_audit.json`、
+    ADR 0032；核心 207 通过 + 2 skipped，App 213 通过 + 32 skipped，analyze 均 0 issue。
+- ARM64 Release 热修复包：本地构建产物 `lmwiki-0.1.0-search01-arm64.apk`，
+  官网发布文件名 `lmwiki-0.1.0-hotfix-arm64.apk`（同一文件，versionName `0.1.0` /
+  versionCode `2003`，23,293,524 bytes，SHA-256 `d7792921fa54800f6a15c0cf678293ddcee7ac86ccc68fec8fc8dce9edbef4e1`）；
+  已替换官网直链与 README；APK v2 签名，证书与 0.1.0 正式版一致（可直接覆盖升级）。
+  真机人工验收由负责人完成；未进入 Phase 6。
 
 ## 0.1.0 — 正式版（2026-12-17）
 

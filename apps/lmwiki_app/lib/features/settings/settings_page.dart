@@ -118,6 +118,11 @@ class SettingsPage extends ConsumerWidget {
                     title: '关于',
                     children: <Widget>[
                       _SettingRow(
+                        label: '检查更新',
+                        value: '版本 ${AppInfo.version}',
+                        onTap: () => context.push(AppRoutes.settingsUpdate),
+                      ),
+                      _SettingRow(
                         label: '关于与授权',
                         value: '',
                         onTap: () => context.push(AppRoutes.settingsAbout),

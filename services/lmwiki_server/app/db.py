@@ -68,6 +68,28 @@ CREATE TABLE IF NOT EXISTS config (
     value TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS releases (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    version_name TEXT NOT NULL,
+    version_code INTEGER NOT NULL,
+    channel TEXT NOT NULL DEFAULT 'stable',
+    status TEXT NOT NULL DEFAULT 'draft',
+    changelog TEXT NOT NULL DEFAULT '',
+    apk_url TEXT NOT NULL,
+    apk_size INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    abi TEXT NOT NULL,
+    min_version_code INTEGER NOT NULL DEFAULT 0,
+    package_name TEXT,
+    min_sdk INTEGER,
+    storage_name TEXT,
+    manifest_signature TEXT,
+    signing_key_id TEXT,
+    published_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
 
 # 唯一索引承担去重：启动/前台每天每安装一次，登录每天每用户一次。
@@ -144,10 +166,29 @@ def _migrate(connection: sqlite3.Connection) -> None:
     connection.executescript(INDEXES)
 
 
+RELEASE_INDEXES = """
+CREATE INDEX IF NOT EXISTS idx_releases_lookup
+    ON releases(status, channel, abi, version_code);
+CREATE INDEX IF NOT EXISTS idx_releases_version
+    ON releases(version_code);
+"""
+
+
 def init_db() -> None:
     with connect() as connection:
         connection.executescript(TABLES)
+        connection.executescript(RELEASE_INDEXES)
         _migrate(connection)
+
+
+def data_dir() -> str:
+    path = os.environ.get("LMWIKI_DB_PATH", "lmwiki_admin.db")
+    return os.path.dirname(os.path.abspath(path))
+
+
+def releases_dir() -> str:
+    configured = os.environ.get("LMWIKI_RELEASE_DIR", "").strip()
+    return configured or os.path.join(data_dir(), "releases")
 
 
 def prune_events(connection: sqlite3.Connection) -> int:

@@ -80,8 +80,94 @@ export interface Stats {
   totals: { devices: number; opens: number; logins: number };
 }
 
+export type ReleaseChannel = 'stable' | 'beta';
+export type ReleaseStatus = 'draft' | 'published' | 'withdrawn';
+
+export interface Release {
+  id: number;
+  version_name: string;
+  version_code: number;
+  channel: ReleaseChannel;
+  status: ReleaseStatus;
+  changelog: string;
+  apk_url: string;
+  apk_size: number;
+  sha256: string;
+  abi: string;
+  min_version_code: number;
+  package_name?: string | null;
+  min_sdk?: number | null;
+  storage_name?: string | null;
+  signature?: string | null;
+  signature_algorithm?: string;
+  signing_key_id?: string | null;
+  published_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export type ReleaseInput = Omit<
+  Release,
+  | 'id'
+  | 'status'
+  | 'signature'
+  | 'signature_algorithm'
+  | 'signing_key_id'
+  | 'published_at'
+  | 'created_at'
+  | 'updated_at'
+>;
+
 export const api = {
   stats: () => request<Stats>('/api/v1/admin/stats?days=30'),
+  releases: {
+    list: () => request<Release[]>('/api/v1/admin/releases'),
+    create: (body: ReleaseInput) =>
+      request<Release>('/api/v1/admin/releases', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    update: (id: number, body: Partial<ReleaseInput>) =>
+      request<Release>(`/api/v1/admin/releases/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      }),
+    remove: (id: number) =>
+      request<{ status: string }>(`/api/v1/admin/releases/${id}`, {
+        method: 'DELETE',
+      }),
+    publish: (id: number) =>
+      request<Release>(`/api/v1/admin/releases/${id}/publish`, {
+        method: 'POST',
+      }),
+    withdraw: (id: number) =>
+      request<Release>(`/api/v1/admin/releases/${id}/withdraw`, {
+        method: 'POST',
+      }),
+    upload: async (
+      file: File,
+      fields: { channel: ReleaseChannel; changelog: string; min_version_code: number },
+    ) => {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('channel', fields.channel);
+      form.append('changelog', fields.changelog);
+      form.append('min_version_code', String(fields.min_version_code));
+      const headers = new Headers();
+      const token = getToken();
+      if (token) headers.set('Authorization', `Bearer ${token}`);
+      const response = await fetch(`${base}/api/v1/admin/releases/upload`, {
+        method: 'POST',
+        headers,
+        body: form,
+      });
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(`${response.status} ${text}`);
+      }
+      return (await response.json()) as Release;
+    },
+  },
   banners: {
     list: () => request<Banner[]>('/api/v1/admin/banners'),
     create: (body: Omit<Banner, 'id'>) =>
