@@ -1,7 +1,7 @@
 # 后台管理平台（Phase 5.5）
 
-> 状态：**未开始**。本文是规格与架构，不代表已实现或已部署。
-> 关联：`ARCHITECTURE.md`、`NETWORK.md`、`PRIVACY.md`、`PROJECT_STATE.md`。
+> 状态：**已实现并部署**（Banner、公告、远程配置、使用统计与版本发布管理）。
+> 关联：`ARCHITECTURE.md`、`NETWORK.md`、`PRIVACY.md`、`PROJECT_STATE.md`、ADR 0033。
 
 ## 1. 目标与边界
 
@@ -78,13 +78,22 @@ docs/                   规格与部署文档
 - 开源客户端可被修改，不宣称不可绕过的设备封禁；服务端是最终判断方。
 - 不实现远程删除本地数据、远程执行代码或隐蔽控制。
 
-### 4.5 版本管理
+### 4.5 版本管理（已实现，ADR 0033）
 
-- 版本号、VersionCode、更新日志、支持 ABI、APK 地址、大小、SHA-256。
-- 发布状态、最低支持版本、更新提示策略。
-- 客户端：手动检查、合理自动频率、ABI 选择、下载进度、完整性/签名校验、
-  正常安装流程；不静默安装。
-- 校验值不等于发布者身份认证；正式签名迁移留到发布准备阶段。
+- 字段：`versionName`、`versionCode`、发布时间、Markdown 更新日志、APK 下载地址、
+  文件大小、SHA-256、CPU ABI、最低兼容 `minVersionCode`、渠道（Stable/Beta）、
+  状态（草稿/正式发布/撤回）。
+- 上传 APK：服务端解析二进制 `AndroidManifest.xml` 与 `lib/<abi>/` 得到包名、
+  versionCode、versionName、minSdk、ABI、大小与 SHA-256；或配置可信 HTTPS 地址。
+- 发布：管理员鉴权，要求独立 Ed25519 私钥签名清单（私钥只存服务器受保护文件，
+  600 权限，不入 Git）；禁止发布同版本或低于在线版本的版本。
+- 撤回：公开接口立即不再返回；已发布/已撤回记录不可编辑。
+- 公开版本检查：`GET /api/v1/releases/latest`，无需登录，不携带安装标识/账号/Cookie，
+  不依赖统计授权；客户端拒绝降级并验证清单签名。
+- 客户端：启动后非阻塞检查，24 小时自动节流，设置页手动检查；下载进度、取消、重试；
+  校验大小、SHA-256、ABI、包名、versionCode、签名兼容性；Android 系统安装器覆盖安装，
+  不静默安装、不绕过权限确认。
+- 正式发行版本号只使用 `vMAJOR.MINOR.PATCH`（ADR 0034）；内部 Phase 编号不是发行版本。
 
 ### 4.6 用户反馈
 
@@ -100,14 +109,16 @@ GET  /api/v1/config                远程配置（Banner/公告/功能开关）
 GET  /api/v1/announcements         有效公告
 POST /api/v1/telemetry/events      可选聚合事件（匿名安装 UUID）
 POST /api/v1/feedback              用户反馈
-GET  /api/v1/releases/latest       版本信息（按 ABI/版本）
+GET  /api/v1/releases/latest       公开版本检查（channel/abi/version_code，无登录）
+GET  /api/v1/releases/public-key   发布清单验签公钥（Ed25519）
+GET  /api/v1/releases/files/{sha}.apk 已上传 APK 下载
 GET  /api/v1/health                服务健康
 
 POST /admin/api/login              管理员登录
 GET  /admin/api/dashboard          统计
 CRUD /admin/api/banners            Banner
 CRUD /admin/api/announcements      公告
-CRUD /admin/api/releases           版本
+CRUD /api/v1/admin/releases        版本草稿、上传、发布、撤回
 GET  /admin/api/feedback           反馈
 CRUD /admin/api/access-rules       访问控制
 ```
@@ -130,11 +141,11 @@ CRUD /admin/api/access-rules       访问控制
 
 1. ~~本地服务骨架 + 数据库 + 管理端登录~~ 已完成（令牌登录，非账号密码）。
 2. ~~配置/公告/Banner~~ 已完成本地 CRUD；客户端只读对接待服务器地址。
-3. 版本管理 + 反馈：未实现。
+3. ~~版本管理~~ 已完成（草稿/发布/撤回、APK 上传元数据与 SHA-256、Ed25519 清单签名、客户端 v0.2.0 更新流程）；反馈仍未实现。
 4. ~~统计~~ 已完成匿名安装、DAU/WAU/MAU、版本分布与请求计数。
 5. ~~生产部署~~ 已完成：`https://lmwikiapp.lz-s.cn`（HTTPS、systemd、certbot 自动续期）；官网为 `https://lmwiki.lz-s.cn`。
 
-## 8. 当前实现（生产，2026-12-17）
+## 8. 当前实现（生产，2026-12-19）
 
 | 项 | 位置 / 状态 |
 | --- | --- |
@@ -142,17 +153,19 @@ CRUD /admin/api/access-rules       访问控制
 | 管理端 | `apps/lmwiki_admin`（React + TypeScript + Ant Design + Vite） |
 | 官网 | `apps/lmwiki_web`（静态单页，无外部依赖） |
 | 部署 | `deploy/baota/` 模板；生产由 systemd + Nginx + Let's Encrypt 运行 |
-| 测试 | `pytest` 9 项通过；`npm run build` 通过 |
-| 公开 API | `/api/v1/health`、`/api/v1/config`、`/api/v1/events`、`/api/v1/events/batch` |
-| 客户端接入 | 公告、首页 Banner 与远程配置（`/api/v1/config`）；使用统计（`/api/v1/events/batch`） |
-| 管理 API | `/api/v1/admin/banners`、`/api/v1/admin/announcements`、`/api/v1/admin/config`、`/api/v1/admin/stats` |
+| 测试 | `pytest` 20 项通过；`npm run build` 通过 |
+| 公开 API | `/api/v1/health`、`/api/v1/config`、`/api/v1/events`、`/api/v1/events/batch`、`/api/v1/releases/latest`、`/api/v1/releases/public-key`、`/api/v1/releases/files/{sha}.apk` |
+| 客户端接入 | 公告、首页 Banner 与远程配置；使用统计；应用内更新（v0.2.0） |
+| 管理 API | `/api/v1/admin/banners`、`/api/v1/admin/announcements`、`/api/v1/admin/config`、`/api/v1/admin/stats`、`/api/v1/admin/releases`（含 `/upload`、`/{id}/publish`、`/{id}/withdraw`） |
 | 鉴权 | `Authorization: Bearer <LMWIKI_ADMIN_TOKEN>`；未配置令牌时管理接口返回 503 |
+| 运行环境 | `LMWIKI_PUBLIC_BASE_URL=https://lmwikiapp.lz-s.cn`；`LMWIKI_RELEASE_DIR`；`LMWIKI_RELEASE_SIGNING_KEY_FILE`（Ed25519 私钥，600 权限，仅服务器本地） |
+| Nginx | `lmwikiapp.lz-s.cn` 的 `/api/` 允许 `client_max_body_size 300m` 以支持 APK 上传 |
 
 实现边界：
 
 - 不代理 Wiki 正文，不接管 Wikidot 认证，不保存 Cookie 或账号。
 - 统计只使用用户同意后上报的随机安装 UUID；不采集 IMEI/MAC/序列号/硬件指纹。
+- 版本检查不发送安装 UUID，与统计授权相互独立；更新下载只允许 HTTPS。
 - 只按日聚合请求数，不保存原始 IP 日志；日志保留策略见部署文档。
 - 管理端令牌存于 `sessionStorage`，关闭浏览器会话即失效。
-- 版本管理、用户反馈、访问控制、2FA、审计日志与 ECharts 图表尚未实现。
-- **未连接任何生产服务器；客户端尚未接入远程配置。**
+- 用户反馈、访问控制、2FA、审计日志与 ECharts 图表尚未实现。

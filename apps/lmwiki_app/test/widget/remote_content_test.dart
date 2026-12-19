@@ -160,7 +160,7 @@ void main() {
             body: '',
             kind: 'notice',
             frequency: 'always',
-            minVersion: '0.2.0',
+            minVersion: '0.3.0',
           ),
         ],
       ),

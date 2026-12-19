@@ -21,10 +21,33 @@ import 'update_platform.dart';
 
 final class DownloadCancelToken {
   bool _cancelled = false;
+  final List<void Function()> _listeners = <void Function()>[];
 
   bool get isCancelled => _cancelled;
 
-  void cancel() => _cancelled = true;
+  void addListener(void Function() listener) {
+    if (_cancelled) {
+      listener();
+      return;
+    }
+    _listeners.add(listener);
+  }
+
+  void removeListener(void Function() listener) {
+    _listeners.remove(listener);
+  }
+
+  void cancel() {
+    if (_cancelled) return;
+    _cancelled = true;
+    final copy = List<void Function()>.of(_listeners);
+    _listeners.clear();
+    for (final listener in copy) {
+      try {
+        listener();
+      } catch (_) {}
+    }
+  }
 }
 
 final class _DigestSink implements Sink<crypto.Digest> {
@@ -46,6 +69,7 @@ final class UpdateService {
     required this.dataDirectory,
     DateTime Function()? now,
     HttpClient Function()? clientFactory,
+    this.pinnedPublicKeyBase64,
   }) : _now = now ?? DateTime.now,
        _clientFactory = clientFactory ?? HttpClient.new;
 
@@ -54,6 +78,9 @@ final class UpdateService {
   final Directory dataDirectory;
   final DateTime Function() _now;
   final HttpClient Function() _clientFactory;
+
+  /// 测试用固定公钥；生产为空时使用内置公钥 `AppInfo.releasePublicKey`。
+  final String? pinnedPublicKeyBase64;
 
   static const Duration requestTimeout = Duration(seconds: 10);
   static const Duration streamTimeout = Duration(seconds: 30);
@@ -140,7 +167,7 @@ final class UpdateService {
       }
       final verified = await verifyManifestSignature(
         manifest,
-        publicKeyBase64: publicKeyBase64,
+        publicKeyBase64: publicKeyBase64 ?? pinnedPublicKeyBase64,
       );
       if (!verified) {
         throw const UpdateException(
@@ -311,15 +338,50 @@ final class UpdateService {
       final hashSink = _DigestSink();
       final hash = crypto.sha256.startChunkedConversion(hashSink);
       var received = 0;
-      await for (final chunk in response.timeout(streamTimeout)) {
-        if (cancelToken?.isCancelled ?? false) throw const UpdateCancelled();
-        received += chunk.length;
-        if (received > manifest.apkSize) {
-          throw const UpdateException('安装包大小与预期不一致，请重新下载。');
+      final done = Completer<void>();
+      late StreamSubscription<List<int>> subscription;
+      void onCancelRequested() {
+        if (!done.isCompleted) {
+          done.completeError(const UpdateCancelled());
         }
-        sink.add(chunk);
-        hash.add(chunk);
-        onProgress(received, manifest.apkSize);
+        unawaited(subscription.cancel());
+      }
+
+      subscription = response.listen(
+        (List<int> chunk) {
+          if (done.isCompleted) return;
+          if (cancelToken?.isCancelled ?? false) {
+            onCancelRequested();
+            return;
+          }
+          received += chunk.length;
+          if (received > manifest.apkSize) {
+            if (!done.isCompleted) {
+              done.completeError(
+                const UpdateException('安装包大小与预期不一致，请重新下载。'),
+              );
+            }
+            unawaited(subscription.cancel());
+            return;
+          }
+          sink!.add(chunk);
+          hash.add(chunk);
+          onProgress(received, manifest.apkSize);
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          if (!done.isCompleted) done.completeError(error, stackTrace);
+        },
+        onDone: () {
+          if (!done.isCompleted) done.complete();
+        },
+        cancelOnError: true,
+      );
+      cancelToken?.addListener(onCancelRequested);
+      try {
+        await done.future.timeout(streamTimeout);
+      } finally {
+        cancelToken?.removeListener(onCancelRequested);
+        await subscription.cancel();
       }
       await sink.flush();
       await sink.close();

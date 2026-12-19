@@ -454,3 +454,20 @@ P5-06 → P6-07；P5-10 → P6-07
 
 归档记录展示策略本轮只做研究：`deleted:` / `deleted-info:` 不进入索引与搜索，
 站内链接交官方网页；归档独立索引/展示列表需另立任务与 ADR，未实现。
+
+## 15. Phase 5.6 应用内更新（正式发行 v0.2.0）
+
+> 关联：`docs/adr/0033-in-app-update-and-signed-release-manifest.md`、
+> `docs/adr/0034-release-version-numbering.md`、`docs/ADMIN_SYSTEM.md` §4.5。
+> 内部 Phase 5.6 仅用于任务台账，不对外作为发行版本号。
+
+| ID | 任务 | 优先级 | 验收 | 状态 |
+| --- | --- | --- | --- | --- |
+| P5.6-01 | 后台版本发布管理：`releases` 表、草稿/发布/撤回、APK 上传自动解析元数据与 SHA-256、可信 HTTPS 地址配置 | P0 | `services/lmwiki_server/tests/test_releases.py`、管理端「版本发布」构建通过 | done |
+| P5.6-02 | 公开版本检查 API：无登录、无安装标识、不依赖统计；按渠道/ABI/versionCode 返回且拒绝降级 | P0 | `test_releases.py`（公开接口、渠道、撤回、无统计写入） | done |
+| P5.6-03 | 版本清单独立 Ed25519 签名与客户端内置公钥验签；私钥只存服务器、不进 Git | P0 | `test_releases.py`、`update_service_test.dart`（篡改/错误公钥拒绝） | done |
+| P5.6-04 | 客户端更新检查：启动非阻塞、24h 节流、设置页「检查更新」、versionCode 比较、异步设置竞争防护 | P0 | `update_controller_test.dart`、`update_ui_test.dart`、`settings_flow_test.dart` | done |
+| P5.6-05 | 更新弹窗与页面：C+ 设计体系、稍后/跳过/恢复、下载进度/取消/重试、更新日志纯文本渲染 | P0 | `update_ui_test.dart` | done |
+| P5.6-06 | 下载与安装校验：HTTPS 重定向校验、大小/SHA-256/ABI/包名/versionCode/签名兼容性、FileProvider 系统安装器、安装权限与取消处理、清理旧包并保留数据 | P0 | `update_service_test.dart`、`update_controller_test.dart`、本地 HTTPS 与伪造 APK 测试 | done（真机安装交互待负责人验收） |
+| P5.6-07 | 生产部署与发布：后台部署、签名私钥配置、v0.1.1 清单登记、v0.2.0 ARM64 APK、官网/README/Tags/Releases | P0 | 线上 `/api/v1/releases/latest` 与客户端验签；`lmwiki-0.2.0-arm64.apk` | done（真机待验收） |
+| P5.6-08 | v0.2.0 真机人工验收（更新弹窗、下载、权限、系统安装、取消、覆盖安装数据保留） | P0 | 负责人 Android 真机验收；`adb install -r` 保留用户数据 | pending |

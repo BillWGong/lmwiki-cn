@@ -123,7 +123,7 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
         message = state.message ?? '已是最新版本。';
         if (release != null) {
           message =
-              '${message!} 当前发布版本 ${release.versionName}（${release.versionCode}）。';
+              '$message 当前发布版本 ${release.versionName}（${release.versionCode}）。';
         }
       case UpdatePhase.error:
         if (release == null) {
@@ -143,39 +143,8 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        if (message != null)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.l),
-              border: Border.all(color: colors.line),
-            ),
-            child: Row(
-              children: <Widget>[
-                if (state.phase == UpdatePhase.checking) ...<Widget>[
-                  const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                if (state.phase == UpdatePhase.upToDate) ...<Widget>[
-                  Icon(Icons.check_circle_outline, size: 18, color: colors.success),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                Expanded(
-                  child: Text(
-                    message,
-                    style: context.text.bodySmall,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (releaseCard != null) releaseCard,
+        ?_messageCard(context, state, message),
+        ?releaseCard,
         if (state.phase == UpdatePhase.downloading) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           _progress(context, state),
@@ -204,6 +173,43 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
         const SizedBox(height: AppSpacing.md),
         _actions(context, ref, state, controller, release),
       ],
+    );
+  }
+
+  Widget? _messageCard(
+    BuildContext context,
+    UpdateState state,
+    String? message,
+  ) {
+    if (message == null) return null;
+    final colors = context.colors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.l),
+        border: Border.all(color: colors.line),
+      ),
+      child: Row(
+        children: <Widget>[
+          if (state.phase == UpdatePhase.checking) ...<Widget>[
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+          ],
+          if (state.phase == UpdatePhase.upToDate) ...<Widget>[
+            Icon(Icons.check_circle_outline, size: 18, color: colors.success),
+            const SizedBox(width: AppSpacing.sm),
+          ],
+          Expanded(
+            child: Text(message, style: context.text.bodySmall),
+          ),
+        ],
+      ),
     );
   }
 

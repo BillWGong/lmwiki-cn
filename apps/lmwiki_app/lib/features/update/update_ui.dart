@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
+import '../../navigation/app_router.dart';
 import 'update_controller.dart';
 import 'update_models.dart';
 
@@ -235,14 +236,9 @@ class _InlineText extends StatelessWidget {
 
 /// 启动后非阻塞检查更新，并在有新版本时弹出更新弹窗。
 class UpdatePromptHost extends ConsumerStatefulWidget {
-  const UpdatePromptHost({
-    super.key,
-    required this.child,
-    required this.navigatorKey,
-  });
+  const UpdatePromptHost({super.key, required this.child});
 
   final Widget child;
-  final GlobalKey<NavigatorState> navigatorKey;
 
   @override
   ConsumerState<UpdatePromptHost> createState() => _UpdatePromptHostState();
@@ -280,7 +276,8 @@ class _UpdatePromptHostState extends ConsumerState<UpdatePromptHost>
     if (_dialogOpen) return;
     final state = ref.read(updateControllerProvider);
     if (state.phase != UpdatePhase.available || state.release == null) return;
-    final navigator = widget.navigatorKey.currentState;
+    final navigator =
+        ref.read(routerProvider).routerDelegate.navigatorKey.currentState;
     if (navigator == null) return;
     _dialogOpen = true;
     ref.read(updateControllerProvider.notifier).markPrompted();

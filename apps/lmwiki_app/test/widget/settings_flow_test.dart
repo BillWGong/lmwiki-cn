@@ -133,6 +133,7 @@ void main() {
       const Offset(0, -160),
     );
     await tester.pump();
+    expect(find.text('检查更新'), findsOneWidget);
     await tester.tap(find.text('关于与授权'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

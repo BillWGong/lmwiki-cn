@@ -1,15 +1,15 @@
 # 项目状态
 
 > 每次会话开始、上下文压缩恢复、接收新任务、进入新阶段前必须重新读取。
-> 最后更新：2026-12-19（SEARCH-01 P0 搜索缺陷修复、schema v4、ARM64 修复包待真机验收）
+> 最后更新：2026-12-19（v0.1.1 热修复发布、v0.2.0 应用内更新开发与发布、真机待负责人验收）
 
 ## 1. Git 基线
 
 | 项 | 值 |
 | --- | --- |
-| 当前分支 | `phase5.4/client-polish`（已与 `main` 同步为当前稳定版本） |
-| 分支基线 | `ab1227e`（Phase 5.3 最终交付） |
-| 稳定分支 `main` | 当前稳定版本（提交以 `git log` 为准） |
+| 当前分支 | `feature/v0.2.0-in-app-update`（v0.2.0 应用内更新，已合并/推送至 `main` 作为正式发行） |
+| 分支基线 | `ab1227e`（Phase 5.3 最终交付）；v0.1.1 正式基线 `1070efd` |
+| 稳定分支 `main` | 当前正式发行 `v0.2.0`（提交以 `git log` 为准） |
 | 远程仓库 | `https://github.com/BillWGong/lmwiki-cn`（Public，2026-12-17） |
 | Phase 5.4 分支 | `phase5.4/client-polish`（已推送） |
 | Phase 5.3 分支 | `phase5.3/product-quality` @ `ab1227e`（已推送） |
@@ -31,6 +31,7 @@
 | **Phase 5.4 SEARCH-01 热修复** | **开发完成，待真机验收** | P0 搜索缺陷：受限词条按内容政策仅标题/标签可命中、标题 LIKE 回退/slug、Unicode 分词与 `remove_diacritics 2`、schema v4 重建、索引过期后台/主动刷新；提交 `b45c586`，见 `docs/USER_FEEDBACK.md` 第 5 节与 ADR 0032 |
 | **正式发行 v0.1.1（热修复）** | **已发布，待真机验收** | 正式版本号 `v0.1.1`（`versionName 0.1.1` / `versionCode 2004`）；包含内部 Phase 5.5.1 统计修复与 SEARCH-01；`lmwiki-0.1.1-arm64.apk` 已上线官网；内部 Phase 编号不作为发行版本号 |
 | Phase 5.5 | 生产部署完成 | 后台 `https://lmwikiapp.lz-s.cn`（HTTPS、systemd、certbot）；官网 `https://lmwiki.lz-s.cn` 与 APK 直链下载；隐私同意与使用统计 |
+| **Phase 5.6 / 正式发行 v0.2.0** | **已发布，待真机验收** | 应用内更新：后台版本发布管理与 Ed25519 签名清单、客户端检查/弹窗/下载校验/系统安装器；`versionName 0.2.0` / `versionCode 2005`；见 ADR 0033、0034 |
 | Phase 6 | 未开始 | 测试与发布审查；不合并 main |
 
 ## 3. 当前已实现能力（事实）
@@ -62,8 +63,14 @@
   `https://lmwikiapp.lz-s.cn`，HTTPS 证书自动续期。
 - 官网（生产）：`https://lmwiki.lz-s.cn` 单页静态站（`apps/lmwiki_web`，无外部依赖），
   含特性、设计原则、下载、隐私与常见问题；APK 直链
-  `/downloads/lmwiki-0.1.0-arm64.apk`（线上为 0.1.0 正式版；SEARCH-01 修复包尚未替换线上）；
+  `/downloads/lmwiki-0.2.0-arm64.apk`（线上为 v0.2.0 正式版，旧版直链保留）；
   Cloudflare 代理 + 源站 Let's Encrypt（证书续期 dry-run 通过）。
+- 应用内更新（v0.2.0，ADR 0033）：后台「版本发布」管理与公开检查 API
+  `/api/v1/releases/latest`、`/public-key`、`/files/{sha}.apk`；Ed25519 清单签名，
+  客户端内置公钥验签；启动非阻塞检查（24h 节流）与设置页「检查更新」；
+  弹窗支持稍后/跳过/恢复/下载进度/取消/重试；HTTPS 下载并校验大小、SHA-256、ABI、
+  包名、versionCode 与签名兼容；FileProvider 调起系统安装器并处理未知来源权限；
+  安装后清理旧包并保留用户数据。生产明确登记并签名发布 v0.1.1（2004）与 v0.2.0（2005）清单。
 - 使用统计（ADR 0031）：首次启动隐私同意；设置 → 隐私与统计可关闭或重置标识。
   事件覆盖启动/前台、词条打开与登录；后台可看 DAU/WAU/MAU、登录用户、
   词条打开趋势与排行；原始事件保留 90 天。
@@ -72,7 +79,7 @@
   公告支持 `once` / `daily` / `launch` / `always` 与版本范围，已读状态保存在本机设置。
 - 署名：关于页与 README 统一 BillWGong。
 - 字体：内置拉丁/越南语子集，黑体/宋体回退链，OFL 许可。
-- APK：Universal 67.19 MB；ARM64 23.03 MB；签名与已安装版本兼容。
+- APK：v0.2.0 ARM64 23,753,764 bytes（约 22.7 MB，versionCode 2005）；签名与已安装版本兼容。
 
 ## 4. 当前已知问题（Phase 5.4 输入）
 
@@ -89,6 +96,8 @@
 - 原站 Logo 未获书面许可，未替换（BRAND-03）：Launcher 仍为 Flutter 模板图标，
   App 内仍为 `ArchiveMark`；原站 SVG 资源已定位但不得打包。
 - 后台生产部署、客户端统计上报与远程 Banner/公告配置读取已完成（0.1.0）。
+- 应用内更新真机端到端（更新弹窗、未知来源权限、系统安装器、取消与覆盖数据保留）
+  尚未由负责人验收；真机统计上报端到端仍未完成最终验证。
 
 ## 5. 阻塞与待授权
 
@@ -101,12 +110,17 @@
 | 正式发布签名 | 当前为 Debug 证书验收版 | 发布准备阶段处理 |
 | Phase 6 | 未获授权 | 不进入 |
 
-## 6. 质量快照（2026-12-16，Phase 5.5 统计上线）
+## 6. 质量快照（2026-12-19，v0.2.0 应用内更新）
 
-- `lmwiki_core`：185 通过 + 2 skipped；`dart analyze` 0 issue。
-- `lmwiki_app`：211 通过 + 32 skipped；`flutter analyze` 0 issue。
-- `lmwiki_server`：9 项 pytest 通过（批量、去重、登录用户、词条排行、非法事件、Banner 校验与生效时间）。
-- `lmwiki_admin`：`npm run build` 通过，已部署到 `/www/wwwroot/lmwikiapp`。
+- `lmwiki_core`：207 通过 + 2 skipped；`dart analyze` 0 issue。
+- `lmwiki_app`：240 通过 + 32 skipped；`flutter analyze` 0 issue。
+- `lmwiki_server`：20 项 pytest 通过（含 APK 元数据解析、上传/发布/撤回、公开检查、清单签名、签名私钥缺失、无统计写入）。
+- `lmwiki_admin`：`npm run build` 通过，已部署到 `/www/wwwroot/lmwikiapp`（含「版本发布」页）。
+- 生产部署：签名私钥已部署到服务器受保护路径（600，www 用户），
+  `GET /api/v1/releases/public-key` 与客户端内置公钥一致（key id `09857836c76bb7d9`）；
+  已签名发布 v0.1.1（2004）与 v0.2.0（2005）清单；客户端内置公钥对生产清单验签通过。
+- 早先 Phase 5.5 快照（2026-12-16）：`lmwiki_core` 185+2、`lmwiki_app` 211+32、
+  服务端 9 项 pytest；已由本轮全量结果覆盖。
 - 线上：`https://lmwikiapp.lz-s.cn/` 返回 200；`/api/v1/config` 200；
   `/api/v1/admin/stats` 返回新增字段；非法 `article_open` 返回 422。
 - 官网：`https://lmwiki.lz-s.cn/` 200；样式与脚本 200；APK 直链返回
@@ -160,6 +174,28 @@
   （保留用户数据，versionCode 2002 → 2004）并人工验收。统计上报真机端到端尚未验证。
 - 未进入 Phase 6。
 
+### 2026-12-19：v0.2.0 应用内更新
+
+- 正式发行 `v0.2.0`（`versionName 0.2.0` / `versionCode 2005`，pubspec `0.2.0+5`）；
+  内部 Phase 5.6 仅用于任务台账。
+- 后台（生产）：`releases` 表、管理端「版本发布」页、APK 上传自动解析与 SHA-256、
+  Ed25519 清单签名、公开检查 API；Nginx `/api/` 上传上限 300m；私钥位于服务器
+  `/www/wwwroot/lmwiki-admin/data/release-signing.pem`（600，`www:www`，不入库）。
+  生产签名发布 v0.1.1（2004）与 v0.2.0（2005）。
+- 客户端：更新模型/服务/控制器/平台通道/UI 页面、设置项「检查更新」、路由、
+  Android FileProvider 与系统安装器、未知来源权限检查；新增 27 项更新相关测试
+  （`update_service_test` 11、`update_controller_test` 6、`update_ui_test` 8、
+  `app_version_test` 2），并在设置流程测试中断言「检查更新」入口；
+  合计 App 240 通过 + 32 skipped，analyze 0 issue。
+- ARM64 正式包：`apps/lmwiki_app/build/releases/lmwiki-0.2.0-arm64.apk`，
+  23,753,764 bytes（约 22.7 MB），SHA-256
+  `67895fdb236f548c15dca66966de418b74d220f290acd0a41a828734bf25448c`，
+  v2 签名，证书与 v0.1.0/v0.1.1 一致；官网、README、CHANGELOG 与版本清单已更新。
+- 旧包保留：`lmwiki-0.1.0-arm64.apk`（2002）、`lmwiki-0.1.1-arm64.apk`（2004，
+  SHA-256 `4bc83490…4ae148`）未覆盖。
+- 真机：`adb devices` 无设备，未执行安装；应用内更新真机交互与覆盖安装数据保留
+  待负责人验收；真机统计上报端到端仍未最终验证。未进入 Phase 6。
+
 ## 7. 下一步（Phase 5.4 真机复验 → Phase 5.5）
 
 0. 本轮热修复（AUTH-07 / FORUM-02 / FORUM-03 / PROFILE-06）已提交，
@@ -180,4 +216,9 @@
     `lmwiki-0.1.1-arm64.apk`（versionCode 2004）；待负责人真机验收（搜索「鲤鱼」、
     「鲤鱼Ace早期视频」、受限提示与拦截页、索引更新入口、旧库升级保留数据）；
     真机统计上报端到端尚未验证，不宣称已通过真机验收。
-12. 不进入 Phase 6。
+12. 正式发行 `v0.2.0`（应用内更新）已构建并上线：`lmwiki-0.2.0-arm64.apk`
+    （versionCode 2005），后台已签名发布 v0.1.1 与 v0.2.0 版本清单；
+    待负责人真机验收（手动安装/覆盖升级保留数据、设置 → 检查更新、更新弹窗、
+    下载进度/取消、未知来源权限、系统安装器取消与再次安装、安装后旧包清理）。
+    真机统计上报端到端仍未最终验证；不宣称已通过真机验收。
+13. 不进入 Phase 6。

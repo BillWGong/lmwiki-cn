@@ -10,7 +10,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../bootstrap/app_providers.dart';
-import '../../core/app_settings.dart';
 import 'update_models.dart';
 import 'update_platform.dart';
 import 'update_service.dart';
@@ -398,7 +397,7 @@ class UpdateController extends Notifier<UpdateState> {
     _runtime = null;
     final runtime = await _loadRuntime();
     if (!ref.mounted) return;
-    if (runtime.versionCode > release.versionCode) {
+    if (runtime.versionCode >= release.versionCode) {
       try {
         ref.read(updateServiceProvider).cleanupOldPackages(runtime.versionCode);
       } catch (_) {}
