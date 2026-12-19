@@ -171,11 +171,14 @@ L4b slug 520 > L4 别名 500 > L5 标题/标签 FTS 400 > L6 正文 100–299。
 
 ### 5.7 构建与真机
 
-- ARM64 Release APK：`apps/lmwiki_app/build/releases/lmwiki-0.1.0-search01-arm64.apk`，
-  23,293,524 bytes，versionName `0.1.0` / versionCode `2003`（pubspec `0.1.0+3`），
-  SHA-256 `d7792921fa54800f6a15c0cf678293ddcee7ac86ccc68fec8fc8dce9edbef4e1`；
-  上一版 `lmwiki-0.1.0-arm64.apk`（`646eb39d…4bdce7`）保留未覆盖，线上官网暂未替换。
+- 正式发行版本号：`v0.1.1`（`versionName 0.1.1` / `versionCode 2004`，pubspec `0.1.1+4`）；
+  内部 `Phase 5.5.1` 仅作为开发阶段编号，不作为正式发行版本号。
+- ARM64 Release APK：`apps/lmwiki_app/build/releases/lmwiki-0.1.1-arm64.apk`，
+  23,293,524 bytes，SHA-256 `4bc834904c0891c67b47cac20090242e815da79735f1a2fa29eaf6568f4ae148`；
+  已发布到官网 `/downloads/lmwiki-0.1.1-arm64.apk`。
+  上一版 `lmwiki-0.1.0-arm64.apk`（`646eb39d…4bdce7`，versionCode 2002）与内部构建
+  `lmwiki-0.1.0-search01-arm64.apk`（`d7792921…edbef4e1`，versionCode 2003，未分发）保留。
 - 保留用户数据：同包名 `community.lmwiki.lmwiki_app`、同签名；`adb install -r` 覆盖安装，
-  versionCode 2002 → 2003；首次启动数据库 v3 → v4 自动迁移并重建派生搜索索引，
+  versionCode 2002 → 2004；首次启动数据库 v3 → v4 自动迁移并重建派生搜索索引，
   收藏、历史、正文、设置保留。
 - `adb devices` 当前无设备，未执行安装；真机人工验收由负责人完成。未进入 Phase 6。

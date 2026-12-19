@@ -6,7 +6,7 @@
 > 词条内容来自失传媒体中文维基，版权归原作者；正文文本采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.zh) 授权。
 
 <p align="center">
-  <a href="https://lmwiki.lz-s.cn/downloads/lmwiki-0.1.0-hotfix-arm64.apk"><img src="https://img.shields.io/badge/下载-Android%20APK-0F766E?style=for-the-badge&logo=android&logoColor=white" alt="下载 Android APK"></a>
+  <a href="https://lmwiki.lz-s.cn/downloads/lmwiki-0.1.1-arm64.apk"><img src="https://img.shields.io/badge/下载-Android%20APK-0F766E?style=for-the-badge&logo=android&logoColor=white" alt="下载 Android APK"></a>
   <a href="https://lmwiki.lz-s.cn"><img src="https://img.shields.io/badge/官网-lmwiki.lz--s.cn-101010?style=for-the-badge" alt="官网"></a>
   <a href="https://github.com/BillWGong/lmwiki-cn/issues"><img src="https://img.shields.io/badge/反馈-GitHub%20Issues-101010?style=for-the-badge&logo=github&logoColor=white" alt="问题反馈"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/许可证-GPL--3.0-0F766E?style=for-the-badge" alt="GPL-3.0"></a>
@@ -55,12 +55,12 @@
 
 | 项目 | 说明 |
 | --- | --- |
-| 当前版本 | 0.1.0 热修复版（调试证书签名，兼容旧版覆盖升级） |
-| 安装包 | `lmwiki-0.1.0-hotfix-arm64.apk`，约 22.2 MB |
+| 当前版本 | 0.1.1 正式版（热修复，调试证书签名，兼容旧版覆盖升级） |
+| 安装包 | `lmwiki-0.1.1-arm64.apk`，约 22.2 MB |
 | 系统要求 | Android 7.0 及以上，ARM64 设备 |
-| 下载地址 | <https://lmwiki.lz-s.cn/downloads/lmwiki-0.1.0-hotfix-arm64.apk> |
+| 下载地址 | <https://lmwiki.lz-s.cn/downloads/lmwiki-0.1.1-arm64.apk> |
 | 官网 | <https://lmwiki.lz-s.cn> |
-| SHA-256 | `d7792921fa54800f6a15c0cf678293ddcee7ac86ccc68fec8fc8dce9edbef4e1` |
+| SHA-256 | `4bc834904c0891c67b47cac20090242e815da79735f1a2fa29eaf6568f4ae148` |
 
 安装步骤：
 
@@ -95,7 +95,7 @@
 
 **为什么只有 Android？** 项目采用 Android 优先策略，目前只在 Android 真机上开发与验收；iOS 保留工程代码但延期支持，桌面端暂未提供安装包。
 
-**怎么更新？** 下载新的 APK 覆盖安装即可，收藏、历史和设置会保留。0.1.0 热修复版仍使用调试证书签名，可以直接覆盖升级旧版本。
+**怎么更新？** 下载新的 APK 覆盖安装即可，收藏、历史和设置会保留。0.1.1 正式版仍使用调试证书签名，可以直接覆盖升级旧版本。
 
 **会收费或有广告吗？** 不会。应用免费、无广告、无内购。
 

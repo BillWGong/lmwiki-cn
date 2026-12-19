@@ -11,12 +11,12 @@ abstract final class AppInfo {
   /// 副标题：说明它是什么。
   static const String tagline = '失传媒体中文维基的非官方客户端';
 
-  /// 与 pubspec 的 `version` 保持一致。
-  static const String version = '0.1.0';
+  /// 正式发行版本号，与 pubspec 的 `version` 保持一致（不含内部 Phase 编号）。
+  static const String version = '0.2.0';
 
   /// 与 Android 安装包 versionCode 保持一致（ARM64 分包在 pubspec 构建号上加 2000）。
   /// 运行时优先从系统读取；此常量用于非 Android 调试与测试兜底。
-  static const int versionCode = 2003;
+  static const int versionCode = 2005;
 
   /// 构建标识（用户可见，不使用内部阶段编号）。
   static const String buildLabel = '正式版';
