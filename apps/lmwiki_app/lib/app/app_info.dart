@@ -11,8 +11,8 @@ abstract final class AppInfo {
   /// 副标题：说明它是什么。
   static const String tagline = '失传媒体中文维基的非官方客户端';
 
-  /// 与 pubspec 的 `version` 保持一致。
-  static const String version = '0.1.0';
+  /// 正式发行版本号，与 pubspec 的 `version` 保持一致（不含内部 Phase 编号）。
+  static const String version = '0.1.1';
 
   /// 构建标识（用户可见，不使用内部阶段编号）。
   static const String buildLabel = '正式版';

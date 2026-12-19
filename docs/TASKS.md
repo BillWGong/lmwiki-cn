@@ -449,7 +449,7 @@ P5-06 → P6-07；P5-10 → P6-07
 | P5.4-30 | 标题 LIKE 子串回退（转义 + 参数绑定）、去符号压紧、slug 匹配、空格分段 AND；标题层优先于正文 | P0 | `search_search01_test.dart`（6 条回归 + 抽样 + 注入/通配符） | done |
 | P5.4-31 | Unicode 分词与 `unicode61 remove_diacritics 2`（越南语）；schema v4 自动重建搜索索引并保留用户数据 | P0 | `search_migration_test.dart`（v1/v3→v4）、`database_test.dart` | done |
 | P5.4-32 | 索引过期（>24h）后台全量刷新、搜索零结果自动重搜与「更新词条目录」主动刷新；零结果文案限定本地索引 | P1 | `search_reading_test.dart`（主动更新目录并重搜）、`search_search01_test.dart` | done |
-| P5.4-33 | 真实语料性能与回归报告、ARM64 Release APK、文档更新 | P0 | 性能中位 1.3ms；`research/reports/11_search_audit.json`；`lmwiki-0.1.0-search01-arm64.apk`（versionCode 2003） | done（真机待验收） |
+| P5.4-33 | 真实语料性能与回归报告、ARM64 Release APK、文档更新 | P0 | 性能中位 1.3ms；`research/reports/11_search_audit.json`；正式发行 `v0.1.1` `lmwiki-0.1.1-arm64.apk`（versionCode 2004） | done（真机待验收） |
 | P5.4-34 | SEARCH-01 真机人工验收（搜索「鲤鱼」、受限提示、拦截页、索引更新入口） | P0 | 负责人 Android 真机验收；`adb install -r` 保留用户数据 | pending |
 
 归档记录展示策略本轮只做研究：`deleted:` / `deleted-info:` 不进入索引与搜索，

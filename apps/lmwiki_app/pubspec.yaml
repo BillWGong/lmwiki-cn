@@ -3,7 +3,7 @@ description: "失传媒体中文维基的非官方第三方客户端（社区项
 publish_to: 'none'
 
 # 版本号：Phase 3 为 0.x 预览，不声称 1.0 可用。
-version: 0.1.0+3
+version: 0.1.1+4
 
 environment:
   sdk: ^3.13.5

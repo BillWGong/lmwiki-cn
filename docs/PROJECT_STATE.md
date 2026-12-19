@@ -29,6 +29,7 @@
 | Phase 5.3 | 完成开发 | 会话状态、缓存验证、预算开关、通告路由、嵌套回复、字体、APK；真机验收待负责人 |
 | **Phase 5.4** | **热修复完成，待真机复验** | 上下文、身份、主页、网络诊断、动效性能、设置分级、阅读/图库、存储、横屏；2026-12-13 真机热修复 AUTH-07/FORUM-02/FORUM-03/PROFILE-06，BRAND-03 待授权 |
 | **Phase 5.4 SEARCH-01 热修复** | **开发完成，待真机验收** | P0 搜索缺陷：受限词条按内容政策仅标题/标签可命中、标题 LIKE 回退/slug、Unicode 分词与 `remove_diacritics 2`、schema v4 重建、索引过期后台/主动刷新；提交 `b45c586`，见 `docs/USER_FEEDBACK.md` 第 5 节与 ADR 0032 |
+| **正式发行 v0.1.1（热修复）** | **已发布，待真机验收** | 正式版本号 `v0.1.1`（`versionName 0.1.1` / `versionCode 2004`）；包含内部 Phase 5.5.1 统计修复与 SEARCH-01；`lmwiki-0.1.1-arm64.apk` 已上线官网；内部 Phase 编号不作为发行版本号 |
 | Phase 5.5 | 生产部署完成 | 后台 `https://lmwikiapp.lz-s.cn`（HTTPS、systemd、certbot）；官网 `https://lmwiki.lz-s.cn` 与 APK 直链下载；隐私同意与使用统计 |
 | Phase 6 | 未开始 | 测试与发布审查；不合并 main |
 
@@ -118,7 +119,7 @@
   GitHub 仓库已设为 Public，并配置官网主页与 Topics。
 - 后台数据库已迁移：`events` 新增 `username`、`slug` 与三个去重唯一索引。
 - APK（Release，调试证书，与已安装版本签名兼容）：
-  - 统计修复版 ARM64：`lmwiki-5.5.1-arm64.apk`，23,227,748 bytes（约 22.2 MiB），
+  - 内部开发构建（未作为正式发行版本）统计修复版 ARM64：`lmwiki-5.5.1-arm64.apk`，23,227,748 bytes（约 22.2 MiB），
     SHA-256 `d63c8aea…bbef1bcb`；修复冷启动设置异步加载时未上报启动事件
   - 统计版 ARM64（已废弃）：`lmwiki-5.5-arm64.apk`，
     SHA-256 `69cc9626…c3fc446`；首次授权后不会上报，不要继续使用
@@ -146,12 +147,17 @@
 - 迁移：schema v3 → v4（无 DDL；重建派生搜索表），v1/v3→v4 回归通过；
   收藏、历史、正文缓存与设置保留。证据：`research/reports/11_search_audit.json`、
   `docs/USER_FEEDBACK.md` 第 5 节、`docs/adr/0032-search-unicode-policy-and-freshness.md`。
-- ARM64 修复包：`apps/lmwiki_app/build/releases/lmwiki-0.1.0-search01-arm64.apk`，
-  23,293,524 bytes，versionName `0.1.0` / versionCode `2003`（pubspec `0.1.0+3`），
-  SHA-256 `d7792921fa54800f6a15c0cf678293ddcee7ac86ccc68fec8fc8dce9edbef4e1`。
-  上一版 `lmwiki-0.1.0-arm64.apk`（`646eb39d…4bdce7`）未覆盖；线上官网暂未替换。
-- 真机：构建与检查时 `adb devices` 为空，未执行安装；待负责人用
-  `adb install -r` 覆盖安装（保留用户数据，versionCode 2002 → 2003）并人工验收。
+- 正式发行版本号纠正（2026-12-19）：`Phase 5.5.1` 仅为内部开发阶段编号，不是发行版本；
+  正式发行版本统一为 `v0.1.0`（已发布，versionCode 2002）→ 本次热修复 `v0.1.1`
+  （`versionName 0.1.1` / `versionCode 2004`，pubspec `0.1.1+4`）；后续应用内更新功能发行版本为 `v0.2.0`。
+- ARM64 正式热修复包：`apps/lmwiki_app/build/releases/lmwiki-0.1.1-arm64.apk`，
+  23,293,524 bytes，versionName `0.1.1` / versionCode `2004`（pubspec `0.1.1+4`），
+  SHA-256 `4bc834904c0891c67b47cac20090242e815da79735f1a2fa29eaf6568f4ae148`；
+  已发布到官网 `/downloads/lmwiki-0.1.1-arm64.apk` 并更新 README / CHANGELOG。
+- 旧包保留：`lmwiki-0.1.0-arm64.apk`（`646eb39d…4bdce7`，versionCode 2002）与内部构建
+  `lmwiki-0.1.0-search01-arm64.apk`（`d7792921…edbef4e1`，versionCode 2003，未分发）保留未覆盖。
+- 真机：`adb devices` 无设备，未执行安装；待负责人用 `adb install -r` 覆盖安装
+  （保留用户数据，versionCode 2002 → 2004）并人工验收。统计上报真机端到端尚未验证。
 - 未进入 Phase 6。
 
 ## 7. 下一步（Phase 5.4 真机复验 → Phase 5.5）
@@ -170,7 +176,8 @@
 9. 后台：生产部署完成；客户端已接入公告、首页 Banner 与远程配置（0.1.0 正式版）。
 10. 使用统计与远程内容：`lmwiki-0.1.0-arm64.apk` 已构建并上线官网；
     待真机覆盖安装后确认公告弹层、首页 Banner、同意弹层与后台数据。
-11. SEARCH-01 已实现（提交 `b45c586`），修复包
-    `lmwiki-0.1.0-search01-arm64.apk` 已产出；待负责人真机验收（搜索「鲤鱼」、
-    「鲤鱼Ace早期视频」、受限提示与拦截页、索引更新入口、旧库升级保留数据）。
+11. 正式发行 `v0.1.1`（含内部 Phase 5.5.1 统计修复与 SEARCH-01）已上线官网
+    `lmwiki-0.1.1-arm64.apk`（versionCode 2004）；待负责人真机验收（搜索「鲤鱼」、
+    「鲤鱼Ace早期视频」、受限提示与拦截页、索引更新入口、旧库升级保留数据）；
+    真机统计上报端到端尚未验证，不宣称已通过真机验收。
 12. 不进入 Phase 6。
