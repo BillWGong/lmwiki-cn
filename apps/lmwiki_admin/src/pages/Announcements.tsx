@@ -209,7 +209,7 @@ export default function Announcements() {
           <Form.Item
             name="frequency"
             label="展示方式"
-            extra="仅一次 / 每日一次 / 每次冷启动会在首页自动弹窗一次；常驻公告只显示在首页公告条，不自动弹窗。v0.1.0 仅在已同意使用统计时自动弹窗；选择「仅阅读」的用户只看到首页公告条，点击公告条可查看正文。"
+            extra="仅一次 / 每日一次 / 每次冷启动会在首页自动弹窗一次；常驻公告只显示在首页公告条，不自动弹窗。v0.1.x 每次冷启动或进程存活时回到前台（距上次拉取超过 30 分钟）才重新请求公告，且同一进程只自动弹窗一次；修改公告后请彻底结束 App 进程再冷启动验证。"
             rules={[{ required: true }]}
           >
             <Select<AnnouncementFrequency>
