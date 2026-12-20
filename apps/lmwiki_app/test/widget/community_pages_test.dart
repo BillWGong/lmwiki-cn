@@ -140,12 +140,25 @@ void main() {
     await _pump(tester, _environment(transport));
     await tapNav(tester, '我的');
 
-    expect(find.text('正在确认官方会话…'), findsOneWidget);
-    expect(find.text('登录 Wikidot'), findsOneWidget);
-    expect(find.text('论坛与讨论'), findsOneWidget);
-    expect(find.text('站规与联系站务'), findsOneWidget);
+    expect(find.text('正在确认登录状态…'), findsOneWidget);
+    expect(find.text('Wikidot 账号'), findsOneWidget);
+    expect(find.text('登录 Wikidot'), findsNothing);
+    await tester.dragUntilVisible(
+      find.text('帮助与反馈'),
+      find.byType(ListView).first,
+      const Offset(0, -200),
+    );
+    expect(find.text('帮助与反馈'), findsOneWidget);
     expect(find.textContaining('已登录'), findsNothing);
     expect(find.textContaining('Cookie'), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('帮助与反馈'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('论坛与讨论'), findsOneWidget);
+    expect(find.text('站规与联系站务'), findsOneWidget);
   });
 
   testWidgets('论坛板块、主题列表与主题正文可逐级阅读', (WidgetTester tester) async {

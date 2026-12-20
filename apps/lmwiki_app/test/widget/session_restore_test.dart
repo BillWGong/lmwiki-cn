@@ -68,7 +68,7 @@ void main() {
     await tester.pump();
     expect(find.text('H_W'), findsOneWidget);
     expect(find.text('暂时无法确认 · 上次确认的账号'), findsOneWidget);
-    expect(find.text('重新验证会话'), findsOneWidget);
+    expect(find.text('重试'), findsOneWidget);
     expect(find.text('登录 Wikidot'), findsOneWidget);
 
     // 身份只来自本地缓存，未验证前不得显示为已登录。
@@ -110,7 +110,7 @@ void main() {
     // 外部浏览器不启动隐藏 WebView，也不得把缓存身份当作已验证。
     expect(container.read(officialSessionProvider).status,
         OfficialSessionStatus.unverified);
-    expect(find.text('重新验证会话'), findsNothing);
+    expect(find.text('重试'), findsNothing);
   });
 
   testWidgets('官方页面确认登录后持久化公开身份', (WidgetTester tester) async {

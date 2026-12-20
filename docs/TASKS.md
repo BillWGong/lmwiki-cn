@@ -471,3 +471,21 @@ P5-06 → P6-07；P5-10 → P6-07
 | P5.6-06 | 下载与安装校验：HTTPS 重定向校验、大小/SHA-256/ABI/包名/versionCode/签名兼容性、FileProvider 系统安装器、安装权限与取消处理、清理旧包并保留数据 | P0 | `update_service_test.dart`、`update_controller_test.dart`、本地 HTTPS 与伪造 APK 测试 | done（真机安装交互待负责人验收） |
 | P5.6-07 | 生产部署与发布：后台部署、签名私钥配置、v0.1.1 清单登记、v0.2.0 ARM64 APK、官网/README/Tags/Releases | P0 | 线上 `/api/v1/releases/latest` 与客户端验签；`lmwiki-0.2.0-arm64.apk` | done（真机待验收） |
 | P5.6-08 | v0.2.0 真机人工验收（更新弹窗、下载、权限、系统安装、取消、覆盖安装数据保留） | P0 | 负责人 Android 真机验收；`adb install -r` 保留用户数据 | pending |
+
+## 16. Phase 5.7：分范围授权与个人中心/设置重构（C+ 冻结，待发布 v0.2.1）
+
+> 关联：`LICENSING.md`、`THIRD_PARTY_NOTICES.md`、`docs/SKILLS.md`、
+> `docs/PRIVACY_POLICY.md`、`docs/PROJECT_STATE.md`、`CHANGELOG.md`。
+> Phase 5.7.1 收尾后冻结 C+ 设计体系与五入口信息架构，不再进行大范围 UI 重构。
+> 本地提交已完成；未推送、未构建最终 APK、未发布；真机验收尚未进行。
+
+| ID | 任务 | 优先级 | 验收 | 状态 |
+| --- | --- | --- | --- | --- |
+| P5.7-01 | BPL-1.0 分范围授权迁移：`LICENSE`、`LICENSING.md`、`THIRD_PARTY_NOTICES.md`、目录 `NOTICE.md`、`LICENSES/GPL-3.0.txt`、应用内 `assets/legal/` 同步 | P0 | `licensing_assets_test.dart`；历史 GPL 保留、许可证正文未改 | done |
+| P5.7-02 | 安装并升级项目级设计 Skills（`mobile-design`、`ui-ux-pro-max`），记录来源、版本、脚本安全边界与影响 | P1 | `.trae/skills/`、`docs/SKILLS.md`、`.trae/skills/NOTICE.md` | done |
+| P5.7-03 | C+ 设置组件与法律阅读页：分组、导航行、开关、单选/分段、确认、状态提示、空状态与法律文档阅读 | P0 | `settings_components.dart`、`legal_page.dart`、`legal_pages_test.dart` | done |
+| P5.7-04 | 信息架构重构：「我的」仅保留账号/阅读档案/本地草稿/设置/帮助与反馈/关于应用；设置六分类；关于页与 `/settings/about-info` 二级声明页；许可证入口统一「软件许可证」 | P0 | `settings_flow_test.dart`、`community_pages_test.dart`、`phase4_pages_test.dart`、截图 | done |
+| P5.7-05 | Phase 5.7.1 收尾：账号异常标题降权与「重试」、隐私页/政策与实际遥测一致（非完全匿名、收集范围、授权条件、保留期限）、未生成统计标识隐藏重置按钮、0.2.2 仅测试 fixture、窄屏大字体可读性、路径核对 | P0 | `session_restore_test.dart`、`settings_flow_test.dart`、`legal_pages_test.dart`、`phase5_7_1` 截图 | done |
+| P5.7-06 | 自动化回归与截图：`flutter analyze` 0 issue；`flutter test` 249 通过 + 144 skipped；phase5_7_1 golden 50 项通过；重生成 after 与 compare | P0 | `docs/PROJECT_STATE.md`、`docs/screenshots/phase5_6/`、`phase5_7/`、`phase5_7_1/` | done |
+| P5.7-07 | Phase 5.7 / v0.2.1 真机人工验收（「我的」、设置、关于、隐私、更新、诊断、账号异常状态、窄屏大字体、明暗主题） | P0 | 负责人 Android 真机验收；`adb install -r` 保留用户数据 | pending（尚未进行；本轮未构建验收包） |
+| P5.7-08 | 最终验收包构建与发布（ARM64 APK、推送、GitHub Release、签名 OTA 清单、历史 GPL 合规说明） | P0 | 负责人指令后进行；本轮按指令不构建、不推送、不发布 | pending |

@@ -72,7 +72,6 @@ void main() {
     addTearDown(tester.view.reset);
     await _pump(tester, _env());
     await openSettings(tester);
-
     await tester.tap(find.text('阅读'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -89,6 +88,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
+    await tester.dragUntilVisible(
+      find.text('高级设置'),
+      find.byType(ListView).last,
+      const Offset(0, -160),
+    );
+    await tester.pump();
     await tester.tap(find.text('高级设置'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

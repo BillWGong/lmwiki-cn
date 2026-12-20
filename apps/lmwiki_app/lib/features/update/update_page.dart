@@ -1,4 +1,6 @@
 /// 设置 → 检查更新：手动检查、更新日志、下载进度与安装状态（ADR 0033）。
+///
+/// 面向普通用户展示版本、更新说明与操作；版本码、架构等内部字段不在此页暴露。
 library;
 
 import 'dart:async';
@@ -8,10 +10,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_info.dart';
 import '../../bootstrap/app_providers.dart';
+import '../../core/link_launcher.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
-import '../../design_system/components/app_detail_scaffold.dart';
+import '../../design_system/components/archive_mark.dart';
+import '../../design_system/components/settings_components.dart';
 import 'update_controller.dart';
 import 'update_models.dart';
 import 'update_ui.dart';
@@ -43,61 +47,119 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
     final controller = ref.read(updateControllerProvider.notifier);
     final colors = context.colors;
     final configured = ref.watch(appEnvironmentProvider).backendUrl != null;
-    return AppDetailScaffold(
+    return SettingsScaffold(
       title: '检查更新',
       fallbackLocation: '/me',
       child: ListView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.page,
-          vertical: AppSpacing.lg,
-        ),
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
         children: <Widget>[
-          Text('当前版本', style: context.text.subheading),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            '${AppInfo.version}（${AppInfo.versionCode}）· ${AppInfo.buildLabel}',
-            style: context.text.bodySmall.copyWith(color: colors.inkSecondary),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: state.isBusy || !configured
-                  ? null
-                  : controller.checkManually,
-              icon: state.phase == UpdatePhase.checking
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.refresh, size: 18),
-              label: const Text('检查更新'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.lg,
+              AppSpacing.page,
+              0,
+            ),
+            child: Row(
+              children: <Widget>[
+                const ArchiveMark(size: 42),
+                const SizedBox(width: AppSpacing.lg),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        AppInfo.name,
+                        style: context.text.heading.copyWith(
+                          fontSize: 20,
+                          height: 1.3,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        '当前版本 ${AppInfo.version}',
+                        style: context.text.bodySmall.copyWith(
+                          fontSize: 14,
+                          color: colors.inkSecondary,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          if (!configured) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              '当前版本未配置更新服务，可前往官网查看新版本。',
-              style: context.text.caption.copyWith(color: colors.inkTertiary),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.lg,
+              AppSpacing.page,
+              0,
             ),
-          ],
-          const SizedBox(height: AppSpacing.xl),
-          _status(context, ref, state, controller),
-          const SizedBox(height: AppSpacing.xxl),
-          Text('关于更新', style: context.text.subheading),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            '更新检查只发送当前版本号与设备架构，不携带安装标识，也不依赖统计授权。',
-            style: context.text.bodySmall.copyWith(color: colors.inkSecondary),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: state.isBusy || !configured
+                    ? null
+                    : controller.checkManually,
+                icon: state.phase == UpdatePhase.checking
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh, size: 18),
+                label: const Text('检查更新'),
+              ),
+            ),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            '下载完成后会校验安装包完整性、签名与设备架构，再交给 Android 系统安装界面；'
-            '不会静默安装，也不会影响收藏、历史、草稿、登录状态与设置。',
-            style: context.text.bodySmall.copyWith(color: colors.inkSecondary),
+          if (!configured)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.md,
+                AppSpacing.page,
+                0,
+              ),
+              child: SettingsStatusBanner(
+                tone: SettingsStatusTone.warning,
+                title: '更新服务未配置',
+                message: '当前版本未配置更新服务，可前往官网查看新版本。',
+                actionLabel: '访问官网',
+                onAction: () => openExternalLink(
+                  context,
+                  Uri.parse(AppInfo.projectHomepageUrl),
+                ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.xl,
+              AppSpacing.page,
+              0,
+            ),
+            child: _status(context, ref, state, controller),
           ),
-          const SizedBox(height: AppSpacing.huge),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.xxl,
+              AppSpacing.page,
+              0,
+            ),
+            child: SettingsStatusBanner(
+              tone: SettingsStatusTone.info,
+              title: '关于更新',
+              message:
+                  '更新检查不携带安装标识，也不依赖统计授权。\n'
+                  '不会静默安装，也不会影响收藏、历史、草稿、登录状态与设置。',
+            ),
+          ),
         ],
       ),
     );
@@ -109,7 +171,6 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
     UpdateState state,
     UpdateController controller,
   ) {
-    final colors = context.colors;
     String? message;
     Widget? releaseCard;
     final release = state.release;
@@ -118,18 +179,36 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
       case UpdatePhase.idle:
         return const SizedBox.shrink();
       case UpdatePhase.checking:
-        message = '正在检查更新…';
+        return SettingsStatusBanner(
+          tone: SettingsStatusTone.info,
+          leading: const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          message: '正在检查更新…',
+        );
       case UpdatePhase.upToDate:
         message = state.message ?? '已是最新版本。';
         if (release != null) {
-          message =
-              '$message 当前发布版本 ${release.versionName}（${release.versionCode}）。';
+          message = '$message 当前发布版本 ${release.versionName}。';
         }
       case UpdatePhase.error:
         if (release == null) {
-          return _ErrorCard(
-            message: state.message ?? '暂时无法检查更新，请稍后重试。',
-            onRetry: controller.checkManually,
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              SettingsStatusBanner(
+                tone: SettingsStatusTone.error,
+                title: '暂时无法检查更新',
+                message: state.message ?? '暂时无法检查更新，请稍后重试。',
+              ),
+              const SizedBox(height: AppSpacing.md),
+              FilledButton(
+                onPressed: controller.checkManually,
+                child: const Text('重试'),
+              ),
+            ],
           );
         }
       default:
@@ -141,9 +220,20 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
     }
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        ?_messageCard(context, state, message),
+        if (state.phase == UpdatePhase.upToDate)
+          SettingsStatusBanner(
+            tone: SettingsStatusTone.success,
+            message: message ?? '已是最新版本。',
+          ),
+        if (state.phase == UpdatePhase.error && state.message != null) ...<Widget>[
+          SettingsStatusBanner(
+            tone: SettingsStatusTone.error,
+            message: state.message!,
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         ?releaseCard,
         if (state.phase == UpdatePhase.downloading) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
@@ -151,23 +241,14 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
         ],
         if (state.phase == UpdatePhase.verifying) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
-          Row(
-            children: <Widget>[
-              const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Text('正在校验安装包…', style: context.text.bodySmall),
-            ],
-          ),
-        ],
-        if (state.phase == UpdatePhase.error && state.message != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            state.message!,
-            style: context.text.bodySmall.copyWith(color: colors.danger),
+          const SettingsStatusBanner(
+            tone: SettingsStatusTone.info,
+            leading: SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            message: '正在校验安装包…',
           ),
         ],
         const SizedBox(height: AppSpacing.md),
@@ -176,65 +257,39 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
     );
   }
 
-  Widget? _messageCard(
-    BuildContext context,
-    UpdateState state,
-    String? message,
-  ) {
-    if (message == null) return null;
-    final colors = context.colors;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.l),
-        border: Border.all(color: colors.line),
-      ),
-      child: Row(
-        children: <Widget>[
-          if (state.phase == UpdatePhase.checking) ...<Widget>[
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-          ],
-          if (state.phase == UpdatePhase.upToDate) ...<Widget>[
-            Icon(Icons.check_circle_outline, size: 18, color: colors.success),
-            const SizedBox(width: AppSpacing.sm),
-          ],
-          Expanded(
-            child: Text(message, style: context.text.bodySmall),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _progress(BuildContext context, UpdateState state) {
     final colors = context.colors;
     final percent = (state.progress.clamp(0.0, 1.0) * 100).round();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.s),
-          child: LinearProgressIndicator(
-            value: state.progress > 0 ? state.progress : null,
-            minHeight: 6,
-            color: colors.accent,
-            backgroundColor: colors.surfaceAlt,
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: AppRadius.borderL,
+        border: Border.all(color: colors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.s),
+            child: LinearProgressIndicator(
+              value: state.progress > 0 ? state.progress : null,
+              minHeight: 6,
+              color: colors.accent,
+              backgroundColor: colors.surfaceAlt,
+            ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          '已下载 $percent% · ${(state.receivedBytes / (1024 * 1024)).toStringAsFixed(1)} MB'
-          ' / ${(state.totalBytes / (1024 * 1024)).toStringAsFixed(1)} MB',
-          style: context.text.caption.copyWith(color: colors.inkTertiary),
-        ),
-      ],
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '已下载 $percent% · ${(state.receivedBytes / (1024 * 1024)).toStringAsFixed(1)} MB'
+            ' / ${(state.totalBytes / (1024 * 1024)).toStringAsFixed(1)} MB',
+            style: context.text.caption.copyWith(
+              fontSize: 13,
+              color: colors.inkSecondary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -254,7 +309,8 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
               Text(
                 state.message!,
                 style: context.text.caption.copyWith(
-                  color: context.colors.inkTertiary,
+                  fontSize: 13,
+                  color: context.colors.inkSecondary,
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -264,48 +320,40 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
               child: const Text('立即下载'),
             ),
             const SizedBox(height: AppSpacing.xs),
-            Row(
-              children: <Widget>[
-                if (state.skipped)
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: controller.restoreSkippedVersion,
-                      child: const Text('恢复此版本提示'),
-                    ),
-                  )
-                else
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: controller.skipCurrentVersion,
-                      child: const Text('跳过当前版本'),
-                    ),
-                  ),
-              ],
+            OutlinedButton(
+              onPressed: state.skipped
+                  ? controller.restoreSkippedVersion
+                  : controller.skipCurrentVersion,
+              child: Text(state.skipped ? '恢复此版本提示' : '跳过当前版本'),
             ),
           ],
         );
       case UpdatePhase.downloading:
       case UpdatePhase.verifying:
-        return Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: controller.cancelDownload,
-            child: const Text('取消下载'),
-          ),
+        return OutlinedButton(
+          onPressed: controller.cancelDownload,
+          child: const Text('取消下载'),
         );
       case UpdatePhase.readyToInstall:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            const SettingsStatusBanner(
+              tone: SettingsStatusTone.success,
+              title: '安装包已准备好',
+              message: '安装不会清除收藏、历史、登录状态与设置，完成后由系统安装界面确认。',
+            ),
             if (state.message != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 state.message!,
                 style: context.text.caption.copyWith(
-                  color: context.colors.inkTertiary,
+                  fontSize: 13,
+                  color: context.colors.inkSecondary,
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
             ],
+            const SizedBox(height: AppSpacing.md),
             FilledButton(
               onPressed: controller.install,
               child: const Text('安装更新'),
@@ -316,13 +364,13 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(
-              'Android 需要你允许本应用安装其他应用，才能调起系统安装界面。应用不会绕过系统确认，也不会静默安装。',
-              style: context.text.bodySmall.copyWith(
-                color: context.colors.inkSecondary,
-              ),
+            const SettingsStatusBanner(
+              tone: SettingsStatusTone.warning,
+              title: '需要允许安装应用',
+              message:
+                  'Android 需要你允许本应用安装其他应用，才能调起系统安装界面。应用不会绕过系统确认，也不会静默安装。',
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.md),
             FilledButton(
               onPressed: controller.openInstallPermissionSettings,
               child: const Text('前往开启'),
@@ -339,7 +387,7 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
                 color: context.colors.inkSecondary,
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.md),
             OutlinedButton(
               onPressed: controller.install,
               child: const Text('再次安装'),
@@ -347,58 +395,17 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
           ],
         );
       case UpdatePhase.error:
-        return Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton(
-            onPressed: release == null
-                ? controller.checkManually
-                : (state.apkPath == null
-                    ? controller.retryDownload
-                    : controller.install),
-            child: const Text('重试'),
-          ),
+        return FilledButton(
+          onPressed: release == null
+              ? controller.checkManually
+              : (state.apkPath == null
+                  ? controller.retryDownload
+                  : controller.install),
+          child: const Text('重试'),
         );
       default:
         return const SizedBox.shrink();
     }
-  }
-}
-
-class _ErrorCard extends StatelessWidget {
-  const _ErrorCard({required this.message, required this.onRetry});
-
-  final String message;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.l),
-            border: Border.all(color: colors.line),
-          ),
-          child: Text(
-            message,
-            style: context.text.bodySmall.copyWith(color: colors.danger),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton(
-            onPressed: onRetry,
-            child: const Text('重试'),
-          ),
-        ),
-      ],
-    );
   }
 }
 
@@ -419,28 +426,64 @@ class _ReleaseCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.l),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: colors.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            '新版本 ${release.versionName}（${release.versionCode}）',
-            style: context.text.subheading,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  '新版本 ${release.versionName}',
+                  style: context.text.subheading.copyWith(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.accentSoft,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  release.channel == 'stable' ? '正式版' : '测试版',
+                  style: context.text.caption.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: colors.ink,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            '${release.formattedSize} · ${release.abi} · 发布于 $date',
-            style: context.text.caption.copyWith(color: colors.inkTertiary),
+            '约 ${release.formattedSize} · 发布于 $date',
+            style: context.text.caption.copyWith(
+              fontSize: 13,
+              color: colors.inkSecondary,
+            ),
           ),
-          const SizedBox(height: AppSpacing.md),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+            child: Divider(height: 1, color: colors.line),
+          ),
           ReleaseNotesView(text: release.changelog),
           if (release.minVersionCode > state.currentVersionCode) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
             Text(
-              '此更新面向 ${release.minVersionCode} 及以上版本，当前版本较低，建议前往官网完整安装。',
-              style: context.text.caption.copyWith(color: colors.warning),
+              '此更新面向较新的版本，当前版本较低，建议前往官网完整安装。',
+              style: context.text.caption.copyWith(
+                fontSize: 13,
+                color: colors.warning,
+              ),
             ),
           ],
         ],

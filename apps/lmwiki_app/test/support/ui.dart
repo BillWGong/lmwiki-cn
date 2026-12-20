@@ -17,10 +17,10 @@ Future<void> tapNav(WidgetTester tester, String label) async {
   await tester.pump(const Duration(milliseconds: 120));
 }
 
-/// 「我的」已改为账号与阅读入口，设置通过顶栏按钮进入。
+/// 「我的」只保留账号、阅读档案与个人入口，设置通过列表中的「设置」进入。
 Future<void> openSettings(WidgetTester tester) async {
   await tapNav(tester, '我的');
-  await tester.tap(find.byTooltip('设置'));
+  await tester.tap(find.text('设置'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
   await tester.pump(const Duration(milliseconds: 300));

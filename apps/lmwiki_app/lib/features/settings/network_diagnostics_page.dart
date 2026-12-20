@@ -8,8 +8,7 @@ import '../../core/network_diagnostics.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
-import '../../design_system/components/app_detail_scaffold.dart';
-import '../../design_system/components/states.dart';
+import '../../design_system/components/settings_components.dart';
 
 class NetworkDiagnosticsPage extends StatefulWidget {
   const NetworkDiagnosticsPage({
@@ -101,9 +100,8 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return AppDetailScaffold(
+    return SettingsScaffold(
       title: '网络诊断',
-      fallbackLocation: '/settings',
       actions: <Widget>[
         IconButton(
           tooltip: '复制脱敏报告',
@@ -114,64 +112,80 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
         children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              14,
+          const Padding(
+            padding: EdgeInsets.fromLTRB(
               AppSpacing.page,
               AppSpacing.md,
+              AppSpacing.page,
+              0,
             ),
-            child: Text(
-              '只检测应用实际依赖的预置站点；DNS、TCP、TLS 与 HTTP 均为真实执行，'
-              '不显示模拟延迟。诊断请求不计入每日阅读预算，也不读取账号或 Cookie。',
-              style: context.text.caption.copyWith(
-                color: colors.inkSecondary,
-                height: 1.6,
-              ),
+            child: SettingsStatusBanner(
+              tone: SettingsStatusTone.info,
+              message:
+                  '只检测应用实际依赖的预置站点；DNS、TCP、TLS 与 HTTP 均为真实执行，不显示模拟延迟。'
+                  '诊断请求不计入每日阅读预算，也不读取账号或 Cookie。',
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.lg,
+              AppSpacing.page,
+              0,
+            ),
             child: Row(
               children: <Widget>[
-                FilledButton.icon(
-                  onPressed: _running ? null : _runAll,
-                  icon: _running
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.network_check, size: 16),
-                  label: Text(_running ? '检测中…' : '检测全部'),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: _running ? null : _runAll,
+                    icon: _running
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.network_check, size: 16),
+                    label: Text(_running ? '检测中…' : '检测全部'),
+                  ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: AppSpacing.md),
                 Text(
                   _results.isEmpty
                       ? '尚未检测'
                       : '已检测 ${_results.length}/${widget.endpoints.length}',
-                  style: context.text.micro.copyWith(
-                    color: colors.inkTertiary,
+                  style: context.text.caption.copyWith(
+                    fontSize: 13,
+                    color: colors.inkSecondary,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
           if (widget.endpoints.isEmpty)
-            const EmptyState(
-              icon: Icons.hub_outlined,
-              title: '未配置端点',
-              hint: '当前版本没有可诊断的服务端点。',
+            SettingsSection(
+              topSpacing: AppSpacing.lg,
+              bare: true,
+              children: const <Widget>[
+                SettingsEmptyHint(
+                  icon: Icons.hub_outlined,
+                  title: '未配置端点',
+                  hint: '当前版本没有可诊断的服务端点。',
+                ),
+              ],
             )
           else
-            for (final endpoint in widget.endpoints)
-              _EndpointTile(
-                endpoint: endpoint,
-                result: _results[endpoint.id],
-                checking: _checking.contains(endpoint.id),
-                onCheck: () => _checkOne(endpoint),
-              ),
+            SettingsSection(
+              title: '检测节点',
+              children: <Widget>[
+                for (final endpoint in widget.endpoints)
+                  _EndpointTile(
+                    endpoint: endpoint,
+                    result: _results[endpoint.id],
+                    checking: _checking.contains(endpoint.id),
+                    onCheck: () => _checkOne(endpoint),
+                  ),
+              ],
+            ),
         ],
       ),
     );
@@ -207,69 +221,81 @@ class _EndpointTileState extends State<_EndpointTile> {
         : result.ok
         ? colors.success
         : colors.danger;
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.line)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          InkWell(
-            onTap: () => setState(() => _expanded = !_expanded),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        InkWell(
+          onTap: () => setState(() => _expanded = !_expanded),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 58),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.page,
-                12,
                 AppSpacing.sm,
-                12,
+                AppSpacing.xs,
+                AppSpacing.sm,
               ),
               child: Row(
                 children: <Widget>[
                   Icon(
                     _iconOf(widget.endpoint.kind),
-                    size: 18,
+                    size: 19,
                     color: colors.inkSecondary,
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[
                         Text(
                           widget.endpoint.name,
-                          style: context.text.caption.copyWith(
-                            fontSize: 13.5,
+                          style: context.text.bodySmall.copyWith(
+                            fontSize: 16,
+                            height: 1.3,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                        const SizedBox(height: 1),
+                        const SizedBox(height: AppSpacing.xxs),
                         Text(
                           widget.endpoint.host,
-                          style: context.text.micro.copyWith(
-                            color: colors.inkTertiary,
+                          style: context.text.bodySmall.copyWith(
+                            fontSize: 13.5,
+                            color: colors.inkSecondary,
                           ),
                         ),
                       ],
                     ),
                   ),
                   if (widget.checking)
-                    const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                      child: SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
                     )
                   else
                     Text(
                       result?.statusLabel ?? '未检测',
-                      style: context.text.micro.copyWith(color: statusColor),
+                      style: context.text.bodySmall.copyWith(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: statusColor,
+                      ),
                     ),
                   if (result?.totalMs != null) ...<Widget>[
                     const SizedBox(width: AppSpacing.sm),
                     Text(
                       '${result!.totalMs}ms',
-                      style: context.text.mono.copyWith(
-                        fontSize: 11,
-                        color: colors.inkSecondary,
+                      style: context.text.bodySmall.copyWith(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: colors.ink,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
                       ),
                     ),
                   ],
@@ -282,13 +308,23 @@ class _EndpointTileState extends State<_EndpointTile> {
               ),
             ),
           ),
-          if (_expanded && result != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page + 28,
-                0,
-                AppSpacing.page,
-                AppSpacing.md,
+        ),
+        if (_expanded && result != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              0,
+              AppSpacing.page,
+              AppSpacing.md,
+            ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
+              decoration: BoxDecoration(
+                color: colors.surfaceAlt,
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Column(
                 children: <Widget>[
@@ -310,8 +346,8 @@ class _EndpointTileState extends State<_EndpointTile> {
                 ],
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 
@@ -344,23 +380,30 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           SizedBox(
-            width: 70,
+            width: 76,
             child: Text(
               label,
-              style: context.text.micro.copyWith(
-                color: context.colors.inkTertiary,
+              style: context.text.caption.copyWith(
+                fontSize: 13,
+                color: colors.inkSecondary,
               ),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: context.text.micro.copyWith(color: context.colors.ink),
+              style: context.text.caption.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: colors.ink,
+              ),
             ),
           ),
         ],

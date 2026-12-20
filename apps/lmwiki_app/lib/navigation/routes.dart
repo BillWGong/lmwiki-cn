@@ -13,6 +13,7 @@ abstract final class AppRoutes {
   static const String me = '/me';
   static const String settings = '/settings';
   static const String settingsAbout = '/settings/about';
+  static const String settingsAboutInfo = '/settings/about-info';
   static const String settingsUpdate = '/settings/update';
   static const String settingsStorage = '/settings/storage';
   static const String settingsDiagnostics = '/settings/diagnostics';
@@ -28,6 +29,9 @@ abstract final class AppRoutes {
   static const String settingsExperimental = '/settings/experimental';
   static const String settingsAdvanced = '/settings/advanced';
   static const String settingsPrivacy = '/settings/privacy';
+  static const String settingsLegalPattern = '/settings/legal/:doc';
+
+  static String legalDocument(String doc) => '/settings/legal/$doc';
 
   static const String articlePattern = '/article/:slug';
 
@@ -144,6 +148,12 @@ DeepLinkMatch? sanitizeDeepLink(String raw) {
     return DeepLinkMatch(query.isEmpty ? path : '$path?$query');
   }
   if (path == '/settings' || path.startsWith('/settings/')) {
+    if (path.startsWith('/settings/legal/')) {
+      final settingsSegments = uri.pathSegments;
+      final doc = settingsSegments.length == 3 ? settingsSegments[2] : '';
+      if (!_legalDocumentIds.contains(doc)) return null;
+      return DeepLinkMatch(path);
+    }
     if (path != '/settings' && !_settingsSubPaths.contains(path)) return null;
     return DeepLinkMatch(path);
   }
@@ -198,6 +208,7 @@ const Set<String> _knownPaths = <String>{'/', '/search', '/tag', '/dynamics'};
 
 const Set<String> _settingsSubPaths = <String>{
   AppRoutes.settingsAbout,
+  AppRoutes.settingsAboutInfo,
   AppRoutes.settingsUpdate,
   AppRoutes.settingsStorage,
   AppRoutes.settingsDiagnostics,
@@ -212,6 +223,15 @@ const Set<String> _settingsSubPaths = <String>{
   AppRoutes.settingsExperimental,
   AppRoutes.settingsAdvanced,
   AppRoutes.settingsPrivacy,
+};
+
+const Set<String> _legalDocumentIds = <String>{
+  'app-license',
+  'licensing',
+  'third-party',
+  'privacy',
+  'content',
+  'gpl',
 };
 
 final RegExp _slugPattern = RegExp(r'^[A-Za-z0-9._~%-]+$');

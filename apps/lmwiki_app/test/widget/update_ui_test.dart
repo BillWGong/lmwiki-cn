@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lmwiki_app/app/app_info.dart';
 import 'package:lmwiki_app/bootstrap/app_environment.dart';
 import 'package:lmwiki_app/bootstrap/app_providers.dart';
 import 'package:lmwiki_app/design_system/app_theme.dart';
@@ -140,7 +141,7 @@ void main() {
       ),
     );
     expect(find.textContaining('发现新版本 0.2.0'), findsOneWidget);
-    expect(find.textContaining('2006'), findsOneWidget);
+    expect(find.textContaining('2006'), findsNothing);
     expect(find.textContaining('搜索'), findsOneWidget);
     expect(find.textContaining('更快'), findsOneWidget);
     expect(find.text('立即下载'), findsOneWidget);
@@ -281,7 +282,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text('检查更新'), findsWidgets);
-    expect(find.textContaining('0.2.0（2005）'), findsOneWidget);
+    expect(find.text('当前版本 ${AppInfo.version}'), findsOneWidget);
     expect(find.textContaining('不携带安装标识'), findsOneWidget);
     expect(find.textContaining('不会静默安装'), findsOneWidget);
   });
@@ -319,7 +320,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.textContaining('新版本 0.2.0（2006）'), findsOneWidget);
+    expect(find.text('新版本 0.2.0'), findsOneWidget);
     expect(find.textContaining('搜索'), findsOneWidget);
     await tester.tap(find.text('立即下载'));
     await tester.pump();

@@ -9,7 +9,7 @@
   <a href="https://lmwiki.lz-s.cn/downloads/lmwiki-0.2.0-arm64.apk"><img src="https://img.shields.io/badge/下载-Android%20APK-0F766E?style=for-the-badge&logo=android&logoColor=white" alt="下载 Android APK"></a>
   <a href="https://lmwiki.lz-s.cn"><img src="https://img.shields.io/badge/官网-lmwiki.lz--s.cn-101010?style=for-the-badge" alt="官网"></a>
   <a href="https://github.com/BillWGong/lmwiki-cn/issues"><img src="https://img.shields.io/badge/反馈-GitHub%20Issues-101010?style=for-the-badge&logo=github&logoColor=white" alt="问题反馈"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/许可证-GPL--3.0-0F766E?style=for-the-badge" alt="GPL-3.0"></a>
+  <a href="LICENSING.md"><img src="https://img.shields.io/badge/代码许可-BPL--1.0（源码可用）-0F766E?style=for-the-badge" alt="BPL-1.0"></a>
 </p>
 
 <p align="center">
@@ -103,15 +103,17 @@
 
 **有没有还没做的功能？** 原生发帖 / 回复 / 编辑与标签写入、API Key 写入、正文内搜索、词条历史版本、主动离线下载、iOS / macOS 安装包等尚未实现；应用内不会把这些显示为已支持。
 
-## 开源与授权
+## 授权（分范围授权）
 
-- **代码**：GNU General Public License v3.0，见 [LICENSE](LICENSE)。
-- **词条文本**：CC BY-SA 4.0；`research/fixtures/` 与 `research/reports/` 中的公开词条样本保留来源 URL、版本、抓取时间与 SHA-256，见 [manifest.json](research/fixtures/manifest.json)。
+自 v0.2.1 起，仓库采用**分范围授权（Mixed Licensing）**，完整说明见 [LICENSING.md](LICENSING.md) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+- **原创程序代码**：客户端、数据引擎、服务端、管理端、官网与研究脚本中的原创代码，采用 **BillW Public License 1.0**（SPDX：`LicenseRef-BillW-1.0`，见 [LICENSE](LICENSE)）。BPL 属于 **source-available（源码可用）许可证，不是 OSI 认可的开源许可证**；仅覆盖项目有权重新授权的原创代码。
+- **历史 GPL 版本**：v0.1.0、v0.1.1、v0.2.0 及对应标签仍按 **GPL-3.0** 提供，既有接收者的权利不受影响；GPL 全文保留在 [LICENSES/GPL-3.0.txt](LICENSES/GPL-3.0.txt)。
+- **Wiki 内容**：词条文本、真实夹具与衍生数据按 **CC BY-SA 4.0** 保留，不重新授权为 BPL；`research/fixtures/` 与 `research/reports/` 中的公开词条样本保留来源 URL、版本、抓取时间与 SHA-256，见 [manifest.json](research/fixtures/manifest.json)。受限词条（成人 / 血腥）未保存正文快照，只保留结构统计。
 - **媒体资源**：词条内的图片、音频与站外视频仅作外链，不随仓库分发；其授权可能不同于正文，请以原站页面为准。
-- **字体**：内置的 Noto Sans / Noto Serif 越南语子集采用 SIL Open Font License 1.1（见 `apps/lmwiki_app/assets/fonts/OFL.txt`），字体文件单独适用 OFL，不受 GPL 约束。
-- **测试夹具**：`research/fixtures/community/` 与 `research/reports/` 包含少量公开页面快照或片段（可能含公开用户名、公开资料结构与论坛帖子摘要）仅用于离线解析回归；个人字段已替换为测试占位。受限词条（成人 / 血腥）未保存正文快照，只保留结构统计。如相关权利人或当事人提出异议，我们会移除或替换为合成夹具。
-- **第三方依赖**：Flutter、Dart、Python、Node 依赖遵循各自许可证；`.trae/skills/` 下的第三方设计技能保留原始 LICENSE 与 NOTICE。
-- **品牌**：未获得原站 Logo 书面许可前不使用或打包原站 Logo；应用使用自绘占位标识 ArchiveMark，且不暗示官方身份。
+- **字体**：内置的 Noto Sans / Noto Serif 越南语子集采用 SIL Open Font License 1.1（见 `apps/lmwiki_app/assets/fonts/OFL.txt`），字体文件单独适用 OFL，不纳入 BPL。
+- **第三方依赖**：Flutter、Dart、AndroidX、Python、Node 等依赖遵循各自许可证；`.trae/skills/` 下的第三方设计技能保留原始 LICENSE 与 NOTICE，不纳入 BPL。
+- **截图、图片与品牌**：`docs/screenshots/`、官网图形素材等不默认纳入 BPL，权利由各自权利人保留；未获得原站 Logo 书面许可前不使用或打包原站 Logo，应用使用自绘占位标识 ArchiveMark，且不暗示官方身份。
 
 ## 从源码构建（开发者）
 
@@ -169,7 +171,8 @@ npm run build
 | [产品规格](docs/PRODUCT_SPEC.md) / [设计系统](docs/DESIGN_SYSTEM.md) | 产品信息架构、设计 Token 与组件 |
 | [技术架构](docs/ARCHITECTURE.md) / [数据模型](docs/DATA_MODEL.md) | 分层、模块、并发、数据库与迁移 |
 | [同步规格](docs/SYNC_SPEC.md) / [搜索规格](docs/SEARCH_SPEC.md) / [渲染规格](docs/RENDERER_SPEC.md) | 索引同步、中文搜索与原生渲染 |
-| [内容策略](docs/CONTENT_POLICY.md) / [隐私与数据边界](docs/PRIVACY.md) | 授权边界、分级、安全与数据范围 |
+| [内容策略](docs/CONTENT_POLICY.md) / [隐私与数据边界](docs/PRIVACY.md) / [隐私政策](docs/PRIVACY_POLICY.md) | 授权边界、分级、安全与数据范围 |
+| [授权说明](LICENSING.md) / [第三方声明](THIRD_PARTY_NOTICES.md) | 分范围授权、历史 GPL 与第三方许可证清单 |
 | [社区能力研究](docs/COMMUNITY_RESEARCH.md) / [论坛规格](docs/FORUM_SPEC.md) / [用户资料规格](docs/USER_PROFILE_SPEC.md) | 只读社区与官方网页入口 |
 | [后台平台](docs/ADMIN_SYSTEM.md) / [部署说明](deploy/baota/README.md) | Banner、公告、远程配置与使用统计后台 |
 | [架构决策 ADR 0001–0031](docs/adr/) | 关键设计取舍与依据 |

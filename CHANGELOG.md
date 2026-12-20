@@ -1,7 +1,80 @@
 # 变更记录
 
-> 版本号约定：正式发行版本使用 `vMAJOR.MINOR.PATCH`（当前 `v0.1.x`）；
+> 版本号约定：正式发行版本使用 `vMAJOR.MINOR.PATCH`（当前 `v0.2.x`）；
 > 内部 Phase 编号仅用于开发文档与任务台账，不作为正式发行版本号。
+
+## v0.2.1 — 待发布（Phase 5.7 分范围授权与个人中心/设置重构，2026-12-20）
+
+> 发布说明边界：Phase 5.7 开发与 5.7.1 收尾已完成，并创建本地提交；
+> **未推送远程仓库、未上传 APK、未发布 GitHub Release、未发布 OTA 清单；本轮未构建 APK**。
+> 真机视觉与交互验收尚未进行，由负责人验收后再正式发布，不提前宣称已上线。
+> C+ 设计体系与五入口信息架构自本轮起冻结，不再进行大范围 UI 重构。
+
+- 授权（Mixed Licensing，分范围授权）：
+  - 根目录 `LICENSE` 更换为 **BillW Public License 1.0**（SPDX `LicenseRef-BillW-1.0`），
+    仅适用于项目有权重新授权的原创程序代码；BPL 为 **source-available（源码可用）**，
+    不是 OSI 认可的开源许可证。
+  - 新增 [LICENSING.md](LICENSING.md)（范围清单、权属依据、GPL 兼容性核查、历史 GPL 说明）、
+    [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)（实际发行依赖与字体/服务端/管理端声明）
+    与目录级 `NOTICE.md`（`apps/lmwiki_app`、`packages/lmwiki_core`、`research`、`docs`、
+    `prototypes`、`apps/lmwiki_web`、`services`、`apps/lmwiki_admin`、`.trae/skills`）。
+  - Wiki 内容与真实夹具继续按 CC BY-SA 4.0；随包字体继续按 SIL OFL 1.1；
+    截图、图片、头像与品牌素材独立管理权利，不默认纳入 BPL；第三方技能保留 MIT/Apache-2.0。
+  - 历史 GPL 发行（v0.1.0/v0.1.1/v0.2.0）保留原标签、原 APK 与既有权利，
+    GPL-3.0 全文保存于 [LICENSES/GPL-3.0.txt](LICENSES/GPL-3.0.txt)；
+    历史发行说明的 GPL/源码入口补注在正式发布时单独处理，不重写历史。
+  - 兼容性核查：Android 运行时依赖仅有 MIT/BSD-3-Clause/Apache-2.0（含实际解析的
+    `androidx.core 1.17.0`、`androidx.webkit 1.15.0`、Kotlin stdlib 2.4.0），
+    SQLite 为 Public Domain，未发现 GPL/AGPL/LGPL/MPL 并入 APK；服务端仅 `certifi`
+    为 MPL-2.0 独立包（独立进程）；管理端 72 个生产依赖均为 MIT。
+  - 修正 `macos/Runner/Configs/AppInfo.xcconfig` 占位版权署名为 `BillWGong`。
+- 应用内法律文本：新增独立阅读页（软件许可证 BPL-1.0、授权范围说明、第三方许可证、
+  隐私政策、Wiki 内容授权、历史 GPL-3.0）；「关于」按真实状态展示 BPL-1.0 与
+  `LicenseRef-BillW-1.0`，不把全文堆在关于页。
+- 「我的」与设置体系重构（C+ 设计体系，信息架构冻结）：
+  - 新增产品级设置组件（分组、导航行、当前值、开关、单选/分段、危险操作确认、
+    状态提示、空状态、底部面板）；统一明暗主题、字号、间距与点击反馈。
+  - 「我的」仅保留 Wikidot 账号区域、阅读档案（收藏/阅读历史/离线缓存）、本地草稿、
+    设置、帮助与反馈、关于应用；保留真实官方会话五态与官方登录/账号页入口，不伪造登录状态。
+  - 设置主页分为使用体验（外观/阅读/性能与动效）、通知（通知与订阅）、网络（网页浏览/
+    网络与同步）、数据与隐私（存储与缓存/隐私与统计）、应用（检查更新）、高级（高级设置）；
+    开发者细节集中在「高级设置」→「诊断」。
+  - 重构外观、阅读、网页浏览、网络与同步、通知与订阅、隐私与统计、存储与缓存、
+    性能与动效、社区与帮助、实验性功能、高级设置、诊断信息、网络诊断与检查更新；
+    移除普通界面中的版本码/ABI 等技术术语，保留隐私说明与真实数据范围。
+  - 「关于应用」展示品牌头部、版本、项目（项目主页/GitHub 仓库/开发者）与许可证及声明；
+    完整非官方声明与内容来源迁至二级页 `/settings/about-info`；
+    许可证入口统一命名为「软件许可证」，不修改许可证正文。
+  - 不改变账号、数据库、遥测、OTA 与网络请求业务逻辑，保留全部设置项与五入口导航。
+- Phase 5.7.1 收尾：
+  - 账号异常状态：`unavailable`/`expired` 无缓存身份时标题降为中性「Wikidot 账号」，
+    异常语义保留在状态行；应用内重新验证按钮统一改为「重试」，过期仍提供重新登录与验证已有会话。
+  - 隐私与统计一致性：按实际遥测字段与服务端存储修订页面文案、隐私政策与架构说明；
+    登录用户公开用户名与统计标识同时记录，因此整体统计并非完全匿名；列明事件、版本、平台、
+    slug、统计标识与公开用户名、首次启动明确同意与关闭即时停止，以及原始事件 90 天保留、
+    服务端安装记录与聚合统计可长期保留；未新增采集字段或修改遥测逻辑。
+  - 统计标识尚未生成时隐藏「重置统计标识」按钮，生成后显示，并新增对应测试。
+  - 截图测试中的 `0.2.2`（versionCode 2007）仅存在于测试 fixture 与渲染截图，
+    生产版本仍为 `0.2.1`（2006）；本轮不产生 0.2.2 发行物。
+  - 窄屏大字体复核：320dp 宽 1.35x 的全量设置与隐私页面、1.5x 设置页均完整可读；
+    1.5x 下长标题自然换行，右侧状态无省略截断。
+  - 本轮修改路径限定于本仓库工作区，未改动其他 TRAE 工作区。
+- 自动化、截图与构建：
+  - `lmwiki_app` 全量 `flutter test`：249 通过 + 144 skipped（skipped 含未启用的截图 golden
+    与 live 测试）；显式启用 `PROFILE_SHOTS=1 SHOT_SET=after` 后 phase5_7_1 的 50 项 golden
+    通过；`flutter analyze` 0 issue；`lmwiki_core` 无改动（既有 207 通过 + 2 skipped）。
+  - 新增 `settings_components.dart`、`legal_page.dart`、`licensing_assets_test.dart`、
+    `legal_pages_test.dart`、`profile_settings_phase5_6_test.dart`、
+    `profile_settings_phase5_7_test.dart`、`profile_settings_phase5_7_1_test.dart`；
+    更新受影响的设置/更新/性能/社区/法律 UI 测试。
+  - 截图：`docs/screenshots/phase5_6/`、`phase5_7/`（after/compare）与
+    `phase5_7_1/`（after 50 张、compare 14 对，覆盖窄屏大字体 1.35x/1.5x）。
+  - 前轮曾构建 ARM64 Release APK：`apps/lmwiki_app/build/releases/lmwiki-0.2.1-arm64.apk`，
+    versionName `0.2.1` / versionCode `2006`（pubspec `0.2.1+6`），23,783,874 bytes，
+    SHA-256 `68ef9891117831302e3738bec994b9b731af534a3979a49f5d2006019cd4444f`，
+    v2 签名，Android Debug 证书；**本轮最终收尾未重新构建 APK**，该包不包含 5.7.1
+    最终文案、重试按钮与隐藏重置按钮等改动，不能视为最终验收包。
+  - 真机验收尚未进行；待下一阶段指令后再构建验收包并交负责人真机验证。
 
 ## v0.2.0 — 正式版（应用内更新，2026-12-19）
 

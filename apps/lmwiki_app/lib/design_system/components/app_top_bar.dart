@@ -16,6 +16,7 @@ class AppTopBar extends StatelessWidget {
     this.onBack,
     this.close = false,
     this.showBorder = false,
+    this.emphasizeTitle = false,
   });
 
   final String? title;
@@ -28,6 +29,9 @@ class AppTopBar extends StatelessWidget {
 
   /// 仅在需要与滚动内容区分时显示细线。
   final bool showBorder;
+
+  /// 设置类页面使用更清晰的字号与字重。
+  final bool emphasizeTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -62,9 +66,13 @@ class AppTopBar extends StatelessWidget {
                     title!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.text.bodySmall.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: emphasizeTitle
+                        ? context.text.subheading.copyWith(
+                            fontWeight: FontWeight.w600,
+                          )
+                        : context.text.bodySmall.copyWith(
+                            fontWeight: FontWeight.w500,
+                          ),
                   ),
                 ),
               )

@@ -11,7 +11,8 @@
 | --- | --- | --- | --- | --- | --- |
 | Impeccable | `https://github.com/pbakaus/impeccable` | `d5d8b7526ed8818e8715ae446ed60dc3d949c900` | 4.13.8 / Apache-2.0 | `.trae/skills/impeccable/` | 含 `reference/`、`scripts/` |
 | Flutter Custom Design System | `https://github.com/TheSimpleApp/flutter-app-skills` | `90502edc25ec2100ce54d12c8d8538d2928be414` | 1.0.0 / MIT | `.trae/skills/flutter-custom-design-system/` | `SKILL.md` + `references/pressable.md`、`tokens.md` |
-| UI/UX Pro Max | `https://github.com/nextlevelbuilder/ui-ux-pro-max-skill` | `a1f412b4217817b7a6425351b3e8611aa1c4489e` | MIT | `.trae/skills/ui-ux-pro-max/` | 本地可搜索设计库（styles / palettes / typography / UX guidelines） |
+| UI/UX Pro Max | `https://github.com/nextlevelbuilder/ui-ux-pro-max-skill` | `a1f412b4…` → `8509e350…`（2026-12-20 升级） | MIT | `.trae/skills/ui-ux-pro-max/` | 本地可搜索设计库（styles / palettes / typography / UX guidelines） |
+| Mobile Design | `https://github.com/RubenGlez/mobile-design` | `fac8ab5…`（2026-12-20 安装） | MIT | `.trae/skills/mobile-design/` | 纯 Markdown 设计流程与移动端设计参考，无脚本 |
 | Mobile App UX Auditor | `https://github.com/AjnasNB/mobile-app-ux-auditor-skill` | `514c75823a46f60e724a4be4ce21cac1d6408ea5` | MIT | `.trae/skills/mobile-app-ux-auditor/` | `SKILL.md` + `references/` + `scripts/mobile_ux_static_scan.py` |
 
 安装方式：浅克隆四个仓库到 `/tmp/skills-review` 审查，再复制技能目录到项目 `.trae/skills/`；
@@ -113,3 +114,47 @@
 | Mobile App UX Auditor | 走查「登录→回编辑页→返回」「打开通告」「阅读嵌套回复」任务 | 登录成功返回入口、通告原生页、回复层级与锚点 |
 
 未重新制作 A/B/C 原型，未推翻 Phase 5.2 设计体系；本轮只做针对性修正。
+
+## 6. Phase 5.7 使用记录（2026-12-20，个人中心 / 设置 / 关于重构）
+
+### 6.1 安装与安全审查
+
+- **Mobile Design**（`RubenGlez/mobile-design`，固定 `fac8ab4`，MIT）：
+  按其 README 的通用 Skills 结构安装；仓库仅含 `SKILL.md`、`references/*.md`、`README.md`、
+  `LICENSE`，**不含任何可执行脚本、网络请求或安装钩子**。复制到 `.trae/skills/mobile-design/`。
+- **UI/UX Pro Max**（`nextlevelbuilder/ui-ux-pro-max-skill`，从 `a1f412b` 升级到 `8509e35`，MIT）：
+  按仓库 `.claude/skills/ui-ux-pro-max/` 的通用 Skills 结构同步 `SKILL.md`、`scripts/`、
+  `references/`、`data/` 与 `LICENSE`。复核全部 Python 脚本：仅本地 CSV/JSON 检索、
+  文案生成与临时预览文件清理；无 `subprocess`、`eval`/`exec`、网络请求、登录或删除用户文件逻辑；
+  `urllib.parse` 只做字符串解析，不发起请求。
+- 未执行任何 `curl | bash`、`npx` 或需要联网/登录的安装命令；技能不接触账号、凭据、数据库与截图原图。
+
+### 6.2 实际读取并执行的流程
+
+读取 Mobile Design：`SKILL.md`、`craft-floor.md`、`design-process.md`、`screen-patterns.md`、
+`navigation.md`、`visual-system.md`、`typography-color.md`、`platform-android.md` 等；
+按 `SKILL.md` 的 Design mode / Redesign 流程确定「Mobile Design 主导、UI/UX Pro Max 辅助」：
+
+- **Design Read**：面向中文失传媒体读者的个人阅读档案与账号中心，Android 优先，
+  视觉命题是「安静、编辑化的档案纸面」，不是开发者控制台或通用 AI 设置模板。
+- **IA 重构**：`我的` 负责账号、阅读档案（收藏 / 历史 / 离线 / 草稿）、外观、阅读、
+  隐私与统计、检查更新、帮助与反馈、关于与授权；`设置` 只保留系统级行为
+  （性能与动效、通知与订阅、网页浏览、网络与同步、存储与缓存、高级设置），两页不再重复堆叠。
+- **视觉系统**：沿用 C+ Tokens；取消逐组卡片与每行圆角图标底块，改为纸面开放分组 + 细线分隔；
+  阅读档案用宋体大号计数与细线形成唯一视觉焦点；图标只保留 19px 语义线形图标；
+  正文说明提升到 13.5–15px，避免大量细小灰字。
+- **关于页**：顶部品牌 / 版本 / 非官方定位；声明的「非官方声明 / 内容来源」改为纸面版权页式
+  colophon；应用入口与授权法律入口分两组，法律全文仍在独立阅读页。
+- **子页**：外观用真实明暗小样替代无意义预览卡；阅读增加按当前字体/字号/行距实时渲染的预览；
+  隐私合并状态与开关、明确列出上报内容；存储用大号占用数字与开放明细替代卡片堆叠；
+  更新页去掉装饰卡块，保留真实版本与安全说明。
+- **UI/UX Pro Max 辅助**：用 `search.py` 检索 `ux/style/stack` 关键词；采纳
+  “E-ink Paper” 的安静纸面、高对比、无渐变方向与移动端扫读规则；
+  **不采纳**其整包配色或通用模板，继续使用项目自有 C+ 设计系统。
+
+### 6.3 产物与验收
+
+- 新截图：`docs/screenshots/phase5_7/after/`（浅色 / 深色，覆盖我的、登录态、设置、关于、
+  外观、阅读、隐私、通知、存储、性能、更新、诊断、网络、授权与法律页）。
+- 对比基线：`docs/screenshots/phase5_6/after/`（上一轮被退回版本）。
+- 本轮未构建 APK、未发布、未修改许可证；真机视觉验收由负责人完成。

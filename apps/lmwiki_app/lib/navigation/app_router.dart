@@ -20,6 +20,7 @@ import '../features/me/me_page.dart';
 import '../features/settings/about_page.dart';
 import '../features/update/update_page.dart';
 import '../features/settings/diagnostics_page.dart';
+import '../features/settings/legal_page.dart';
 import '../features/settings/network_diagnostics_page.dart';
 import '../features/settings/performance_page.dart';
 import '../features/settings/settings_page.dart';
@@ -138,6 +139,14 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
                 ),
           ),
           GoRoute(
+            path: 'about-info',
+            pageBuilder: (BuildContext context, GoRouterState state) =>
+                AppTransitions.article(
+                  key: state.pageKey,
+                  child: const AboutInfoPage(),
+                ),
+          ),
+          GoRoute(
             path: 'update',
             pageBuilder: (BuildContext context, GoRouterState state) =>
                 AppTransitions.article(
@@ -248,6 +257,20 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
                   key: state.pageKey,
                   child: const PrivacyPage(),
                 ),
+          ),
+          GoRoute(
+            path: 'legal/:doc',
+            pageBuilder: (BuildContext context, GoRouterState state) {
+              final document = LegalDocument.fromId(
+                state.pathParameters['doc'],
+              );
+              return AppTransitions.article(
+                key: state.pageKey,
+                child: document == null
+                    ? NotFoundPage(location: state.uri.toString())
+                    : LegalDocumentPage(document: document),
+              );
+            },
           ),
         ],
       ),

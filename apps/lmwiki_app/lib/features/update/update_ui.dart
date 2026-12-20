@@ -371,10 +371,9 @@ class UpdateDialog extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      '版本 ${release.versionName}（${release.versionCode}）· '
-                      '${release.formattedSize} · ${release.abi}',
+                      '版本 ${release.versionName} · ${release.formattedSize}',
                       style: context.text.caption.copyWith(
-                        color: colors.inkTertiary,
+                        color: colors.inkSecondary,
                       ),
                     ),
                   ],

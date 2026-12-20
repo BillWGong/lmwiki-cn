@@ -1,4 +1,4 @@
-/// 同步诊断（P4-12）：只读展示真实计数，不做遥测上传。
+/// 诊断信息：只读展示本机真实计数，不上传，不展示正文与凭据。
 library;
 
 import 'package:flutter/material.dart';
@@ -11,7 +11,7 @@ import '../../core/sync_status.dart';
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_spacing.dart';
 import '../../design_system/app_typography.dart';
-import '../../design_system/components/app_detail_scaffold.dart';
+import '../../design_system/components/settings_components.dart';
 import '../community/official_session.dart';
 
 class DiagnosticsPage extends ConsumerWidget {
@@ -25,116 +25,112 @@ class DiagnosticsPage extends ConsumerWidget {
     final media = ref.watch(mediaLoaderProvider);
     final session = ref.watch(officialSessionProvider);
 
-    return AppDetailScaffold(
+    return SettingsScaffold(
       title: '诊断信息',
-      fallbackLocation: '/settings',
       child: ListView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.page,
-          vertical: AppSpacing.xl,
-        ),
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
         children: <Widget>[
-          Text('上次同步', style: context.text.subheading),
-          const SizedBox(height: AppSpacing.sm),
-          _Row(label: '时间', value: _time(status?.lastSyncedAt)),
-          _Row(
-            label: '结果',
-            value: status == null
-                ? '—'
-                : status.busy
-                ? '进行中'
-                : status.error == null
-                ? _outcomeLabel(status.report?.outcome)
-                : userMessageFor(status.error!),
-          ),
-          _Row(label: '词条索引', value: '${status?.articles ?? 0} 条'),
-          _Row(label: '正文缓存', value: '${status?.documents ?? 0} 条'),
-          _Row(label: '收藏', value: '${status?.bookmarks ?? 0} 条'),
-          if (status?.report != null) ...<Widget>[
-            _Row(
-              label: '本次变更',
-              value: '${(status!.report!.inserted + status.report!.updated)} 条',
+          const Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.md,
+              AppSpacing.page,
+              0,
             ),
-            _Row(label: '本次失败', value: '${status.report!.failed} 条'),
-          ],
-          const SizedBox(height: AppSpacing.xl),
-          Text('图片加载', style: context.text.subheading),
-          const SizedBox(height: AppSpacing.sm),
-          _Row(
-            label: '正文图片',
-            value:
-                '${media.imageRequestCount} 次请求 / ${media.imageFailureCount} 次失败',
-          ),
-          _Row(
-            label: '头像',
-            value:
-                '${media.avatarRequestCount} 次请求 / ${media.avatarFailureCount} 次失败',
-          ),
-          _Row(label: '重定向', value: '${media.redirectCount} 次'),
-          _Row(label: '网络失败', value: '${media.networkFailureCount} 次'),
-          _Row(label: '加载超时', value: '${media.timeoutFailureCount} 次'),
-          _Row(label: '策略拒绝', value: '${media.policyRejectionCount} 次'),
-          _Row(label: '解码失败', value: '${media.decodeFailureCount} 次'),
-          _Row(label: '内存缓存', value: '${media.cachedCount} 张'),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            '头像与正文图片分开计数；图片请求不计入词条预算，也不会读取账号或 Cookie。',
-            style: context.text.caption.copyWith(
-              color: context.colors.inkTertiary,
+            child: SettingsStatusBanner(
+              tone: SettingsStatusTone.info,
+              title: '仅在本机查看',
+              message:
+                  '以下数字来自当前设备的真实运行状态，仅用于排查问题；不会自动上传，也不包含正文、账号凭据或 Cookie。',
             ),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          Text('官方网页会话', style: context.text.subheading),
-          const SizedBox(height: AppSpacing.sm),
-          _Row(label: '状态', value: session.status.label),
-          _Row(
-            label: '当前身份',
-            value: session.identity?.isUsable == true
-                ? session.identity!.name
-                : '未确认',
+          SettingsSection(
+            title: '同步',
+            children: <Widget>[
+              _DiagRow(label: '上次同步', value: _time(status?.lastSyncedAt)),
+              _DiagRow(
+                label: '结果',
+                value: status == null
+                    ? '—'
+                    : status.busy
+                    ? '进行中'
+                    : status.error == null
+                    ? _outcomeLabel(status.report?.outcome)
+                    : userMessageFor(status.error!),
+              ),
+              _DiagRow(label: '词条索引', value: '${status?.articles ?? 0} 条'),
+              _DiagRow(label: '正文缓存', value: '${status?.documents ?? 0} 条'),
+              _DiagRow(label: '收藏', value: '${status?.bookmarks ?? 0} 条'),
+              if (status?.report != null) ...<Widget>[
+                _DiagRow(
+                  label: '本次变更',
+                  value:
+                      '${(status!.report!.inserted + status.report!.updated)} 条',
+                ),
+                _DiagRow(label: '本次失败', value: '${status.report!.failed} 条'),
+              ],
+            ],
           ),
-          _Row(
-            label: '证据来源',
-            value: session.evidence.isEmpty ? '—' : session.evidence,
+          SettingsSection(
+            title: '图片加载',
+            footnote: '头像与正文图片分开计数；图片请求不计入词条预算，也不会读取账号或 Cookie。',
+            children: <Widget>[
+              _DiagRow(
+                label: '正文图片',
+                value:
+                    '${media.imageRequestCount} 次请求 / ${media.imageFailureCount} 次失败',
+              ),
+              _DiagRow(
+                label: '头像',
+                value:
+                    '${media.avatarRequestCount} 次请求 / ${media.avatarFailureCount} 次失败',
+              ),
+              _DiagRow(label: '重定向', value: '${media.redirectCount} 次'),
+              _DiagRow(label: '网络失败', value: '${media.networkFailureCount} 次'),
+              _DiagRow(label: '加载超时', value: '${media.timeoutFailureCount} 次'),
+              _DiagRow(label: '策略拒绝', value: '${media.policyRejectionCount} 次'),
+              _DiagRow(label: '解码失败', value: '${media.decodeFailureCount} 次'),
+              _DiagRow(label: '内存缓存', value: '${media.cachedCount} 张'),
+            ],
           ),
-          _Row(label: '最近检查', value: _time(session.checkedAt)),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            '只读取官方页面可见的登录区域与该账号公开的用户名/头像；'
-            '不读取 Cookie、密码、验证码或表单内容。外部浏览器会话独立，'
-            'App 无法读取时保持「无法确认」。',
-            style: context.text.caption.copyWith(
-              color: context.colors.inkTertiary,
-            ),
+          SettingsSection(
+            title: '官方网页会话',
+            footnote:
+                '只读取官方页面可见的登录区域与该账号公开的用户名/头像；不读取 Cookie、密码、验证码或表单内容。'
+                '外部浏览器会话独立，App 无法读取时保持「无法确认」。',
+            children: <Widget>[
+              _DiagRow(label: '状态', value: session.status.label),
+              _DiagRow(
+                label: '当前身份',
+                value: session.identity?.isUsable == true
+                    ? session.identity!.name
+                    : '未确认',
+              ),
+              _DiagRow(
+                label: '证据来源',
+                value: session.evidence.isEmpty ? '—' : session.evidence,
+              ),
+              _DiagRow(label: '最近检查', value: _time(session.checkedAt)),
+            ],
           ),
-          const SizedBox(height: AppSpacing.xl),
-          Text('请求额度', style: context.text.subheading),
-          const SizedBox(height: AppSpacing.sm),
-          _Row(
-            label: '今日已用',
-            value: status?.budgetLimit == 0
-                ? '${status?.budgetUsed ?? 0} 次（不限总量）'
-                : '${status?.budgetUsed ?? 0}/${status?.budgetLimit ?? 120}',
+          SettingsSection(
+            title: '请求额度',
+            footnote: '计数按实际发出的网络请求计算，重试同样计入；UTC 日期重置。关闭每日总量限制后仍继续计数，请求间隔、并发与 429 保护不变。',
+            children: <Widget>[
+              _DiagRow(
+                label: '今日已用',
+                value: status?.budgetLimit == 0
+                    ? '${status?.budgetUsed ?? 0} 次（不限总量）'
+                    : '${status?.budgetUsed ?? 0}/${status?.budgetLimit ?? 120}',
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            '计数按实际发出的网络请求计算，重试同样计入；UTC 日期重置。'
-            '关闭每日总量限制后仍继续计数，请求间隔、并发与 429 保护不变。',
-            style: context.text.caption.copyWith(
-              color: context.colors.inkTertiary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Text('本地数据', style: context.text.subheading),
-          const SizedBox(height: AppSpacing.sm),
-          _Row(label: '数据库体积', value: _bytes(stats['cacheBytes'])),
-          _Row(label: '阅读历史', value: '${stats['history'] ?? 0} 条'),
-          const SizedBox(height: AppSpacing.xl),
-          Text(
-            '诊断信息仅保存在本机，不会上传；不包含正文与账号凭据。',
-            style: context.text.caption.copyWith(
-              color: context.colors.inkTertiary,
-            ),
+          SettingsSection(
+            title: '本机数据',
+            children: <Widget>[
+              _DiagRow(label: '应用数据体积', value: _bytes(stats['cacheBytes'])),
+              _DiagRow(label: '阅读历史', value: '${stats['history'] ?? 0} 条'),
+            ],
           ),
         ],
       ),
@@ -167,24 +163,52 @@ class DiagnosticsPage extends ConsumerWidget {
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value});
+class _DiagRow extends StatelessWidget {
+  const _DiagRow({required this.label, required this.value});
 
   final String label;
   final String value;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Row(
-        children: <Widget>[
-          Expanded(child: Text(label, style: context.text.bodySmall)),
-          Text(
-            value,
-            style: context.text.mono.copyWith(color: context.colors.ink),
-          ),
-        ],
+    final colors = context.colors;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 46),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.page,
+          vertical: AppSpacing.sm,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              flex: 2,
+              child: Text(
+                label,
+                style: context.text.bodySmall.copyWith(
+                  fontSize: 14,
+                  height: 1.4,
+                  color: colors.inkSecondary,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              flex: 3,
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                style: context.text.bodySmall.copyWith(
+                  fontSize: 14,
+                  height: 1.4,
+                  fontWeight: FontWeight.w500,
+                  color: colors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

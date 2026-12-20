@@ -1,0 +1,47 @@
+BillW Public License 1.0
+
+1. Application
+The Program is software expressly offered by its right holders under this exact edition. You are the individual or entity exercising a permission. A Contributor is a holder granting rights in its original material or changes under this edition. The English text controls to the extent lawful.
+
+2. Coverage
+Covered Software includes the Program, its copies in any form and the whole of any adaptation that needs permission under applicable copyright law because it incorporates or transforms protected expression from the Program or another such adaptation. A separate work remains independent when merely packaged together or communicating through an interface. Static or dynamic linkage, plugin loading, process boundaries and API calls alone neither establish nor defeat coverage. Examine copied implementation, integrated design and actual dependence on protected expression. Data, outputs, benchmarks and model weights are covered only insofar as they independently meet this test.
+
+3. Eligibility and limited processing
+
+3.1 The Excluded Group consists of Anthropic, PBC (Delaware), any legal continuation of that corporation by renaming, conversion or merger, and each entity in which members of the group together hold more than half the voting power. Apply this test repeatedly, starting with the corporation and its continuations, counting each vote once. A parent, common investor, asset buyer or sister company is not included solely by that relationship.
+
+3.2 Evaluate each act when it occurs. Group members are ineligible, as is anyone carrying out a specific mandate for them, directly or through intermediaries, to the extent of that mandate. This includes operating automated systems for the assignment, regardless of the source of the copy. No grant covers knowingly directing a copy through any channel to an ineligible recipient for that act, except under Section 3.3. General publication and independent use of Claude or another tool do not by themselves constitute agency or targeted supply. Changes in eligibility operate prospectively and do not undo termination.
+
+3.3 An eligible user exercising valid rights may initiate a specific automated request solely for that user's own purposes and authorize processing of the submitted material. Each Contributor grants the user and processors, even otherwise ineligible processors, a direct, worldwide, nonexclusive, royalty-free copyright license solely to transmit, temporarily reproduce and transform that material as strictly necessary to execute that request and return its result to that user. Each processor must act solely on that user’s specific request. A request must be finite and ends as soon as the requested processing and return conclude, regardless of session length. Artificial extensions are excluded. This exception requires automated processing without human access, isolation to that request and deletion of all processor copies of protected input and result upon completion, cancellation or failure. No processor may rely on it for retention, cross-request caching, training, evaluation for its own account, product development or other independent use. Charging for processing alone does not disqualify a request. This exception grants no patent rights and does not revive terminated permissions.
+
+Only the submission, intermediate transfers and return within that scope are exempt from Delivery. The user's authorization alone confers no rights on a processor. A processor's undisclosed departure from these limits does not by itself invalidate a user's good-faith reliance without knowledge of that departure. Subsequent use of any covered result requires its own authority.
+
+4. Grants
+Subject to Sections 2–3 and 5–9, each Contributor grants each eligible recipient directly, worldwide, without royalty and nonexclusively for the life of the rights, permission under its copyright to run, reproduce, modify, translate, display, perform, communicate, make available and distribute Covered Software for any lawful purpose, commercially or otherwise, at any price, including free of charge. This includes lawful analysis, training, fine-tuning, distillation, evaluation and inference within those rights. No intermediary may grant wider rights on a Contributor's behalf.
+
+On the same terms each Contributor permits making, having made, using, offering for sale, selling and importing Covered Software under patent claims it can license without third-party payment and necessarily practiced by its contribution alone or with the Program as submitted. Claims required solely by later changes or other combinations are excluded. Only eligible persons may rely on this Section. No other rights are implied. Statutory freedoms and independent licenses remain intact. Receipt alone creates no contract. Conditions here govern reliance on these grants only.
+
+5. Delivery
+Subject to Section 3.3, Delivery means supplying a copy outside your person or legal entity, including to a separate affiliate or contractor. Employees acting internally for their employer are within that entity. Private changes and internal operation require no disclosure. Network interaction alone is not Delivery. Downloaded client code counts as a copy.
+
+For every Delivery relying on this license include this edition, retain copyright, attribution, license, warranty and change notices, and identify your changes by component, date and summary. License the entire Covered Software including your changes under this same edition to each eligible recipient. Do not impose legal or technical barriers to exercising these rights. Separate paid support is permitted. Preserve independent components' own terms and clearly identify them. Existing rights in separately licensed material remain available from their original holders. If obligations conflict, withhold Delivery unless separately authorized.
+
+6. Source
+At Delivery provide each recipient the complete preferred editable form of the delivered Covered Software, including necessary interface definitions, generator inputs, build and installation scripts, dependency versions and instructions to build, modify and run it. For independent dependencies, tools and platforms, identify exact versions, acquisition terms and a working means for recipients to obtain them. If unavailable, include a lawful copy or provide a functional build alternative. This does not excuse omission of any covered part. Replace credentials, private data and signing secrets with working local setup instructions and placeholders.
+
+Supply this source together with the copy or alongside it by a conspicuous download link at no additional charge. Maintain the link or an equivalent redirect for at least three years after your last Delivery of that version by link. Require no additional agreement to obtain the covered source. No public posting is required for private recipients. Loss of permission does not cancel outstanding source obligations for earlier Deliveries. Provide for continuity before a change of control. These duties never expand eligibility. An independent eligible mirror may maintain access under its own rights.
+
+7. Network operation
+Network operation without Delivery imposes no source obligation. Sections 5 and 6 apply to copies delivered through a service.
+
+8. Identity
+No trademark or endorsement rights are granted. Accurate identification and notices remain subject to applicable law.
+
+9. Breach
+Breach of a condition in Sections 3, 5 or 6 automatically ends your permissions from the affected Contributor. For your first breach with that Contributor, permissions return prospectively upon full correction within 30 calendar days after discovery or receipt of written notice, whichever comes first. Correction includes stopping the breach, restoring access, supplying missing materials and notifying affected recipients by available channels. Despite termination, an otherwise eligible person may supply missing materials and maintain earlier source offers under Sections 5 and 6 solely to comply with existing duties. Otherwise written reinstatement is required. Section 3 always controls. Reinstatement never authorizes an out-of-scope act. Past claims survive and compliant recipients keep their direct rights.
+
+10. Risk allocation
+To the extent law permits, Contributors provide the software as is without express or implied warranties, including merchantability, fitness for a particular purpose, title or noninfringement, and exclude liability under any legal theory for direct or indirect loss, including lost data, revenue and interruption. Mandatory liability and separate express commitments remain unaffected.
+
+11. Continuity
+Sever an ineffective provision only as necessary where the remainder can operate independently, without implying new grants. Except under Section 9, grants cannot be withdrawn at will. Later editions, transfers and publication changes do not revise prior grants. No upgrade or substitution is authorized without permission from all necessary holders.
