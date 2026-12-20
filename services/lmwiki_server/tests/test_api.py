@@ -283,6 +283,59 @@ def test_banner_validation_and_active_window(client):
     assert client.get("/api/v1/config").json()["announcements"] == []
 
 
+def test_legacy_v010_announcement_contract(client):
+    """v0.1.0 客户端公告解析契约：字段、类型与取值必须保持兼容。
+
+    v0.1.0 的 `_parseAnnouncement` 只读取下列字段，并用
+    `min_version`/`max_version` 与 `compareVersions` 做本地版本过滤：
+    - kind 支持 notice/maintenance/urgent/update；
+    - frequency 支持 once/daily/launch/always；
+    - min_version / max_version 为字符串或 null。
+    服务端不得按版本自行过滤（旧客户端不发送版本），也不得改名或改变类型。
+    """
+    created = client.post(
+        "/api/v1/admin/announcements",
+        headers=_auth(),
+        json={
+            "title": "LMWiki CN v0.2.0 已发布，请手动升级",
+            "body": "请前往官网下载 v0.2.0 正式版 APK 覆盖安装：\nhttps://lmwiki.lz-s.cn",
+            "kind": "update",
+            "frequency": "launch",
+            "enabled": True,
+            "min_version": None,
+            "max_version": "0.1.99",
+        },
+    )
+    assert created.status_code == 200
+    public = client.get("/api/v1/config")
+    assert public.status_code == 200
+    announcements = public.json()["announcements"]
+    assert len(announcements) == 1
+    item = announcements[0]
+    assert set(item) >= {
+        "id",
+        "title",
+        "body",
+        "kind",
+        "enabled",
+        "starts_at",
+        "ends_at",
+        "frequency",
+        "min_version",
+        "max_version",
+    }
+    assert isinstance(item["id"], int) and item["id"] > 0
+    assert isinstance(item["title"], str) and item["title"].strip()
+    assert isinstance(item["body"], str)
+    assert item["kind"] == "update"
+    assert item["frequency"] == "launch"
+    assert item["min_version"] is None
+    assert item["max_version"] == "0.1.99"
+    assert item["enabled"] is True
+    # 旧版升级公告的版本上限：0.1.0/0.1.1 命中，0.2.0 排除。
+    assert item["max_version"] == "0.1.99"
+
+
 def test_missing_admin_token_disables_admin(monkeypatch, tmp_path):
     monkeypatch.setenv("LMWIKI_DB_PATH", str(tmp_path / "admin.db"))
     monkeypatch.delenv("LMWIKI_ADMIN_TOKEN", raising=False)

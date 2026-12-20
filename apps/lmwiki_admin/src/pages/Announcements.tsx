@@ -184,10 +184,19 @@ export default function Announcements() {
           <Form.Item name="title" label="标题" rules={[{ required: true }]}>
             <Input maxLength={120} />
           </Form.Item>
-          <Form.Item name="body" label="正文（纯文本，可换行）">
+          <Form.Item
+            name="body"
+            label="正文（纯文本，可换行）"
+            extra="v0.1.x 旧客户端不渲染按钮、链接或 Markdown；请把下载页地址直接写在正文前两行（首页公告条也只显示正文前两行）。"
+          >
             <Input.TextArea rows={5} maxLength={4000} />
           </Form.Item>
-          <Form.Item name="kind" label="类型" rules={[{ required: true }]}>
+          <Form.Item
+            name="kind"
+            label="类型"
+            extra="v0.1.0 已识别「更新提示」（update），无需改成普通通知。"
+            rules={[{ required: true }]}
+          >
             <Select<AnnouncementKind>
               options={[
                 { value: 'notice', label: '普通通知' },
@@ -200,7 +209,7 @@ export default function Announcements() {
           <Form.Item
             name="frequency"
             label="展示方式"
-            extra="仅一次 / 每日一次 / 每次冷启动会在首页自动弹窗一次；常驻公告只显示在首页公告条，不自动弹窗。"
+            extra="仅一次 / 每日一次 / 每次冷启动会在首页自动弹窗一次；常驻公告只显示在首页公告条，不自动弹窗。v0.1.0 仅在已同意使用统计时自动弹窗；选择「仅阅读」的用户只看到首页公告条，点击公告条可查看正文。"
             rules={[{ required: true }]}
           >
             <Select<AnnouncementFrequency>
@@ -222,8 +231,12 @@ export default function Announcements() {
           >
             <Input placeholder="0.1.0" />
           </Form.Item>
-          <Form.Item name="max_version" label="最高版本（可空）">
-            <Input placeholder="0.2.0" />
+          <Form.Item
+            name="max_version"
+            label="最高版本（可空）"
+            extra="旧版过渡升级公告只针对尚未升级的 v0.1.x 时填 0.1.99（命中 0.1.0/0.1.1，排除 0.2.0）；留空会让 0.2.0 也收到旧版升级公告。"
+          >
+            <Input placeholder="0.1.99" />
           </Form.Item>
           <Form.Item
             name="starts_at"
