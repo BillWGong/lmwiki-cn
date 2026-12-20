@@ -477,7 +477,7 @@ P5-06 → P6-07；P5-10 → P6-07
 > 关联：`LICENSING.md`、`THIRD_PARTY_NOTICES.md`、`docs/SKILLS.md`、
 > `docs/PRIVACY_POLICY.md`、`docs/PROJECT_STATE.md`、`CHANGELOG.md`。
 > Phase 5.7.1 收尾后冻结 C+ 设计体系与五入口信息架构，不再进行大范围 UI 重构。
-> 本地提交已完成；未推送、未构建最终 APK、未发布；真机验收尚未进行。
+> 已提交并推送至 `origin/main`（`8b28bc1`）；未构建最终 APK、未发布；真机验收尚未进行。
 
 | ID | 任务 | 优先级 | 验收 | 状态 |
 | --- | --- | --- | --- | --- |

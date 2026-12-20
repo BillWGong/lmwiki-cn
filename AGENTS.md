@@ -259,3 +259,29 @@ macOS 仅作辅助开发调试；iOS 延期支持（保留工程与跨平台代�
 - **用户资料与论坛**：不得新增用户资料落库、论坛内容索引或帖子写入路径，除非新增 ADR 并更新规格。
 - **社区只读页面**：新增解析器前先放真实夹具到 `research/fixtures/community/`；
   修改论坛/用户解析后必须跑 `community_parser_test` 与 `community_service_test`。
+
+## 8. Git 与协作工作流（长期规范）
+
+以下规则自 2026-12-20 起长期生效，适用于所有开发阶段、新会话及其他 Coding Agent；
+与本文件其他位置旧流程冲突时以本节为准（构建正式发行包、发布 Release、创建版本 Tag、
+部署生产服务器仍需维护者明确授权）。
+
+1. **完成即提交推送**：每完成一个独立功能、Bug 修复或具有实际意义的改进，在通过相关测试后，
+   立即创建 Git Commit 并推送至 GitHub，不再等待整个 Phase 完成后集中提交。
+2. **Commit Message 规范**：所有 Commit Message 必须使用英文并遵循 Conventional Commits，
+   例如 `feat(reader): restore reading progress`、`fix(search): improve Chinese keyword matching`、
+   `refactor(settings): simplify preference navigation`、`docs: update project roadmap`、
+   `test(reader): add regression coverage`。
+3. **GitHub 英文**：GitHub PR、Issue、Release 的标题及正文统一使用英文；
+   应用内中文界面、面向中文用户的公告不受此限制。
+4. **原子提交**：保持提交原子性，不将多个无关功能混入同一个 Commit，
+   也不为每次微小文件修改创建无意义提交。
+5. **推送前验证与安全检查**：推送前执行相关测试，检查工作区及敏感信息；
+   禁止提交密钥、凭据、用户数据、临时文件及无关构建产物。
+6. **远程状态与历史保护**：推送前检查远程分支状态；
+   不得擅自强制推送、覆盖远程提交或改写历史。
+7. **授权边界**：Git Commit 与 Push 不再需要逐次征求维护者同意；
+   构建正式发行包、发布 Release、创建版本 Tag、部署生产服务器仍需明确授权。
+8. **规范持久化**：本规范同步写入 TRAE 持久化项目规则
+   （`.trae/rules/project_rules.md` 与 TRAE 项目记忆），
+   后续所有开发阶段、新会话及其他 Coding Agent 均须遵循。
